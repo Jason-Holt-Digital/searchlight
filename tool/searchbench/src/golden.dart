@@ -168,17 +168,15 @@ String? hitOffsetFailure(Page page, Ranges? ranges, Query query) {
   for (final MapEntry(key: field, value: list) in ranges.entries) {
     final text = _field(page, field);
     if (text == null) return 'range in unknown field $field';
+    final words = _analyzer.analyze(text, keepStopWords: true);
     for (final r in list) {
       if (r.start < 0 || r.end > text.length || r.start >= r.end) {
         return '$field range ${r.start}-${r.end} is outside the text';
       }
-      final word = text.substring(r.start, r.end);
-      final whole = _analyzer
-          .analyze(word, keepStopWords: true)
-          .where((t) => t.start == 0 && t.end == word.length);
+      final whole = words.where((t) => t.start == r.start && t.end == r.end);
       if (!whole.any((t) => _accepts(query, t.term))) {
-        return '$field range ${r.start}-${r.end} marks "$word", '
-            'not a query word';
+        return '$field range ${r.start}-${r.end} marks '
+            '"${text.substring(r.start, r.end)}", not a query word';
       }
     }
   }
@@ -295,15 +293,19 @@ List<CaseResult> check({
       final returned = engine.matches(golden.query);
       final returnedSet = {for (final hit in returned) hit.id};
       final wrong = <String>[];
-      for (final hit in returned) {
+      String? firstExcerpt;
+      for (final (i, hit) in returned.indexed) {
         final page = pages[hit.id];
         final why = page == null
             ? 'not in corpus'
             : hitTextFailure(page, words[hit.id]!, golden.query) ??
                 hitOffsetFailure(page, hit.ranges, query);
-        if (why != null) wrong.add('${hit.id}: $why');
+        if (why != null) {
+          wrong.add('${hit.id}: $why');
+        } else if (i == 0 && hit.ranges != null) {
+          firstExcerpt = excerpt(page!, hit.ranges!);
+        }
       }
-      final first = returned.firstOrNull;
       outcomes[engine.name] = EngineOutcome(
         returned.length,
         [
@@ -311,11 +313,7 @@ List<CaseResult> check({
             if (!returnedSet.contains(id)) id,
         ],
         wrong,
-        switch (first) {
-          (:final id, ranges: final ranges?) when ranges.isNotEmpty =>
-            excerpt(pages[id]!, ranges),
-          _ => null,
-        },
+        firstExcerpt,
       );
     }
     results.add(

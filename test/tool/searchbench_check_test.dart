@@ -166,6 +166,14 @@ void main() {
     );
   });
 
+  test('a first hit with a range in an unknown field is reported', () {
+    final fireball = golden.singleWhere((c) => c.id == 'fireball');
+    expect(
+      failures([fireball], using: [_UnknownField(engines.first)]),
+      [contains('missed 0 and returned 1 wrong pages')],
+    );
+  });
+
   test('a pass case whose engine returns wrong pages fails the check', () {
     final fireBall = golden.singleWhere((c) => c.id == 'fire-ball');
     expect(
@@ -219,6 +227,25 @@ final class _Shifted implements Engine {
 
   @override
   Future<void> close() async {}
+}
+
+// [engine] with its first hit's ranges moved to a field pages lack.
+final class _UnknownField extends _Shifted {
+  _UnknownField(super.engine);
+
+  @override
+  List<Hit> matches(String query) {
+    final [first, ...rest] = engine.matches(query);
+    return [
+      (
+        id: first.id,
+        ranges: {
+          'body': [(start: 0, end: 1)],
+        },
+      ),
+      ...rest,
+    ];
+  }
 }
 
 final class _NoHits implements Engine {

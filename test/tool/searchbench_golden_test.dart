@@ -1,9 +1,47 @@
+import 'package:searchlight/searchlight.dart';
 import 'package:test/test.dart';
 
 import '../../tool/searchbench/src/corpus.dart';
 import '../../tool/searchbench/src/golden.dart';
 
 void main() {
+  group('hitOffsetFailure', () {
+    const page = (
+      id: 'a#1',
+      bookId: 'a',
+      number: 1,
+      text: 'fireball fire',
+      alt: '',
+    );
+    final query = Query.parse('"fire"');
+
+    test('a range that cuts a longer word fails', () {
+      expect(
+        hitOffsetFailure(
+          page,
+          {
+            'text': [(start: 0, end: 4)],
+          },
+          query,
+        ),
+        isNotNull,
+      );
+    });
+
+    test('a range over the whole query word passes', () {
+      expect(
+        hitOffsetFailure(
+          page,
+          {
+            'text': [(start: 9, end: 13)],
+          },
+          query,
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('scan', () {
     final pages = {
       for (final MapEntry(:key, :value) in {

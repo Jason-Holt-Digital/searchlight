@@ -10,8 +10,9 @@ import 'records.dart';
 /// `pass` case fails when the index misses an expected record, returns one
 /// whose fields lack the query words, marks a word the query did not match,
 /// or reports `countsByBook` or `countsByKind` that differ from its hits.
-/// `known-fail` cases are reported, not judged: their reasons are about
-/// page text, and a small record may not hold the words that trip them.
+/// `known-fail` cases are judged on their counts alone: their reasons are
+/// about page text, and a small record may not hold the words that trip
+/// them.
 List<Map<String, Object?>> checkRecords({
   required List<ReaderRecord> records,
   required Searchlight db,
@@ -46,18 +47,22 @@ Map<String, Object?> _checkCase(
   final wrong = <String>[];
   final books = <String, int>{};
   final kinds = <String, int>{};
-  for (final hit in result.hits) {
+  String? firstExcerpt;
+  for (final (i, hit) in result.hits.indexed) {
     final record = byId[hit.id]!;
     books.update(record.bookId, (n) => n + 1, ifAbsent: () => 1);
     kinds.update(record.kind, (n) => n + 1, ifAbsent: () => 1);
     final why = _recordFailure(record, hit.matches, golden.query, query);
-    if (why != null) wrong.add('${hit.id}: $why');
+    if (why != null) {
+      wrong.add('${hit.id}: $why');
+    } else if (i == 0) {
+      firstExcerpt = _recordExcerpt(record, hit.matches);
+    }
   }
   final countsOk = _same(result.countsByBook, books) &&
       _same(result.countsByKind, kinds) &&
       result.count == returned.length;
-  final ok = missed.isEmpty && wrong.isEmpty && countsOk;
-  final firstHit = result.hits.firstOrNull;
+  final found = missed.isEmpty && wrong.isEmpty;
   return {
     'id': golden.id,
     'query': golden.query,
@@ -70,9 +75,8 @@ Map<String, Object?> _checkCase(
     if (wrong.isNotEmpty) 'wrongSample': wrong.take(5).toList(),
     'countsByKind': result.countsByKind,
     'countsMatchHits': countsOk,
-    if (firstHit != null && firstHit.matches.isNotEmpty)
-      'excerpt': _recordExcerpt(byId[firstHit.id]!, firstHit.matches),
-    'result': golden.knownFail || ok ? 'ok' : 'FAIL',
+    if (firstExcerpt != null) 'excerpt': firstExcerpt,
+    'result': (found || golden.knownFail) && countsOk ? 'ok' : 'FAIL',
   };
 }
 
