@@ -16,12 +16,12 @@ final _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
 final _wordChar = RegExp(r'[\p{L}\p{M}\p{N}]', unicode: true);
 
 // Lowercase, then drop the combining accents left by canonical
-// decomposition. The analyzer's Latin-1 table also folds `ß` to `s`.
+// decomposition, and spell `ß` as `ss` as German does.
 String _fold(String word) => unorm.nfc(
       unorm
           .nfd(word.toLowerCase())
           .replaceAll(RegExp('[\u0300-\u036f]'), '')
-          .replaceAll('ß', 's'),
+          .replaceAll('ß', 'ss'),
     );
 
 void main() {
@@ -34,6 +34,11 @@ void main() {
         const Token('based', 7, 12, 2),
         const Token('map', 13, 16, 3),
       ]);
+    });
+
+    test('Straße and strasse fold to the same word', () {
+      expect(Tokenizer().analyze('Straße').single.term, 'strasse');
+      expect(Tokenizer().analyze('strasse').single.term, 'strasse');
     });
 
     test('a hyphen between digits separates words without joining them', () {

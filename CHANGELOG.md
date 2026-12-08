@@ -22,7 +22,8 @@ All notable changes to this project will be documented in this file.
   so `grid-based` yields `grid`, `based`, and `gridbased`.
 - **Breaking:** diacritics are removed before stemming, and letters outside
   Latin-1 and Latin Extended-A also lose combining accents. `Jérémie` and
-  `jeremie` now produce the same term.
+  `jeremie` now produce the same term. `ß` folds to `ss` (Orama's table
+  folds it to `s`), so `Straße` and `strasse` match.
 - **Breaking:** `currentFormatVersion` is now 2. Restoring a version 1
   snapshot (any index persisted by 0.2.x, whose terms come from the old
   tokenizer) throws `SerializationException`. Rebuild the index from the
