@@ -85,7 +85,8 @@ dart compile exe tool/searchbench/bin/searchbench.dart -o /tmp/searchbench
 
 Each round builds and saves both indexes, opens each in a fresh process and
 times every golden query (first run and median of 5), then removes and adds
-back the median-sized book. Rounds alternate which engine goes first. The
+back the book with the median file size. Peak RSS is whole-process; the
+build step includes the loaded corpus text. Rounds alternate which engine goes first. The
 report has per-round numbers, medians with min and max, peak RSS, and the
 1-minute load before each run. It says `INCONCLUSIVE` when any load is above
 the core count. `--baseline` adds the ratio of each median to the same

@@ -22,8 +22,8 @@ final class Book {
   final List<Page> pages;
 }
 
-/// Every `*.txt` book in [dir], sorted by id.
-List<Book> loadCorpus(String dir) {
+/// Every `*.txt` book file in [dir], sorted by name.
+List<File> corpusFiles(String dir) {
   final files = Directory(dir)
       .listSync()
       .whereType<File>()
@@ -31,12 +31,20 @@ List<Book> loadCorpus(String dir) {
       .toList()
     ..sort((a, b) => a.path.compareTo(b.path));
   if (files.isEmpty) throw ArgumentError('no .txt books in $dir');
-  return [for (final file in files) _loadBook(file)];
+  return files;
 }
 
-Book _loadBook(File file) {
+/// The book id of a corpus [file]: its name without `.txt`.
+String bookId(File file) {
   final name = file.uri.pathSegments.last;
-  final id = name.substring(0, name.length - '.txt'.length);
+  return name.substring(0, name.length - '.txt'.length);
+}
+
+/// Every book in [dir], sorted by id.
+List<Book> loadCorpus(String dir) => corpusFiles(dir).map(loadBook).toList();
+
+Book loadBook(File file) {
+  final id = bookId(file);
   final parts = file.readAsStringSync().split('\f');
   final pages = <Page>[];
   for (var i = 0; i < parts.length; i++) {

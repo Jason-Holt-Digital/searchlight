@@ -138,7 +138,7 @@ Future<void> perfStep(List<String> args) async {
           .fold<int>(0, (n, f) => n + f.lengthSync());
       await engine.close();
     case 'query':
-      final books = loadCorpus(corpusDir).map((b) => b.id).toList();
+      final books = corpusFiles(corpusDir).map(bookId).toList();
       final engine = timed('openMs', open);
       out['rssAfterOpenMb'] = _mb(ProcessInfo.currentRss);
       out['queries'] = [
@@ -148,9 +148,10 @@ Future<void> perfStep(List<String> args) async {
       out['rssAfterQueriesMb'] = _mb(ProcessInfo.currentRss);
       await engine.close();
     case 'update':
-      final books = loadCorpus(corpusDir)
-        ..sort((a, b) => a.pages.length.compareTo(b.pages.length));
-      final book = books[books.length ~/ 2];
+      // Loading only this book keeps the rest of the corpus out of maxRss.
+      final files = corpusFiles(corpusDir)
+        ..sort((a, b) => a.lengthSync().compareTo(b.lengthSync()));
+      final book = loadBook(files[files.length ~/ 2]);
       out
         ..['book'] = book.id
         ..['bookPages'] = book.pages.length;
