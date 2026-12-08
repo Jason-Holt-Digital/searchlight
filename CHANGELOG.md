@@ -12,6 +12,19 @@ All notable changes to this project will be documented in this file.
   query of only stop words searches them as plain words.
 - `Tokenizer.analyze`, which returns each word as a `Token` with its start
   and end offsets and its word position.
+- `DiskCollection`: page text indexed in segment files on disk, for
+  libraries too large to hold in memory. Pages belong to groups (one per
+  book) that are replaced or removed whole, or added in numbered batches
+  (`putBatch`, `finishGroup`) so indexing can resume after a crash. Every
+  write swaps a manifest by rename, so a crash leaves the last committed
+  state. `search(Query)` matches the way `Query.matches` does, ranks by BM25
+  over the whole collection, filters by group, returns match ranges per
+  field and counts per group, and pages with a cursor that throws
+  `StateError` once the collection changes. Writes from any isolate or
+  process take a lock on `write.lock` and wait for each other; readers call
+  `refresh` to see new writes. Every call blocks on file I/O, so run it off
+  the UI isolate. A format or analyzer mismatch, or a damaged or missing
+  segment, reads as empty with `needsRebuild` set.
 
 ### Changed
 

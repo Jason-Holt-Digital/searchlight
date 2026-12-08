@@ -46,21 +46,36 @@ List<Book> loadCorpus(String dir) => corpusFiles(dir).map(loadBook).toList();
 Book loadBook(File file) {
   final id = bookId(file);
   final parts = file.readAsStringSync().split('\f');
-  final pages = <Page>[];
-  for (var i = 0; i < parts.length; i++) {
-    final normalized = normalizePdfPageText(parts[i]);
-    if (normalized.text.trim().isEmpty) continue;
-    pages.add(
-      (
-        id: '$id#${i + 1}',
-        bookId: id,
-        number: i + 1,
-        text: normalized.text,
-        alt: normalized.alt,
-      ),
-    );
+  return Book(id, [
+    for (var i = 0; i < parts.length; i++)
+      if (_page(id, i, parts[i]) case final page?) page,
+  ]);
+}
+
+/// The pages of [file] in batches of [size] PDF pages, each normalized only
+/// when its batch is reached, as Tome Keeper reads a book while indexing it.
+Iterable<List<Page>> bookBatches(File file, {int size = 32}) sync* {
+  final id = bookId(file);
+  final parts = file.readAsStringSync().split('\f');
+  for (var first = 0; first < parts.length; first += size) {
+    yield [
+      for (var i = first; i < first + size && i < parts.length; i++)
+        if (_page(id, i, parts[i]) case final page?) page,
+    ];
   }
-  return Book(id, pages);
+}
+
+// Page [index] (0-based) of book [id], or null when it has no text.
+Page? _page(String id, int index, String raw) {
+  final normalized = normalizePdfPageText(raw);
+  if (normalized.text.trim().isEmpty) return null;
+  return (
+    id: '$id#${index + 1}',
+    bookId: id,
+    number: index + 1,
+    text: normalized.text,
+    alt: normalized.alt,
+  );
 }
 
 final _combiningMark = RegExp(r'\p{Mn}', unicode: true);

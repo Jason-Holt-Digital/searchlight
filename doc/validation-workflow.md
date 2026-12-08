@@ -74,7 +74,9 @@ dart run tool/searchbench/bin/searchbench.dart diff --corpus tool/searchbench/co
 ```
 
 For each golden query, the pages Searchlight and FTS5 return, their overlap,
-and samples of pages only one engine returns.
+and samples of pages only one engine returns. `diskQueries` compares
+Searchlight with the disk collection (`DiskCollection`) the same way; the
+command exits 1 when the two return different pages for any query.
 
 Both commands name the Searchlight engine `searchlight+query`: it runs
 Searchlight's per-word prefix search and then filters with `Query.matches`,
@@ -86,15 +88,26 @@ yet. It stands in until Searchlight has `search(Query)`.
 ```bash
 dart compile exe tool/searchbench/bin/searchbench.dart -o /tmp/searchbench
 /tmp/searchbench perf --corpus /path/to/corpus --rounds 5 [--baseline OLD.json]
+/tmp/searchbench perf --corpus /path/to/private --corpus-name private \
+  --engines disk,fts5 --add-book TBE-RPG-Core-Rulebook-PDF-09-04-2026
 ```
 
-Each round builds and saves both indexes, opens each in a fresh process and
+`--engines` picks the engines (default `searchlight,fts5,disk`). Each round
+builds and saves each engine's index, opens each in a fresh process and
 times every golden query (first run and median of 5), then removes and adds
 back the book with the median file size. Peak RSS is whole-process; the
 build step includes the loaded corpus text. Rounds alternate which engine goes first. The
 report has per-round numbers, medians with min and max, peak RSS, and the
 1-minute load before each run. It says `INCONCLUSIVE` when any load is above
-the core count. `--baseline` adds the ratio of each median to the same
+the core count. `--add-book ID` adds a step to each round that opens the
+index, removes that book, and adds it back one 32-page batch at a time, each
+batch read and normalized when it is reached (the disk collection merges the
+batches at the end); its `maxRssMb` is the peak of the whole step. When the
+run includes `disk` and `fts5`, `gates` judges issue #10's limits: open
+plus the first query at most 100 ms (the disk collection reads its metadata
+on the first search), all-books query p50 at most FTS5's in the same run,
+memory after queries at most 60 MB, and peak memory while adding the book at
+most 80 MB. Times use the median round and memory the worst round. `--baseline` adds the ratio of each median to the same
 median in an earlier report. Run it from a compiled executable: that is
 what apps ship, and `dart run` adds JIT warm-up to every step.
 

@@ -1,9 +1,12 @@
 @Timeout(Duration(minutes: 5))
 library;
 
+import 'dart:io';
+
 import 'package:test/test.dart';
 
 import '../../tool/searchbench/src/corpus.dart';
+import '../../tool/searchbench/src/diff.dart';
 import '../../tool/searchbench/src/engines.dart';
 import '../../tool/searchbench/src/golden.dart';
 
@@ -11,15 +14,22 @@ void main() {
   late List<Book> books;
   late List<Engine> engines;
   late List<GoldenCase> golden;
+  late Directory diskDir;
 
   setUpAll(() {
     books = loadCorpus('tool/searchbench/corpus');
-    engines = [SearchlightEngine.create(), Fts5Engine()];
+    diskDir = Directory.systemTemp.createTempSync('searchbench_check_test');
+    engines = [
+      SearchlightEngine.create(),
+      Fts5Engine(),
+      DiskEngine(diskDir.path),
+    ];
     for (final engine in engines) {
       books.forEach(engine.addBook);
     }
     golden = loadGolden('tool/searchbench/golden.yaml');
   });
+  tearDownAll(() => diskDir.deleteSync(recursive: true));
 
   List<String?> failures(List<GoldenCase> cases, {List<Engine>? using}) => [
         for (final r in check(
@@ -83,6 +93,55 @@ void main() {
       failures([copy(fireball, knownFail: true)]),
       [contains('now passes')],
     );
+  });
+
+  test('the disk engine returns the pages Searchlight returns', () {
+    final [searchlight, _, disk] = engines;
+    for (final c in golden.where((c) => c.corpus == 'public')) {
+      expect(
+        disk.matches(c.query).toSet(),
+        searchlight.matches(c.query).toSet(),
+        reason: c.query,
+      );
+    }
+  });
+
+  test('books added in 32-page batches give the same results', () {
+    final dir = Directory('${diskDir.path}/batched');
+    final batched = DiskEngine(dir.path);
+    for (final file in corpusFiles('tool/searchbench/corpus')) {
+      final id = bookId(file);
+      for (final (batch, pages) in bookBatches(file).indexed) {
+        batched.addBatch(id, batch, pages);
+      }
+      batched.finishBook(id);
+    }
+    final whole = engines[2];
+    for (final c in golden.where((c) => c.corpus == 'public')) {
+      expect(batched.matches(c.query), whole.matches(c.query), reason: c.query);
+    }
+  });
+
+  test('diff flags every query where the disk collection differs', () {
+    final [searchlight, fts5, disk] = engines;
+    final queries = [
+      for (final c in golden)
+        if (c.corpus == 'public') c.query,
+    ];
+    expect(diffEngines(queries, searchlight, fts5, disk).differ, isEmpty);
+
+    final missing = books.first;
+    final partial = DiskEngine('${diskDir.path}/partial');
+    books.skip(1).forEach(partial.addBook);
+    final expected = [
+      for (final q in queries)
+        if (searchlight.matches(q).any((id) => id.startsWith('${missing.id}#')))
+          q,
+    ];
+    expect(expected, isNotEmpty);
+    final result = diffEngines(queries, searchlight, fts5, partial);
+    expect(result.differ, expected);
+    expect(result.report['diskSameAsSearchlight'], isFalse);
   });
 
   test('a pass case the engine fails fails the check', () {

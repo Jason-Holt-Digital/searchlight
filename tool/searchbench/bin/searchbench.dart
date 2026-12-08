@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../src/corpus.dart';
+import '../src/diff.dart';
 import '../src/engines.dart';
 import '../src/golden.dart';
 import '../src/perf.dart';
@@ -12,7 +13,9 @@ Usage: dart run tool/searchbench/bin/searchbench.dart <command> [options]
 Commands:
   check   Run the golden queries through Searchlight and the FTS5 oracle.
           Exits 1 when a pass case fails or a known-fail case passes.
-  diff    Per-query page-set overlap between Searchlight and FTS5.
+  diff    Per-query page-set overlap between Searchlight and FTS5, and
+          between Searchlight and the disk collection. Exits 1 when the
+          disk collection and Searchlight return different pages.
   perf    Build, open, query, add and remove timings and peak memory.
   expect  Print the reader scan for --query, to write a golden case.
 
@@ -23,6 +26,9 @@ Options:
   --label LABEL       Also write tool/searchbench/results/<label>-<date>.json.
   --rounds N          perf rounds (default: 5).
   --baseline FILE     perf report to compare against.
+  --engines LIST      perf engines, comma-separated (default:
+                      searchlight,fts5,disk).
+  --add-book ID       perf: also time adding this book in 32-page batches.
   --data DIR          perf index folder (default: a new temp folder).
   --query TEXT        expect: the query to scan.''';
 
@@ -85,12 +91,16 @@ Future<void> main(List<String> args) async {
       if (failures.isNotEmpty) exitCode = 1;
     case 'diff':
       final books = loadCorpus(corpusDir);
-      final [searchlight, fts5] = await _buildEngines(books);
+      final [searchlight, fts5, disk] = await _buildEngines(books);
+      final (report: diff, :differ) =
+          diffEngines(queries, searchlight, fts5, disk);
       report
         ..addAll(_corpusSize(books))
-        ..['queries'] = [
-          for (final q in queries) _overlap(q, searchlight, fts5),
-        ];
+        ..addAll(diff);
+      for (final q in differ) {
+        stderr.writeln('DIFF disk and searchlight differ on $q');
+      }
+      if (differ.isNotEmpty) exitCode = 1;
     case 'perf':
       final baseline = options['baseline'];
       report.addAll(
@@ -98,6 +108,8 @@ Future<void> main(List<String> args) async {
           corpusDir: corpusDir,
           queries: queries,
           rounds: int.parse(options['rounds'] ?? '5'),
+          engines: (options['engines'] ?? 'searchlight,fts5,disk').split(','),
+          addBook: options['add-book'],
           dataDir: options['data'] ??
               Directory.systemTemp.createTempSync('searchbench').path,
           baseline: baseline == null
@@ -138,11 +150,20 @@ Future<void> main(List<String> args) async {
       ..writeAsStringSync('$json\n');
     stderr.writeln('wrote ${file.path}');
   }
+  _diskDir?.deleteSync(recursive: true);
   exit(exitCode);
 }
 
+Directory? _diskDir;
+
 Future<List<Engine>> _buildEngines(List<Book> books) async {
-  final engines = <Engine>[SearchlightEngine.create(), Fts5Engine()];
+  final engines = <Engine>[
+    SearchlightEngine.create(),
+    Fts5Engine(),
+    DiskEngine(
+      (_diskDir = Directory.systemTemp.createTempSync('sb-disk')).path,
+    ),
+  ];
   for (final engine in engines) {
     books.forEach(engine.addBook);
   }
@@ -153,21 +174,3 @@ Map<String, Object?> _corpusSize(List<Book> books) => {
       'books': books.length,
       'pages': books.fold<int>(0, (n, b) => n + b.pages.length),
     };
-
-Map<String, Object?> _overlap(String q, Engine searchlight, Engine fts5) {
-  final sa = searchlight.matches(q).toSet();
-  final sb = fts5.matches(q).toSet();
-  final both = sa.intersection(sb).length;
-  final union = sa.union(sb).length;
-  return {
-    'query': q,
-    searchlight.name: sa.length,
-    fts5.name: sb.length,
-    'both': both,
-    'onlySearchlight': sa.length - both,
-    'onlyFts5': sb.length - both,
-    'jaccard': union == 0 ? 1.0 : both / union,
-    'onlySearchlightSample': sa.difference(sb).take(3).toList(),
-    'onlyFts5Sample': sb.difference(sa).take(3).toList(),
-  };
-}

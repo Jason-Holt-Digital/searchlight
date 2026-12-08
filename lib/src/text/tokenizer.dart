@@ -123,6 +123,11 @@ final class Tokenizer {
           language,
         );
 
+  /// The version of [analyze]'s word splitting and normalization. Bump it
+  /// whenever a change makes the same text produce different terms, offsets,
+  /// or positions, so indexes stored on disk know to rebuild.
+  static const analyzerVersion = 1;
+
   /// The language of the stemmer and the built-in stop words.
   final String language;
 
