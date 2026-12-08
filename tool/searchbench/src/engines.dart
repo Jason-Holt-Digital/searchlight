@@ -110,6 +110,9 @@ final class DiskEngine implements Engine {
 
   final DiskCollection _collection;
 
+  /// The collection this engine writes.
+  DiskCollection get collection => _collection;
+
   @override
   String get name => 'disk';
 
@@ -148,6 +151,26 @@ final class DiskEngine implements Engine {
 
   @override
   Future<void> close() async {}
+}
+
+/// The disk collection searched through `SearchIndex`, from the library or
+/// with [book] on screen. Writes go to the collection as in [DiskEngine].
+final class IndexEngine extends DiskEngine {
+  /// Opens or creates the collection in [directory].
+  IndexEngine(super.directory, {this.book})
+      : _context = SearchContext(bookId: book);
+
+  /// The book in context, or null for the library.
+  final String? book;
+  final SearchContext _context;
+  late final _index = SearchIndex([Retriever.pages(collection)]);
+
+  @override
+  String get name => book == null ? 'index' : 'index-book=$book';
+
+  @override
+  void query(String query, List<String> bookIds) =>
+      _index.search(Query.parse(query), _context);
 }
 
 /// Tome Keeper's SQLite FTS5 page index and query, copied from Tome Keeper

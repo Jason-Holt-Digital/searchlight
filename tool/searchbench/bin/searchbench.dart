@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../src/context_check.dart';
 import '../src/corpus.dart';
 import '../src/diff.dart';
 import '../src/engines.dart';
@@ -13,8 +14,11 @@ const _usage = '''
 Usage: dart run tool/searchbench/bin/searchbench.dart <command> [options]
 
 Commands:
-  check   Run the golden queries through Searchlight and the FTS5 oracle.
-          Exits 1 when a pass case fails or a known-fail case passes.
+  check   Run the golden queries through Searchlight and the FTS5 oracle,
+          and the context cases through SearchIndex over the disk
+          collection and 5,000 generated reader records. Exits 1 when a
+          pass case fails, a known-fail case passes, or a context case
+          breaks the tier rules.
           With --records N, run them over N reader records cut from the
           corpus pages instead; exits 1 when a pass case fails there.
   diff    Per-query page-set overlap between Searchlight and FTS5, and
@@ -31,7 +35,10 @@ Options:
   --rounds N          perf rounds (default: 5).
   --baseline FILE     perf report to compare against.
   --engines LIST      perf engines, comma-separated (default:
-                      searchlight,fts5,disk).
+                      searchlight,fts5,disk). Also index (SearchIndex
+                      from the library), index-book=ID (with book ID in
+                      context), and NAME@EXE (NAME run by EXE, a
+                      searchbench compiled from another checkout).
   --add-book ID       perf: also time adding this book in 32-page batches.
   --data DIR          perf index folder (default: a new temp folder).
   --query TEXT        expect: the query to scan.
@@ -57,8 +64,8 @@ Future<void> main(List<String> args) async {
     exit(64);
   }
   final corpusName = options['corpus-name'] ?? 'public';
-  late final golden =
-      loadGolden(options['golden'] ?? 'tool/searchbench/golden.yaml');
+  final goldenPath = options['golden'] ?? 'tool/searchbench/golden.yaml';
+  late final golden = loadGolden(goldenPath);
   late final queries = {
     for (final c in golden)
       if (c.corpus == corpusName) c.query,
@@ -104,6 +111,18 @@ Future<void> main(List<String> args) async {
         engines: engines,
       );
       final failures = results.where((r) => r.failure != null).toList();
+      final records = buildRecordIndex(generateRecords(books, 5000));
+      final contexts = [
+        for (final c in loadContextCases(goldenPath))
+          if (c.corpus == corpusName)
+            checkContext(
+              c,
+              records: records,
+              pages: (engines[2] as DiskEngine).collection,
+            ),
+      ];
+      final contextFailures =
+          contexts.where((r) => r['result'] != 'ok').toList();
       report
         ..addAll(_corpusSize(books))
         ..['summary'] = {
@@ -111,12 +130,18 @@ Future<void> main(List<String> args) async {
           'pass': results.where((r) => !r.golden.knownFail).length,
           'knownFail': results.where((r) => r.golden.knownFail).length,
           'failures': failures.length,
+          'contextCases': contexts.length,
+          'contextFailures': contextFailures.length,
         }
-        ..['cases'] = [for (final r in results) r.toJson()];
+        ..['cases'] = [for (final r in results) r.toJson()]
+        ..['contexts'] = contexts;
       for (final r in failures) {
         stderr.writeln('FAIL ${r.golden.id}: ${r.failure}');
       }
-      if (failures.isNotEmpty) exitCode = 1;
+      for (final r in contextFailures) {
+        stderr.writeln('FAIL ${r['id']}: ${r['failures']}');
+      }
+      if (failures.isNotEmpty || contextFailures.isNotEmpty) exitCode = 1;
     case 'diff':
       final books = loadCorpus(corpusDir);
       final [searchlight, fts5, disk] = await _buildEngines(books);

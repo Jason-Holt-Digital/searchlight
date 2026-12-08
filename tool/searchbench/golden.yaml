@@ -19,6 +19,15 @@
 #
 # Corpus "public" is tool/searchbench/corpus. Corpus "private" is Jason's
 # 229-book library, which never enters the repository; only counts are here.
+#
+# contexts: the same queries searched through SearchIndex from a book, a Set
+# (set: its books), or the library (neither), over the disk collection and
+# 5,000 reader records generated from the corpus. check fails a context case
+# when a hit sits in the wrong tier for its book, a tier comes after a lower
+# one, a hit repeats across cursor pages, the counts differ from the hits, or
+# either collection's hits leave the order that collection gives searched on
+# its own from the library (split by tier). With a book, the first hit must be
+# in that book.
 cases:
   - id: fireball
     query: 'fireball'
@@ -326,3 +335,40 @@ cases:
     count: 972
     status: known-fail
     reason: 'the last word also matches as a prefix, so longer words such as `baseline` match'
+contexts:
+  - id: fear-in-fate
+    query: 'fear'
+    corpus: public
+    book: fate-core-srd
+  - id: fear-in-fate-set
+    query: 'fear'
+    corpus: public
+    book: fate-core-srd
+    set: [fate-core-srd, srd-5.1]
+  - id: fear-in-srd-set
+    query: 'fear'
+    corpus: public
+    set: [srd-5.1]
+  - id: fear-in-library
+    query: 'fear'
+    corpus: public
+  - id: travel-in-srd
+    query: 'travel'
+    corpus: public
+    book: srd-5.1
+  - id: private-fear-in-daggerheart
+    query: 'fear'
+    corpus: private
+    book: daggerheart-core-set
+  - id: private-fear-in-daggerheart-set
+    query: 'fear'
+    corpus: private
+    book: daggerheart-core-set
+    set: [daggerheart-additional-sheets, daggerheart-blank-maps, daggerheart-campaign-frame-materials, daggerheart-cards-printer-friendly, daggerheart-character-sheets-and-guides, daggerheart-core-set, daggerheart-errata, daggerheart-homebrew-kit-v1-0, daggerheart-quickstart-adventure, daggerheart-srd]
+  - id: private-fear-in-library
+    query: 'fear'
+    corpus: private
+  - id: private-hit-points-in-fate
+    query: 'hit points'
+    corpus: private
+    book: fate-core

@@ -87,6 +87,16 @@ an expected record, returns one without the query words, marks a word the
 query did not match, or reports `countsByBook` or `countsByKind` that
 differ from its hits. `known-fail` cases are reported, not judged.
 
+The `contexts` cases in `golden.yaml` search a query from a book, a Set
+or the library through `SearchIndex`, over the disk collection and 5,000
+generated reader records, and page through every result 50 hits at a time.
+A context case fails when a hit sits in the wrong tier for its book, a tier
+comes after a lower one, a hit repeats, the counts differ from the hits, or
+either collection's hits leave the order that collection gives on its own
+from the library once split by tier. With a book, the first hit must be in
+that book. The report's `contexts` list gives each case's tier counts and
+first hit ids.
+
 ### diff
 
 ```bash
@@ -112,7 +122,22 @@ dart compile exe tool/searchbench/bin/searchbench.dart -o /tmp/searchbench
   --engines disk,fts5 --add-book TBE-RPG-Core-Rulebook-PDF-09-04-2026
 ```
 
-`--engines` picks the engines (default `searchlight,fts5,disk`). Each round
+`--engines` picks the engines (default `searchlight,fts5,disk`). `index`
+times `SearchIndex` over the disk collection from the library, and
+`index-book=ID` the same with book ID in context. An engine written
+`name@EXE` runs in EXE, a searchbench executable compiled from another
+checkout, so one run interleaves the trunk and a branch:
+
+```bash
+mkdir /tmp/main && git archive origin/main | tar -x -C /tmp/main
+(cd /tmp/main && dart pub get &&
+  dart compile exe tool/searchbench/bin/searchbench.dart -o /tmp/sb-main)
+/tmp/searchbench perf --corpus /path/to/private --corpus-name private \
+  --engines disk@/tmp/sb-main,disk,index,index-book=ID
+```
+
+`p50VsFirstEngineMs` gives each engine's all-books query p50 minus the
+first engine's. Each round
 builds and saves each engine's index, opens each in a fresh process and
 times every golden query (first run and median of 5), then removes and adds
 back the book with the median file size. Peak RSS is whole-process; the
