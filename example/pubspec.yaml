@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_markdown_plus: ^1.0.3
+  material_ui: ^1.13.0
   path: ^1.9.1
   searchlight:
     path: ..

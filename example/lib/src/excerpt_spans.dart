@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:searchlight_highlight/searchlight_highlight.dart';
 
 List<TextSpan> buildHighlightedExcerptSpans(
