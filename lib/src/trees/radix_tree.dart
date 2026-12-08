@@ -389,45 +389,6 @@ class RadixNode {
     return true;
   }
 
-  /// Removes the [term] from the tree and cleans up empty nodes.
-  bool removeWord(String term) {
-    if (term.isEmpty) {
-      return false;
-    }
-
-    var node = this;
-    final termLength = term.length;
-    final stack = <({RadixNode parent, String character})>[];
-
-    for (var i = 0; i < termLength;) {
-      final character = term[i];
-      if (node.children.containsKey(character)) {
-        final childNode = node.children[character]!;
-        stack.add((parent: node, character: character));
-        i += childNode.subword.length;
-        node = childNode;
-      } else {
-        return false;
-      }
-    }
-
-    // Remove documents from the node.
-    node.documentIds.clear();
-    node.isEnd = false;
-
-    // Clean up any nodes that no longer lead to a word.
-    while (stack.isNotEmpty &&
-        node.children.isEmpty &&
-        !node.isEnd &&
-        node.documentIds.isEmpty) {
-      final (:parent, :character) = stack.removeLast();
-      parent.children.remove(character);
-      node = parent;
-    }
-
-    return true;
-  }
-
   /// Removes a single [docId] from the node matching [term].
   ///
   /// If [exact] is true, only removes from the node with exact word match.

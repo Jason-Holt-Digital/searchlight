@@ -7,40 +7,6 @@ library;
 // Regex patterns use double quotes for Unicode escapes.
 // ignore_for_file: prefer_single_quotes
 
-/// All language names supported by the tokenizer.
-const supportedLanguages = <String>[
-  'arabic',
-  'armenian',
-  'bulgarian',
-  'czech',
-  'danish',
-  'dutch',
-  'english',
-  'finnish',
-  'french',
-  'german',
-  'greek',
-  'hungarian',
-  'indian',
-  'indonesian',
-  'irish',
-  'italian',
-  'lithuanian',
-  'nepali',
-  'norwegian',
-  'portuguese',
-  'romanian',
-  'russian',
-  'sanskrit',
-  'serbian',
-  'slovenian',
-  'spanish',
-  'swedish',
-  'tamil',
-  'turkish',
-  'ukrainian',
-];
-
 /// Splitter regexes keyed by language name.
 ///
 /// These are copied directly from Orama's `languages.ts` SPLITTERS map.
