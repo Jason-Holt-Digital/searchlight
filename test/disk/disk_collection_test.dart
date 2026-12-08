@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:searchlight/searchlight.dart';
 import 'package:searchlight/src/disk/disk_collection.dart'
-    show DiskFiles, openDiskCollection, realDiskFiles;
+    show DiskFiles, debugReaderRetries, openDiskCollection, realDiskFiles;
 import 'package:test/test.dart';
 
 void main() {
@@ -210,6 +210,45 @@ void main() {
       } while (after != null);
       expect(paged, everything);
     });
+
+    test('a cursor from an earlier state throws StateError', () {
+      final writes = <String, void Function(DiskCollection)>{
+        'finishGroup': (c) => c.finishGroup('w'),
+        'replaceGroup': (c) => c.replaceGroup('w', [page(1, 'other')]),
+      };
+      for (final MapEntry(key: name, value: write) in writes.entries) {
+        final path = '${tmp.path}/$name';
+        final c = DiskCollection.open(path)
+          ..replaceGroup('x', [for (var p = 1; p <= 7; p++) page(p, 'rune')])
+          ..putBatch('w', 0, [page(1, 'other')]);
+        final reader = DiskCollection.open(path);
+        final first = reader.search(Query.parse('rune'), limit: 4);
+        expect(first.next, isNotNull);
+
+        write(c);
+        // The reader still holds the state the cursor came from.
+        final second =
+            reader.search(Query.parse('rune'), limit: 4, after: first.next);
+        expect(second.hits, hasLength(3), reason: name);
+
+        reader.refresh();
+        expect(
+          () => reader.search(Query.parse('rune'), after: first.next),
+          throwsStateError,
+          reason: name,
+        );
+        final again = c.search(Query.parse('rune'), limit: 4);
+        expect(
+          () => c.search(Query.parse('rune'), after: again.next),
+          returnsNormally,
+        );
+        expect(
+          () => c.search(Query.parse('rune'), after: first.next),
+          throwsStateError,
+          reason: name,
+        );
+      }
+    });
   });
 
   group('groups', () {
@@ -250,11 +289,11 @@ void main() {
     test('batches whose fields come in another order merge correctly', () {
       final c = DiskCollection.open(dir)
         ..putBatch('book', 0, [
-          const DiskPage(1, {'alt': 'grid based', 'text': 'gridbased map'}),
+          DiskPage(1, const {'alt': 'grid based', 'text': 'gridbased map'}),
         ])
         ..putBatch('book', 1, [
-          const DiskPage(2, {'text': 'a grid of rooms'}),
-          const DiskPage(3, {'note': 'grid', 'text': 'map'}),
+          DiskPage(2, const {'text': 'a grid of rooms'}),
+          DiskPage(3, const {'note': 'grid', 'text': 'map'}),
         ])
         ..finishGroup('book');
 
@@ -316,61 +355,304 @@ void main() {
       ..replaceGroup('a', [page(1, 'ancient red dragon'), page(2, 'lair')])
       ..putBatch('b', 0, [page(1, 'blue dragon')])
       ..putBatch('b', 1, [page(2, 'dragon turtle')]);
-    final ops = <String, void Function(DiskCollection)>{
-      'replace new group': (c) => c.replaceGroup('c', [page(1, 'dragon egg')]),
-      'replace existing group': (c) =>
-          c.replaceGroup('a', [page(7, 'dragon hoard')]),
-      'put batch': (c) => c.putBatch('b', 2, [page(3, 'dragon wing')]),
-      'replay batch': (c) => c.putBatch('b', 1, [page(2, 'drake')]),
-      'finish group': (c) => c.finishGroup('b'),
-      'remove group': (c) => c.removeGroup('a'),
+    const before = {
+      'a': {
+        'complete': true,
+        'batches': <int>[],
+        'pages': {1: 'ancient red dragon', 2: 'lair'},
+      },
+      'b': {
+        'complete': false,
+        'batches': [0, 1],
+        'pages': {1: 'blue dragon', 2: 'dragon turtle'},
+      },
     };
+    final ops = <String, (void Function(DiskCollection), Map<String, Object>)>{
+      'replace new group': (
+        (c) => c.replaceGroup('c', [page(1, 'dragon egg')]),
+        {
+          ...before,
+          'c': {
+            'complete': true,
+            'batches': <int>[],
+            'pages': {1: 'dragon egg'},
+          },
+        },
+      ),
+      'replace existing group': (
+        (c) => c.replaceGroup('a', [page(7, 'dragon hoard')]),
+        {
+          ...before,
+          'a': {
+            'complete': true,
+            'batches': <int>[],
+            'pages': {7: 'dragon hoard'},
+          },
+        },
+      ),
+      'put batch': (
+        (c) => c.putBatch('b', 2, [page(3, 'dragon wing')]),
+        {
+          ...before,
+          'b': {
+            'complete': false,
+            'batches': [0, 1, 2],
+            'pages': {1: 'blue dragon', 2: 'dragon turtle', 3: 'dragon wing'},
+          },
+        },
+      ),
+      'replay batch': (
+        (c) => c.putBatch('b', 1, [page(2, 'drake')]),
+        {
+          ...before,
+          'b': {
+            'complete': false,
+            'batches': [0, 1],
+            'pages': {1: 'blue dragon', 2: 'drake'},
+          },
+        },
+      ),
+      'finish group': (
+        (c) => c.finishGroup('b'),
+        {
+          ...before,
+          'b': {
+            'complete': true,
+            'batches': <int>[],
+            'pages': {1: 'blue dragon', 2: 'dragon turtle'},
+          },
+        },
+      ),
+      'remove group': (
+        (c) => c.removeGroup('a'),
+        {'b': before['b']!},
+      ),
+    };
+    const words = [
+      'ancient',
+      'red',
+      'dragon',
+      'lair',
+      'blue',
+      'turtle',
+      'egg',
+      'hoard',
+      'wing',
+      'drake',
+    ];
 
-    for (final MapEntry(key: name, value: op) in ops.entries) {
+    // The groups, every page's text, and the pages each word finds, as the
+    // state literal says.
+    Map<String, Object> expected(Map<String, Object> state) => {
+          'groups': state,
+          'hits': {
+            for (final word in words)
+              word: [
+                for (final MapEntry(key: id, value: group) in state.entries)
+                  for (final MapEntry(key: n, value: text)
+                      in ((group as Map)['pages'] as Map<int, String>).entries)
+                    if (text.split(' ').contains(word)) '$id#$n',
+              ]..sort(),
+          },
+        };
+
+    // The same, read back from the collection.
+    Map<String, Object> observed(DiskCollection c) => {
+          'groups': {
+            for (final MapEntry(key: id, value: g) in c.groups.entries)
+              id: {
+                'complete': g.complete,
+                'batches': g.batches,
+                'pages': {
+                  for (var n = 1; n <= 9; n++)
+                    if (c.pageText(id, n) case final fields?) n: fields['text'],
+                },
+              },
+          },
+          'hits': {
+            for (final word in words)
+              word: [for (final (id, n) in found(c, word)) '$id#$n']..sort(),
+          },
+        };
+
+    for (final MapEntry(key: name, value: (op, after)) in ops.entries) {
       test('a write that stops at any step leaves a whole state: $name', () {
-        final referenceDir = '${tmp.path}/reference';
-        final reference = DiskCollection.open(referenceDir);
-        base(reference);
-        final before = _snapshot(reference);
-        final counter = _FailingFiles(-1);
-        final counted = openDiskCollection(referenceDir, files: counter);
-        op(counted);
-        final after = _snapshot(counted);
-        expect(counter.steps, greaterThan(1));
-
-        for (var step = 0; step < counter.steps; step++) {
+        var crashes = 0;
+        for (var step = 0;; step++) {
           final path = '${tmp.path}/crash$step';
           base(DiskCollection.open(path));
+          expect(observed(DiskCollection.open(path)), expected(before));
           final failing = openDiskCollection(path, files: _FailingFiles(step));
-          expect(() => op(failing), throwsA(isA<_Crash>()));
-
-          final reopened = DiskCollection.open(path);
-          final state = _snapshot(reopened);
-          expect(
-            state == before || state == after,
-            isTrue,
-            reason: 'step $step: $state',
-          );
-          // The next write succeeds and leaves only live files.
-          reopened.replaceGroup('z', [page(1, 'dragon')]);
-          final files = Directory('$path/segments')
-              .listSync()
-              .map((f) => f.uri.pathSegments.last)
-              .toSet();
-          expect(
-            files,
-            hasLength(
-              reopened.groups.values.fold<int>(
-                0,
-                (n, g) => n + (g.complete ? 1 : g.batches.length),
+          try {
+            op(failing);
+          } on _Crash {
+            crashes++;
+            final reopened = DiskCollection.open(path);
+            expect(
+              observed(reopened),
+              anyOf(equals(expected(before)), equals(expected(after))),
+              reason: 'step $step',
+            );
+            // The next write succeeds and leaves only live files.
+            reopened.replaceGroup('z', [page(1, 'dragon')]);
+            final files = Directory('$path/segments').listSync();
+            expect(
+              files,
+              hasLength(
+                reopened.groups.values.fold<int>(
+                  0,
+                  (n, g) => n + (g.complete ? 1 : g.batches.length),
+                ),
               ),
-            ),
-          );
+            );
+            continue;
+          }
+          // The write had fewer steps than [step], so it completed.
+          expect(observed(DiskCollection.open(path)), expected(after));
+          break;
         }
+        expect(crashes, greaterThan(1));
       });
     }
   });
 
+  group('damage', () {
+    File segment() =>
+        Directory('$dir/segments').listSync().whereType<File>().single;
+
+    // Overwrites section [id] of the only segment with 0xFF bytes, which
+    // no varint, offset, or UTF-8 string of a whole file holds there.
+    void fillSection(int id) {
+      final file = segment();
+      final bytes = file.readAsBytesSync();
+      final data = ByteData.sublistView(bytes);
+      for (var i = 0; i < data.getUint32(8, Endian.little); i++) {
+        if (data.getUint32(16 + i * 12, Endian.little) != id) continue;
+        final offset = data.getUint32(20 + i * 12, Endian.little);
+        final length = data.getUint32(24 + i * 12, Endian.little);
+        bytes.fillRange(offset, offset + length, 0xff);
+      }
+      file.writeAsBytesSync(bytes);
+    }
+
+    final damage = <String, void Function()>{
+      'segment cut to half': () {
+        final bytes = segment().readAsBytesSync();
+        segment().writeAsBytesSync(bytes.sublist(0, bytes.length ~/ 2));
+      },
+      'segment magic overwritten': () {
+        final bytes = segment().readAsBytesSync()..fillRange(0, 4, 0);
+        segment().writeAsBytesSync(bytes);
+      },
+      'section count far past the end': () {
+        final bytes = segment().readAsBytesSync();
+        ByteData.sublistView(bytes).setUint32(8, 0x7fffffff, Endian.little);
+        segment().writeAsBytesSync(bytes);
+      },
+      'dictionary bytes overwritten': () => fillSection(3),
+      'postings bytes overwritten': () => fillSection(5),
+      'stored text overwritten': () => fillSection(6),
+      'manifest of garbage': () =>
+          File('$dir/manifest.json').writeAsStringSync('{"format": 1, ['),
+      'manifest names a missing segment': () => segment().deleteSync(),
+    };
+
+    for (final MapEntry(key: name, value: hurt) in damage.entries) {
+      test('$name: reads as empty, needsRebuild, next write recovers', () {
+        DiskCollection.open(dir)
+            .replaceGroup('a', [page(1, 'ancient dragon'), page(2, 'lair')]);
+        hurt();
+
+        final c = DiskCollection.open(dir);
+        // A search reads the dictionary and postings, pageText the stored
+        // text.
+        expect(
+          () {
+            found(c, 'ancient dragon');
+            c.pageText('a', 1);
+          },
+          returnsNormally,
+        );
+        expect(found(c, 'dragon'), isEmpty);
+        expect(c.pageText('a', 1), isNull);
+        expect(c.needsRebuild, isTrue);
+        expect(c.groups, isEmpty);
+
+        c.replaceGroup('b', [page(1, 'dragon')]);
+        expect(c.needsRebuild, isFalse);
+        expect(foundSet(c, 'dragon'), {('b', 1)});
+        final reopened = DiskCollection.open(dir);
+        expect(reopened.needsRebuild, isFalse);
+        expect(foundSet(reopened, 'dragon'), {('b', 1)});
+        expect(Directory('$dir/segments').listSync(), hasLength(1));
+      });
+    }
+
+    final manifestEdits = <String, String Function(String)>{
+      'a file name outside segments/': (m) =>
+          m.replaceFirst(RegExp(r'"\d+\.seg"'), '"../escape.seg"'),
+      'negative pages': (m) =>
+          m.replaceFirst(RegExp(r'"pages":\d+'), '"pages":-1'),
+      'negative tokens': (m) =>
+          m.replaceFirst(RegExp(r'"tokens":\d+'), '"tokens":-1'),
+      'negative next': (m) =>
+          m.replaceFirst(RegExp(r'"next":\d+'), '"next":-1'),
+      'negative batch': (m) => m.replaceFirst('"0":', '"-1":'),
+    };
+    for (final MapEntry(key: name, value: edit) in manifestEdits.entries) {
+      test('a manifest with $name reports needsRebuild', () {
+        DiskCollection.open(dir).replaceGroup('a', [page(1, 'dragon')]);
+        final manifest = File('$dir/manifest.json');
+        final edited = edit(manifest.readAsStringSync());
+        expect(edited, isNot(manifest.readAsStringSync()));
+        manifest.writeAsStringSync(edited);
+
+        final c = DiskCollection.open(dir);
+        expect(c.needsRebuild, isTrue);
+        expect(c.groups, isEmpty);
+        expect(found(c, 'dragon'), isEmpty);
+      });
+    }
+
+    test('readers skip a section kind they do not know', () {
+      DiskCollection.open(dir).replaceGroup('a', [page(1, 'ancient dragon')]);
+      final old = segment().readAsBytesSync();
+      final count = ByteData.sublistView(old).getUint32(8, Endian.little);
+      final tableEnd = 16 + count * 12;
+      final grown = Uint8List(old.length + 12 + 4)
+        ..setRange(0, 16, old)
+        ..setRange(tableEnd + 12, old.length + 12, old, tableEnd)
+        ..fillRange(old.length + 12, old.length + 16, 0xab);
+      final from = ByteData.sublistView(old);
+      final to = ByteData.sublistView(grown)
+        ..setUint32(8, count + 1, Endian.little);
+      for (var i = 0; i < count; i++) {
+        final at = 16 + i * 12;
+        to
+          ..setUint32(at, from.getUint32(at, Endian.little), Endian.little)
+          ..setUint32(
+            at + 4,
+            from.getUint32(at + 4, Endian.little) + 12,
+            Endian.little,
+          )
+          ..setUint32(
+            at + 8,
+            from.getUint32(at + 8, Endian.little),
+            Endian.little,
+          );
+      }
+      to
+        ..setUint32(tableEnd, 99, Endian.little)
+        ..setUint32(tableEnd + 4, old.length + 12, Endian.little)
+        ..setUint32(tableEnd + 8, 4, Endian.little);
+      segment().writeAsBytesSync(grown);
+
+      final c = DiskCollection.open(dir);
+      expect(foundSet(c, '"ancient dragon"'), {('a', 1)});
+      expect(c.pageText('a', 1), {'text': 'ancient dragon', 'alt': ''});
+      expect(c.needsRebuild, isFalse);
+    });
+  });
   group('format', () {
     test('another manifest format reports needsRebuild and opens empty', () {
       DiskCollection.open(dir).replaceGroup('a', [page(1, 'dragon')]);
@@ -412,26 +694,88 @@ void main() {
         DiskCollection.open(dir, tokenizer: Tokenizer()).needsRebuild,
         isTrue,
       );
+      expect(
+        DiskCollection.open(
+          dir,
+          tokenizer: Tokenizer(stemming: true, language: 'french'),
+        ).needsRebuild,
+        isTrue,
+      );
     });
+
+    test('the stop-word setting does not change the index', () {
+      DiskCollection.open(dir).replaceGroup('a', [page(1, 'the dragons')]);
+
+      for (final tokenizer in [
+        Tokenizer(stemming: true),
+        Tokenizer(stemming: true, stopWords: ['dragon']),
+      ]) {
+        final c = DiskCollection.open(dir, tokenizer: tokenizer);
+        expect(c.needsRebuild, isFalse);
+        expect(foundSet(c, 'the'), {('a', 1)});
+        expect(foundSet(c, 'dragon'), {('a', 1)});
+      }
+    });
+  });
+
+  test('values a collection returns cannot be changed', () {
+    final fields = {'text': 'dragon'};
+    final p = DiskPage(1, fields);
+    fields['text'] = 'changed';
+    expect(p.fields, {'text': 'dragon'});
+    expect(() => p.fields['alt'] = '', throwsUnsupportedError);
+
+    final c = DiskCollection.open(dir)..replaceGroup('a', [p]);
+    final result = c.search(Query.parse('dragon'));
+    expect(result.hits.clear, throwsUnsupportedError);
+    expect(result.countsByGroup.clear, throwsUnsupportedError);
+    expect(result.hits.single.matches.clear, throwsUnsupportedError);
+    expect(result.hits.single.matches['text']!.clear, throwsUnsupportedError);
+    expect(c.groups.clear, throwsUnsupportedError);
+    expect(c.pageText('a', 1)!.clear, throwsUnsupportedError);
+  });
+
+  test("writers in two isolates keep each other's groups", () async {
+    DiskCollection.open(dir);
+    Future<void> writer(String name) => Isolate.run(() {
+          final c = DiskCollection.open(dir);
+          for (var i = 0; i < 25; i++) {
+            c.replaceGroup('$name$i', [
+              DiskPage(1, {'text': 'dragon $name'}),
+            ]);
+          }
+        });
+    await Future.wait([writer('x'), writer('y')]);
+
+    final c = DiskCollection.open(dir);
+    expect(c.groups.keys.toSet(), {
+      for (var i = 0; i < 25; i++) ...['x$i', 'y$i'],
+    });
+    expect(c.search(Query.parse('dragon')).total, 50);
+    expect(Directory('$dir/segments').listSync(), hasLength(50));
   });
 
   test('readers in other isolates see whole states while a writer works',
       () async {
     final c = DiskCollection.open(dir)
       ..replaceGroup('seed', [page(1, 'dragon')]);
+    final done = '${tmp.path}/done';
     // Every state the writer commits has a dragon count in this set.
     const counts = {1, 3, 5, 6, 11};
-    Future<Set<int>> reader() => Isolate.run(() {
+    final ready = ReceivePort();
+    final readySend = ready.sendPort;
+    Future<(Set<int>, int)> reader() => Isolate.run(() {
           final seen = <int>{};
           final r = DiskCollection.open(dir);
-          final watch = Stopwatch()..start();
-          while (watch.elapsedMilliseconds < 1500) {
+          readySend.send(null);
+          while (!File(done).existsSync()) {
             r.refresh();
             seen.add(r.search(Query.parse('dragon')).total);
           }
-          return seen;
+          return (seen, debugReaderRetries);
         });
     final readers = [for (var i = 0; i < 4; i++) reader()];
+    await ready.take(readers.length).drain<void>();
     for (var round = 0; round < 40; round++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
       c.putBatch('book', 0, [page(1, 'dragon'), page(2, 'dragon')]);
@@ -444,9 +788,13 @@ void main() {
         ..removeGroup('book')
         ..removeGroup('big');
     }
-    final seen = (await Future.wait(readers)).expand((s) => s).toSet();
+    File(done).createSync();
+    final results = await Future.wait(readers);
+    final seen = {for (final (s, _) in results) ...s};
     expect(counts.containsAll(seen), isTrue, reason: '$seen');
     expect(seen.length, greaterThan(1));
+    // A reader opened a file the writer had just deleted and retried.
+    expect(results.fold<int>(0, (n, r) => n + r.$2), greaterThan(0));
   });
 }
 

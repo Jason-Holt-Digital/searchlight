@@ -5,8 +5,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
+import 'package:searchlight/src/disk/file_lock.dart';
 import 'package:searchlight/src/disk/segment.dart';
-import 'package:searchlight/src/persistence/format.dart';
 import 'package:searchlight/src/search/query.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
 
@@ -14,13 +14,14 @@ import 'package:searchlight/src/text/tokenizer.dart';
 /// `text` and `alt`.
 @immutable
 final class DiskPage {
-  /// Creates a page.
-  const DiskPage(this.number, this.fields);
+  /// Creates a page with a copy of [fields].
+  DiskPage(this.number, Map<String, String> fields)
+      : fields = Map.unmodifiable(fields);
 
   /// The page number. Unique within its group.
   final int number;
 
-  /// The page's text by field name.
+  /// The page's text by field name. Unmodifiable.
   final Map<String, String> fields;
 }
 
@@ -61,7 +62,7 @@ final class DiskHit {
 
   /// The matched words by field name, as UTF-16 ranges into the text that
   /// was indexed for that field. Sorted by start, without duplicates. Only
-  /// fields that satisfy the whole query appear.
+  /// fields that satisfy the whole query appear. Unmodifiable.
   final Map<String, List<({int start, int end})>> matches;
 
   @override
@@ -70,13 +71,18 @@ final class DiskHit {
 
 /// Where a [DiskSearchResult] page ended. Pass it to
 /// [DiskCollection.search] as `after` for the next page.
+///
+/// A cursor holds for the collection state that produced it. Once a write
+/// or [DiskCollection.refresh] changes that state, the collection throws
+/// [StateError] for it; search again from the first page.
 @immutable
 final class DiskCursor {
-  const DiskCursor._(this._score, this._group, this._page);
+  const DiskCursor._(this._score, this._group, this._page, this._generation);
 
   final double _score;
   final String _group;
   final int _page;
+  final int _generation;
 }
 
 /// One page of search results.
@@ -92,12 +98,14 @@ final class DiskSearchResult {
   static const _empty = DiskSearchResult._([], 0, {}, null);
 
   /// The hits on this page, best first: by score, then group, then page.
+  /// Unmodifiable.
   final List<DiskHit> hits;
 
   /// The number of matching pages over every result page.
   final int total;
 
   /// The number of matching pages in each group, over every result page.
+  /// Unmodifiable.
   final Map<String, int> countsByGroup;
 
   /// The cursor for the next page, or null on the last page.
@@ -111,7 +119,8 @@ abstract interface class DiskFiles {
   /// disk.
   void write(String path, List<Uint8List> chunks);
 
-  /// Renames [from] to [to], replacing [to].
+  /// Renames [from] to [to], replacing [to], and flushes the directory so
+  /// the rename survives a power loss where the platform allows it.
   void rename(String from, String to);
 
   /// Deletes [path].
@@ -136,11 +145,19 @@ final class _RealFiles implements DiskFiles {
   }
 
   @override
-  void rename(String from, String to) => File(from).renameSync(to);
+  void rename(String from, String to) {
+    File(from).renameSync(to);
+    syncDirectory(File(to).parent.path);
+  }
 
   @override
   void delete(String path) => File(path).deleteSync();
 }
+
+/// How many times readers in this isolate reread the manifest because a
+/// segment file had gone, so tests can see the retry happen.
+@visibleForTesting
+int debugReaderRetries = 0;
 
 /// Opens a collection that writes through [files].
 DiskCollection openDiskCollection(
@@ -163,9 +180,20 @@ DiskCollection openDiskCollection(
 /// renaming a temporary file over it, so a crash at any point leaves the
 /// last committed state readable.
 ///
-/// Any number of collections, in any isolates, may read one directory.
-/// Only one may write at a time. A reader sees other writers' changes after
-/// [refresh].
+/// Any number of collections, in any isolates or processes, may read and
+/// write one directory. A write holds an exclusive lock on `write.lock` in
+/// the directory from start to end, and blocks while another write holds
+/// it. It rereads the manifest under the lock, so it extends the latest
+/// state. A reader sees other collections' writes after [refresh].
+///
+/// Every method that touches files does so synchronously: opening,
+/// [refresh], [search], [pageText], and the writes block the calling
+/// isolate on file I/O, and writes also on the lock. Run them off the UI
+/// isolate. They throw [FileSystemException] when the file system fails,
+/// for example when the directory cannot be created or the disk is full.
+/// A damaged index or one written by another format or analyzer does not
+/// throw: the collection reads as empty and [needsRebuild] turns true, so
+/// check it after an empty result.
 ///
 /// Matching follows [Query.matches]: a page matches when one of its fields
 /// satisfies the whole query. Index and query with the same analyzer: the
@@ -178,6 +206,7 @@ final class DiskCollection {
   ///
   /// When the files on disk have another format version or were analyzed
   /// differently, the collection opens empty and [needsRebuild] is true.
+  /// Reads the manifest synchronously.
   static DiskCollection open(String directory, {Tokenizer? tokenizer}) =>
       openDiskCollection(directory, tokenizer: tokenizer);
 
@@ -195,20 +224,27 @@ final class DiskCollection {
   var _tokenCount = 0;
   var _needsRebuild = false;
   int? _next;
+  // The files of a state found damaged. While the manifest on disk still
+  // names one of them, the collection reads as empty.
+  Set<String>? _damaged;
 
   String get _manifestPath => '$directory/manifest.json';
   String get _segmentDir => '$directory/segments';
-  String get _analyzer => '$currentFormatVersion/${_tokenizer.language}/'
+  // What decides the terms a page is indexed under. Stop words are not part
+  // of it: pages are indexed with stop words kept, so the stop-word setting
+  // changes only queries. A custom stemmer function cannot be told apart
+  // from the built-in one.
+  String get _analyzer => '${Tokenizer.analyzerVersion}/${_tokenizer.language}/'
       '${_tokenizer.stemmingEnabled ? 'stem' : 'nostem'}';
 
   /// Whether the stored index was written in another format or with another
-  /// analyzer, or a segment file turned out unreadable. The collection then
-  /// reads as empty; add every group again. The first write replaces the
-  /// old files.
+  /// analyzer, or a segment file turned out damaged or missing. The
+  /// collection then reads as empty; add every group again. The first write
+  /// replaces the old files.
   bool get needsRebuild => _needsRebuild;
 
-  /// Every group, by id.
-  Map<String, DiskGroup> get groups => {
+  /// Every group, by id. Unmodifiable.
+  Map<String, DiskGroup> get groups => Map.unmodifiable({
         for (final MapEntry(key: id, value: group) in _manifest.groups.entries)
           id: DiskGroup._(
             complete: group.complete,
@@ -216,16 +252,29 @@ final class DiskCollection {
                 group.complete ? const [] : List.unmodifiable(group.files.keys),
             pages: group.files.values.fold(0, (n, file) => n + file.pages),
           ),
-      };
+      });
 
-  /// Rereads the manifest to see writes made by other collections.
+  /// Rereads the manifest to see writes made by other collections. Blocks
+  /// on file I/O.
   void refresh() {
     Directory(_segmentDir).createSync(recursive: true);
     final file = File(_manifestPath);
     final manifest = file.existsSync()
         ? _Manifest.parse(file.readAsStringSync(), _analyzer)
         : _Manifest.empty;
-    _set(manifest ?? _Manifest.empty, needsRebuild: manifest == null);
+    if (manifest == null) return _set(_Manifest.empty, needsRebuild: true);
+    final damaged = _damaged;
+    if (damaged != null &&
+        manifest.files.any((f) => damaged.contains(f.name))) {
+      return _set(manifest.emptied, needsRebuild: true);
+    }
+    _damaged = null;
+    _set(manifest, needsRebuild: false);
+  }
+
+  void _markDamaged() {
+    _damaged = {for (final file in _manifest.files) file.name};
+    _set(_manifest.emptied, needsRebuild: true);
   }
 
   void _set(_Manifest manifest, {required bool needsRebuild}) {
@@ -251,6 +300,10 @@ final class DiskCollection {
   /// when a page number repeats within the group.
   void putBatch(String group, int batch, List<DiskPage> pages) {
     RangeError.checkNotNegative(batch, 'batch');
+    _write(() => _putBatch(group, batch, pages));
+  }
+
+  void _putBatch(String group, int batch, List<DiskPage> pages) {
     final current = _manifest.groups[group];
     if (current != null && current.complete) {
       throw StateError('Group $group is complete; remove or replace it first');
@@ -278,7 +331,9 @@ final class DiskCollection {
   /// nothing when it is already complete.
   ///
   /// Throws [StateError] when the collection has no such group.
-  void finishGroup(String group) {
+  void finishGroup(String group) => _write(() => _finishGroup(group));
+
+  void _finishGroup(String group) {
     final current =
         _manifest.groups[group] ?? (throw StateError('No group $group'));
     if (current.complete) return;
@@ -329,22 +384,41 @@ final class DiskCollection {
   /// Replaces everything in [group] with [pages], as one complete segment.
   ///
   /// Throws [ArgumentError] when a page number repeats.
-  void replaceGroup(String group, List<DiskPage> pages) {
-    final added = _build(pages, const {});
-    _commit(
-      {
-        ..._manifest.groups,
-        group: _Group(complete: true, files: SplayTreeMap.of({0: added.file})),
-      },
-      added,
-    );
-  }
+  void replaceGroup(String group, List<DiskPage> pages) => _write(() {
+        final added = _build(pages, const {});
+        _commit(
+          {
+            ..._manifest.groups,
+            group:
+                _Group(complete: true, files: SplayTreeMap.of({0: added.file})),
+          },
+          added,
+        );
+      });
 
   /// Removes [group] and its pages. Does nothing when it is absent.
-  void removeGroup(String group) {
-    if (!_manifest.groups.containsKey(group)) return;
-    _commit({..._manifest.groups}..remove(group));
-  }
+  void removeGroup(String group) => _write(() {
+        if (!_manifest.groups.containsKey(group)) return;
+        _commit({..._manifest.groups}..remove(group));
+      });
+
+  // Runs a write under the lock, starting from the manifest on disk. When
+  // a segment the write reads turns out damaged or missing, the collection
+  // reads as empty and the write runs again from there.
+  void _write(void Function() change) =>
+      withFileLock('$directory/write.lock', () {
+        refresh();
+        _next = null;
+        try {
+          change();
+        } on Exception catch (e) {
+          if (e is! SegmentFormatException && e is! PathNotFoundException) {
+            rethrow;
+          }
+          _markDamaged();
+          change();
+        }
+      });
 
   _Added _build(List<DiskPage> pages, Set<int> taken) {
     final seen = {...taken};
@@ -393,7 +467,8 @@ final class DiskCollection {
         ..write('$path.tmp', added.chunks)
         ..rename('$path.tmp', path);
     }
-    final manifest = _Manifest(_next ?? _manifest.next, groups);
+    final manifest =
+        _Manifest(_next ?? _manifest.next, _manifest.generation + 1, groups);
     _files
       ..write(
         '$_manifestPath.tmp',
@@ -419,8 +494,8 @@ final class DiskCollection {
     }
   }
 
-  /// The stored text of [page] in [group] by field name, or null when the
-  /// collection does not hold that page.
+  /// The stored text of [page] in [group] by field name, unmodifiable, or
+  /// null when the collection does not hold that page. Blocks on file I/O.
   Map<String, String>? pageText(String group, int page) =>
       _whileFilesMove(() => _pageText(group, page));
 
@@ -432,7 +507,7 @@ final class DiskCollection {
         if (segment.page(doc) != page) continue;
         final handle = File(segment.path).openSync();
         try {
-          return segment.readStored(handle, doc);
+          return Map.unmodifiable(segment.readStored(handle, doc));
         } finally {
           handle.closeSync();
         }
@@ -447,6 +522,10 @@ final class DiskCollection {
   /// [groups] limits the hits to those groups without changing scores.
   /// [limit] caps the hits on this page; pass the previous result's
   /// [DiskSearchResult.next] as [after] for the following page.
+  ///
+  /// Blocks on file I/O. Throws [StateError] when [after] came from another
+  /// state of the collection. Returns an empty result and sets
+  /// [needsRebuild] when a segment file is damaged or missing.
   DiskSearchResult search(
     Query query, {
     Set<String>? groups,
@@ -458,17 +537,22 @@ final class DiskCollection {
   }
 
   // A writer deletes the files its new manifest drops; a reader that still
-  // holds the older manifest rereads it and tries again. A segment of
-  // another format empties the collection and sets needsRebuild.
+  // holds the older manifest rereads it and tries again. A file still
+  // missing after many rereads, or a damaged one, empties the collection
+  // and sets needsRebuild.
   T _whileFilesMove<T>(T Function() read) {
     for (var attempt = 1;; attempt++) {
       try {
         return read();
       } on PathNotFoundException {
-        if (attempt == 10) rethrow;
-        refresh();
+        if (attempt == 10) {
+          _markDamaged();
+        } else {
+          debugReaderRetries++;
+          refresh();
+        }
       } on SegmentFormatException {
-        _set(_Manifest.empty, needsRebuild: true);
+        _markDamaged();
       }
     }
   }
@@ -479,6 +563,12 @@ final class DiskCollection {
     int limit,
     DiskCursor? after,
   ) {
+    if (after != null && after._generation != _manifest.generation) {
+      throw StateError(
+        'The collection changed since this cursor was made; '
+        'search again from the first page',
+      );
+    }
     if (query.isEmpty || _docCount == 0) return DiskSearchResult._empty;
     final plan = _Plan(query);
     // Document frequency over the whole collection, so a group filter does
@@ -558,10 +648,13 @@ final class DiskCollection {
           m.candidate.group,
           m.candidate.segment.page(m.doc),
           m.score,
-          {
+          Map.unmodifiable({
             for (final MapEntry(key: field, value: pairs) in ranges[m]!.entries)
-              m.candidate.segment.fields[field]: _sortedRanges(pairs),
-          },
+              m.candidate.segment.fields[field]:
+                  List<({int start, int end})>.unmodifiable(
+                _sortedRanges(pairs),
+              ),
+          }),
         ),
     ];
     final counts = <String, int>{};
@@ -569,11 +662,16 @@ final class DiskCollection {
       counts.update(m.candidate.group, (n) => n + 1, ifAbsent: () => 1);
     }
     return DiskSearchResult._(
-      hits,
+      List.unmodifiable(hits),
       matches.length,
-      counts,
+      Map.unmodifiable(counts),
       end < matches.length && hits.isNotEmpty
-          ? DiskCursor._(hits.last.score, hits.last.group, hits.last.page)
+          ? DiskCursor._(
+              hits.last.score,
+              hits.last.group,
+              hits.last.page,
+              _manifest.generation,
+            )
           : null,
     );
   }
@@ -634,13 +732,18 @@ final class _Group {
 }
 
 final class _Manifest {
-  _Manifest(this.next, this.groups);
+  _Manifest(this.next, this.generation, this.groups);
 
-  static final empty = _Manifest(0, const {});
+  static final empty = _Manifest(0, 0, const {});
 
   // The next segment file number.
   final int next;
+
+  // Counts commits, so a cursor can tell the state it was made in.
+  final int generation;
   final Map<String, _Group> groups;
+
+  _Manifest get emptied => _Manifest(next, generation, const {});
 
   /// Every live file with its group.
   Iterable<(String, _File)> get entries => [
@@ -654,6 +757,7 @@ final class _Manifest {
         'format': segmentFormatVersion,
         'analyzer': analyzer,
         'next': next,
+        'generation': generation,
         'groups': {
           for (final MapEntry(key: id, value: group) in groups.entries)
             id: {
@@ -672,7 +776,7 @@ final class _Manifest {
       };
 
   /// The manifest in [source], or null when it has another format or
-  /// analyzer.
+  /// analyzer or holds a value a writer would not write.
   static _Manifest? parse(String source, String analyzer) {
     final Object? json;
     try {
@@ -685,8 +789,9 @@ final class _Manifest {
           'format': segmentFormatVersion,
           'analyzer': final String a,
           'next': final int next,
+          'generation': final int generation,
           'groups': final Map<String, Object?> groups,
-        } when a == analyzer) {
+        } when a == analyzer && next >= 0 && generation >= 0) {
       final parsed = <String, _Group>{};
       for (final MapEntry(key: id, value: group) in groups.entries) {
         if (group
@@ -697,13 +802,14 @@ final class _Manifest {
           final byBatch = SplayTreeMap<int, _File>();
           for (final MapEntry(key: batch, value: file) in files.entries) {
             final n = int.tryParse(batch);
-            if (n == null) return null;
+            if (n == null || n < 0) return null;
             if (file
                 case {
                   'name': final String name,
                   'pages': final int pages,
                   'tokens': final int tokens,
-                }) {
+                }
+                when _segmentName.hasMatch(name) && pages >= 0 && tokens >= 0) {
               byBatch[n] = _File(name, pages, tokens);
             } else {
               return null;
@@ -714,10 +820,12 @@ final class _Manifest {
           return null;
         }
       }
-      return _Manifest(next, parsed);
+      return _Manifest(next, generation, parsed);
     }
     return null;
   }
+
+  static final _segmentName = RegExp(r'^\d+\.seg$');
 }
 
 final class _Key {
@@ -764,8 +872,7 @@ final class _Candidate {
     final file = File(segment.path).openSync();
     try {
       final cursors = {
-        for (final t in terms)
-          t: _TermCursor(t, Postings.decode(segment.readPostings(file, t))),
+        for (final t in terms) t: _TermCursor(t, segment.postings(file, t)),
       };
       return _SegmentMatcher(plan, [
         for (final (lo, hi) in ranges)

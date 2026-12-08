@@ -24,7 +24,8 @@ const _termsSection = 4;
 const _postingsSection = 5;
 const _storedSection = 6;
 
-/// A segment file that this version cannot read.
+/// A segment file that this version cannot read: another format, or
+/// damaged.
 final class SegmentFormatException implements Exception {
   /// Creates the exception.
   const SegmentFormatException(this.message);
@@ -149,7 +150,12 @@ typedef MergeInput = ({
 /// Terms are merged from the sorted dictionaries and postings copied with
 /// shifted document numbers, so no text is analyzed again and memory stays
 /// near the size of the inputs.
-List<Uint8List> mergeSegments(List<MergeInput> inputs) {
+///
+/// Throws [SegmentFormatException] when an input is damaged.
+List<Uint8List> mergeSegments(List<MergeInput> inputs) =>
+    _decoding('a merge input', () => _merge(inputs));
+
+List<Uint8List> _merge(List<MergeInput> inputs) {
   final fields = <String, int>{};
   final fieldMaps = [
     for (final input in inputs)
@@ -166,8 +172,10 @@ List<Uint8List> mergeSegments(List<MergeInput> inputs) {
   for (final (i, input) in inputs.indexed) {
     final segment = input.segment;
     final fieldMap = fieldMaps[i];
-    final same =
-        [for (var f = 0; f < fieldMap.length; f++) f].join() == fieldMap.join();
+    var same = true;
+    for (var f = 0; f < fieldMap.length && same; f++) {
+      same = fieldMap[f] == f;
+    }
     final out = same ? null : _Bytes();
     for (var doc = 0; doc < segment.docCount; doc++) {
       var start = segment._storedOffset(doc);
@@ -321,14 +329,20 @@ final class SegmentReader {
   /// Reads the metadata of the segment file at [path].
   ///
   /// Throws [SegmentFormatException] when the file is not a segment of
-  /// [segmentFormatVersion], and [PathNotFoundException] when it is gone.
+  /// [segmentFormatVersion] or is damaged, and [PathNotFoundException] when
+  /// it is gone.
   factory SegmentReader.open(String path) {
     final raf = File(path).openSync();
     try {
-      return SegmentReader._parse(path, raf.lengthSync(), (offset, length) {
-        raf.setPositionSync(offset);
-        return raf.readSync(length);
-      });
+      final fileLength = raf.lengthSync();
+      return _decoding(
+        path,
+        () => SegmentReader._parse(
+          path,
+          fileLength,
+          (offset, length) => _readExactly(raf, offset, length, path),
+        ),
+      );
     } finally {
       raf.closeSync();
     }
@@ -356,6 +370,9 @@ final class SegmentReader {
     }
     final count = header.getUint32(8, Endian.little);
     final tableEnd = _headerBytes + count * _sectionBytes;
+    if (tableEnd > fileLength) {
+      throw SegmentFormatException('$path has a section table past its end');
+    }
     final table = tableEnd <= head.length
         ? header
         : ByteData.sublistView(read(0, tableEnd));
@@ -457,7 +474,7 @@ final class SegmentReader {
   }
 
   /// Term [term] as a string.
-  String term(int term) => utf8.decode(termBytes(term));
+  String term(int term) => _decoding(path, () => utf8.decode(termBytes(term)));
 
   /// The number of documents that hold term [term].
   int df(int term) => _entry(term, 1);
@@ -466,7 +483,10 @@ final class SegmentReader {
 
   /// The terms equal to [key], or that begin with it when [prefix], as a
   /// half-open range of term indexes.
-  (int, int) lookup(Uint8List key, {required bool prefix}) {
+  (int, int) lookup(Uint8List key, {required bool prefix}) =>
+      _decoding(path, () => _lookup(key, prefix: prefix));
+
+  (int, int) _lookup(Uint8List key, {required bool prefix}) {
     var lo = 0;
     var hi = termCount;
     while (lo < hi) {
@@ -488,39 +508,90 @@ final class SegmentReader {
     return (lo, end);
   }
 
-  /// The postings of term [term], read from [file].
-  Uint8List readPostings(RandomAccessFile file, int term) {
-    final (offset, length) = _postingsRange(term);
-    file.setPositionSync(_postingsStart + offset);
-    return file.readSync(length);
+  Uint8List _readSection(
+    RandomAccessFile file,
+    int start,
+    int sectionLength,
+    int offset,
+    int length,
+  ) {
+    if (offset + length > sectionLength) {
+      throw SegmentFormatException('$path points past a section');
+    }
+    return _readExactly(file, start + offset, length, path);
   }
+
+  /// The postings of term [term], read from [file] and checked against
+  /// this segment's documents and fields.
+  Postings postings(RandomAccessFile file, int term) => _decoding(path, () {
+        final (offset, length) = _postingsRange(term);
+        final bytes = _readSection(
+          file,
+          _postingsStart,
+          _postingsLength,
+          offset,
+          length,
+        );
+        return Postings._decode(bytes, docCount, fields.length);
+      });
 
   /// The whole postings section, read from [file].
-  Uint8List readAllPostings(RandomAccessFile file) {
-    file.setPositionSync(_postingsStart);
-    return file.readSync(_postingsLength);
-  }
+  Uint8List readAllPostings(RandomAccessFile file) =>
+      _readSection(file, _postingsStart, _postingsLength, 0, _postingsLength);
 
   /// The whole stored-text section, read from [file].
-  Uint8List readAllStored(RandomAccessFile file) {
-    file.setPositionSync(_storedStart);
-    return file.readSync(_storedLength);
-  }
+  Uint8List readAllStored(RandomAccessFile file) =>
+      _readSection(file, _storedStart, _storedLength, 0, _storedLength);
 
   /// The stored text of document [doc] by field name, read from [file].
-  Map<String, String> readStored(RandomAccessFile file, int doc) {
-    file.setPositionSync(_storedStart + _storedOffset(doc));
-    final r = _Reader(file.readSync(_doc(doc, 3)), 0);
-    final count = r.varint();
-    final out = <String, String>{};
-    for (var i = 0; i < count; i++) {
-      final field = fields[r.varint()];
-      final length = r.varint();
-      out[field] =
-          utf8.decode(Uint8List.sublistView(r.b, r.pos, r.pos + length));
-      r.pos += length;
-    }
-    return out;
+  Map<String, String> readStored(RandomAccessFile file, int doc) =>
+      _decoding(path, () {
+        final bytes = _readSection(
+          file,
+          _storedStart,
+          _storedLength,
+          _storedOffset(doc),
+          _doc(doc, 3),
+        );
+        final r = _Reader(bytes, 0);
+        final count = r.varint();
+        final out = <String, String>{};
+        for (var i = 0; i < count; i++) {
+          final field = fields[r.varint()];
+          final length = r.varint();
+          out[field] =
+              utf8.decode(Uint8List.sublistView(r.b, r.pos, r.pos + length));
+          r.pos += length;
+        }
+        return out;
+      });
+}
+
+Uint8List _readExactly(
+  RandomAccessFile file,
+  int offset,
+  int length,
+  String path,
+) {
+  file.setPositionSync(offset);
+  final bytes = file.readSync(length);
+  if (bytes.length != length) {
+    throw SegmentFormatException('$path is truncated');
+  }
+  return bytes;
+}
+
+T _decoding<T>(String path, T Function() decode) {
+  try {
+    return decode();
+    // A damaged file fails decoding with RangeError (an index or varint
+    // past the end) or FormatException (bad UTF-8). Callers branch on
+    // SegmentFormatException alone.
+    // ignore: avoid_catching_errors
+  } on RangeError catch (e) {
+    throw SegmentFormatException('$path is damaged: $e');
+  } on FormatException catch (e) {
+    throw SegmentFormatException('$path is damaged: $e');
   }
 }
 
@@ -538,8 +609,9 @@ final class Postings {
         starts = Int32List(occurrences),
         lengths = Int32List(occurrences);
 
-  /// Decodes one term's postings [bytes].
-  factory Postings.decode(Uint8List bytes) {
+  // Throws RangeError when an entry names a document or field the segment
+  // does not have.
+  factory Postings._decode(Uint8List bytes, int docCount, int fieldCount) {
     final r = _Reader(bytes, 0);
     var entries = 0;
     var occurrences = 0;
@@ -560,8 +632,11 @@ final class Postings {
     var o = 0;
     for (var e = 0; e < entries; e++) {
       doc += r.varint();
+      final field = r.varint();
+      RangeError.checkValidIndex(doc, null, 'document', docCount);
+      RangeError.checkValidIndex(field, null, 'field', fieldCount);
       p.docs[e] = doc;
-      p.fields[e] = r.varint();
+      p.fields[e] = field;
       p.occurrenceStart[e] = o;
       final count = r.varint();
       var position = 0;
