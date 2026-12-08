@@ -1,0 +1,1 @@
+{"variant": "fts5", "op": "remove", "phases": {"open": {"ms": 109, "rssMb": 19.1, "maxRssMb": 19.1}, "remove": {"ms": 44, "rssMb": 22.3, "maxRssMb": 22.3}, "persist": {"ms": 13, "rssMb": 22.3, "maxRssMb": 22.3}}, "book": "fate-core", "diskBytes": 59207680}

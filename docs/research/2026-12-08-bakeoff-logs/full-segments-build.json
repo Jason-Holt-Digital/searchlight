@@ -1,0 +1,1 @@
+{"variant":"segments","op":"build","phases":{"load":{"ms":1011,"rssMb":97.0,"maxRssMb":101.7},"open":{"ms":0,"rssMb":97.0,"maxRssMb":101.7},"index":{"ms":6509,"rssMb":130.5,"maxRssMb":140.9},"persist":{"ms":0,"rssMb":130.5,"maxRssMb":140.9}},"books":229,"pages":10619,"diskBytes":15349394}

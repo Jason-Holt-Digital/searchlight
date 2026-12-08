@@ -1,0 +1,1 @@
+{"variant": "searchlight", "op": "add", "phases": {"open": {"ms": 7319, "rssMb": 848.6, "maxRssMb": 1167.6}, "load": {"ms": 19, "rssMb": 858.2, "maxRssMb": 1167.6}, "add": {"ms": 3731, "rssMb": 372.4, "maxRssMb": 1167.6}, "persist": {"ms": 12169, "rssMb": 896.7, "maxRssMb": 1167.6}}, "book": "fate-core", "bookPages": 298, "diskBytes": 82262173}

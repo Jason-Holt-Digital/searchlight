@@ -1,0 +1,1 @@
+{"variant":"fts5","op":"build","phases":{"load":{"ms":30,"rssMb":57.3,"maxRssMb":57.3},"open":{"ms":2,"rssMb":57.9,"maxRssMb":57.9},"index":{"ms":78,"rssMb":61.2,"maxRssMb":61.2},"persist":{"ms":2,"rssMb":61.2,"maxRssMb":61.2}},"books":5,"pages":291,"diskBytes":2535424}

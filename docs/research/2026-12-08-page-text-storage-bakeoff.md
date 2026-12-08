@@ -41,16 +41,19 @@ Which storage can hold book page text for a Tome Keeper library inside the
 | Open from disk | 7.3 s | 2 to 21 ms | 7 to 50 ms |
 | Memory after open | 885 MB | 19 MB | 27 MB |
 | Peak memory after 20 queries | 1,102 MB | 54 to 59 MB | 38 MB |
-| All books, query p50 (range over rounds) | 7.2 ms (1 round) | 5.5 to 7.4 ms | 3.7 to 5.5 ms |
+| All books, query p50 (range over rounds) | 6.7 ms (1 round) | 5.0 to 6.7 ms | 3.5 to 5.4 ms |
 | All books, slowest query | 74 ms | 44 to 82 ms | 15 to 25 ms |
-| One 663-page book, query p50 | 2.4 ms | 2.1 to 2.3 ms | 0.1 ms |
-| Ten largest books, query p50 | 4.0 ms | 4.4 to 4.7 ms | 1.0 to 1.4 ms |
+| One 663-page book, query p50 | 1.9 ms | 2.1 to 2.5 ms | 0.1 ms |
+| Ten largest books, query p50 | 3.6 ms | 4.2 to 4.4 ms | 0.9 to 1.4 ms |
 | Remove a 298-page book | 4.8 s with save | 57 ms | under 1 ms |
 | Add a 298-page book | 15.9 s with save | 103 ms | 435 ms |
 | Peak memory while adding that book | 1,168 MB | 46 MB | 70 MB |
 
 `fts5` and `segments` ran 5 interleaved rounds. `searchlight` ran 1 round,
-because its memory, not its speed, rules it out.
+because its memory, not its speed, rules it out. The add and remove rows use
+the 298-page Fate Core SRD against the full-corpus data, one run each. Add and
+remove times include the save. Every number comes from the JSON records in
+[2026-12-08-bakeoff-logs](2026-12-08-bakeoff-logs/).
 
 ## What the numbers mean
 
@@ -81,8 +84,9 @@ Counts are pages that match across all books.
 | `the` | 0 | 9,493 | 0 | Stop word. A query of only stop words returns nothing |
 
 Single-word queries match within 1 percent across `fts5` and `segments`.
-`segments` and `searchlight` return identical page sets for single words,
-because they share the tokenizer.
+In the 5-book smoke comparison, `segments` and `searchlight` returned identical
+page sets for single words, because they share the tokenizer. The full corpus
+has no page-set comparison; its counts agree for every single-word query.
 
 ## Not measured
 

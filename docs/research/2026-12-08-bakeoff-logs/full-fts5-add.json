@@ -1,0 +1,1 @@
+{"variant": "fts5", "op": "add", "phases": {"open": {"ms": 4, "rssMb": 19.1, "maxRssMb": 19.1}, "load": {"ms": 37, "rssMb": 40.3, "maxRssMb": 40.3}, "add": {"ms": 102, "rssMb": 46.3, "maxRssMb": 46.3}, "persist": {"ms": 1, "rssMb": 46.3, "maxRssMb": 46.3}}, "book": "fate-core", "bookPages": 298, "diskBytes": 60342272}
