@@ -1,6 +1,8 @@
 @Timeout(Duration(minutes: 5))
 library;
 
+import 'dart:io';
+
 import 'package:test/test.dart';
 
 import '../../tool/searchbench/src/corpus.dart';
@@ -11,15 +13,22 @@ void main() {
   late List<Book> books;
   late List<Engine> engines;
   late List<GoldenCase> golden;
+  late Directory diskDir;
 
   setUpAll(() {
     books = loadCorpus('tool/searchbench/corpus');
-    engines = [SearchlightEngine.create(), Fts5Engine()];
+    diskDir = Directory.systemTemp.createTempSync('searchbench_check_test');
+    engines = [
+      SearchlightEngine.create(),
+      Fts5Engine(),
+      DiskEngine(diskDir.path),
+    ];
     for (final engine in engines) {
       books.forEach(engine.addBook);
     }
     golden = loadGolden('tool/searchbench/golden.yaml');
   });
+  tearDownAll(() => diskDir.deleteSync(recursive: true));
 
   List<String?> failures(List<GoldenCase> cases, {List<Engine>? using}) => [
         for (final r in check(
@@ -83,6 +92,17 @@ void main() {
       failures([copy(fireball, knownFail: true)]),
       [contains('now passes')],
     );
+  });
+
+  test('the disk engine returns the pages Searchlight returns', () {
+    final [searchlight, _, disk] = engines;
+    for (final c in golden.where((c) => c.corpus == 'public')) {
+      expect(
+        disk.matches(c.query).toSet(),
+        searchlight.matches(c.query).toSet(),
+        reason: c.query,
+      );
+    }
   });
 
   test('a pass case the engine fails fails the check', () {

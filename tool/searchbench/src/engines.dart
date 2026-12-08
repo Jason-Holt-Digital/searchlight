@@ -140,6 +140,59 @@ final class SearchlightEngine implements Engine {
   Future<void> close() => _db.dispose();
 }
 
+/// The disk collection, one group per book. [addBook] writes a book whole;
+/// [addBookInBatches] writes it the way Tome Keeper's indexer does.
+final class DiskEngine implements Engine {
+  /// Opens or creates the collection in [directory].
+  DiskEngine(String directory) : _collection = DiskCollection.open(directory);
+
+  final DiskCollection _collection;
+
+  @override
+  String get name => 'disk';
+
+  static List<DiskPage> _pages(Iterable<Page> pages) => [
+        for (final page in pages)
+          DiskPage(page.number, {'text': page.text, 'alt': page.alt}),
+      ];
+
+  @override
+  void addBook(Book book) =>
+      _collection.replaceGroup(book.id, _pages(book.pages));
+
+  /// Adds [book] in 32-page batches, then merges them.
+  void addBookInBatches(Book book) {
+    for (var batch = 0; batch * 32 < book.pages.length; batch++) {
+      _collection.putBatch(
+        book.id,
+        batch,
+        _pages(book.pages.skip(batch * 32).take(32)),
+      );
+    }
+    _collection.finishGroup(book.id);
+  }
+
+  @override
+  void removeBook(String bookId) => _collection.removeGroup(bookId);
+
+  @override
+  List<String> matches(String query) => [
+        for (final hit
+            in _collection.search(Query.parse(query), limit: 1 << 30).hits)
+          '${hit.group}#${hit.page}',
+      ];
+
+  @override
+  void query(String query, List<String> bookIds) =>
+      _collection.search(Query.parse(query), groups: bookIds.toSet());
+
+  @override
+  Future<void> save() async {}
+
+  @override
+  Future<void> close() async {}
+}
+
 /// Tome Keeper's SQLite FTS5 page index and query, copied from Tome Keeper
 /// at c9b9ebdb (app_database.dart `_createSearchPagesFts`,
 /// drift_search_repository.dart `searchText` and `ftsMatchQuery`).

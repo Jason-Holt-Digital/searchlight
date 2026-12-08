@@ -4,22 +4,31 @@ import 'dart:io';
 import 'corpus.dart';
 import 'engines.dart';
 
-const engineNames = ['searchlight', 'fts5'];
-
-/// Runs [rounds] rounds of build, query and update for both engines, each
-/// step in a fresh process, alternating which engine goes first.
+/// Runs [rounds] rounds of build, query and update for [engines], each
+/// step in a fresh process, rotating which engine goes first. With
+/// [addBook], each round also removes that book and adds it back in
+/// 32-page batches.
 Future<Map<String, Object?>> perf({
   required String corpusDir,
   required List<String> queries,
   required int rounds,
   required String dataDir,
+  required List<String> engines,
+  String? addBook,
   Map<String, Object?>? baseline,
 }) async {
+  final steps = [
+    'build',
+    'query',
+    'update',
+    if (addBook != null) 'add-batches',
+  ];
   final cores = Platform.numberOfProcessors;
   final runs = <Map<String, Object?>>[];
   final loads = <double>[];
   for (var round = 1; round <= rounds; round++) {
-    final order = round.isOdd ? engineNames : engineNames.reversed;
+    final shift = (round - 1) % engines.length;
+    final order = [...engines.skip(shift), ...engines.take(shift)];
     for (final engine in order) {
       final load = loadAverage1();
       loads.add(load);
@@ -28,19 +37,23 @@ Future<Map<String, Object?>> perf({
         'engine': engine,
         'load1': load,
       };
-      for (final step in ['build', 'query', 'update']) {
+      for (final step in steps) {
         stderr.writeln('round $round $engine $step');
-        run[step] = await _child(engine, step, corpusDir, dataDir, queries);
+        run[step] =
+            await _child(engine, step, corpusDir, dataDir, queries, addBook);
       }
       runs.add(run);
     }
   }
   final summary = {
-    for (final engine in engineNames)
-      engine: _summarize([
-        for (final run in runs)
-          if (run['engine'] == engine) run,
-      ]),
+    for (final engine in engines)
+      engine: _summarize(
+        [
+          for (final run in runs)
+            if (run['engine'] == engine) run,
+        ],
+        steps,
+      ),
   };
   return {
     'machine': {
@@ -53,6 +66,9 @@ Future<Map<String, Object?>> perf({
     'verdict': loads.any((l) => l > cores) ? 'INCONCLUSIVE' : 'OK',
     'verdictRule': 'INCONCLUSIVE when any 1-minute load average > cores',
     'summary': summary,
+    if (summary['disk'] case final Map<String, Object?> disk?)
+      if (summary['fts5'] case final Map<String, Object?> fts5?)
+        'gates': _diskGates(disk, fts5),
     if (baseline != null) 'vsBaseline': _compare(summary, baseline),
     'runs': runs,
   };
@@ -72,6 +88,7 @@ Future<Map<String, Object?>> _child(
   String corpusDir,
   String dataDir,
   List<String> queries,
+  String? addBook,
 ) async {
   final script = Platform.script.toFilePath();
   final result = await Process.run(Platform.resolvedExecutable, [
@@ -82,6 +99,7 @@ Future<Map<String, Object?>> _child(
     corpusDir,
     dataDir,
     jsonEncode(queries),
+    addBook ?? '',
   ]);
   if (result.exitCode != 0) {
     throw StateError('perf-step $engine $step failed: ${result.stderr}');
@@ -91,10 +109,13 @@ Future<Map<String, Object?>> _child(
 
 /// One measured step in this process; prints its JSON on stdout.
 Future<void> perfStep(List<String> args) async {
-  final [engineName, step, corpusDir, dataDir, queriesJson] = args;
+  final [engineName, step, corpusDir, dataDir, queriesJson, addBook] = args;
   final dir = '$dataDir/$engineName';
-  final file =
-      engineName == 'searchlight' ? '$dir/index.cbor' : '$dir/search.db';
+  final file = switch (engineName) {
+    'searchlight' => '$dir/index.cbor',
+    'fts5' => '$dir/search.db',
+    _ => '$dir/collection',
+  };
   final out = <String, Object?>{};
   final watch = Stopwatch();
   T timed<T>(String key, T Function() f) {
@@ -114,9 +135,12 @@ Future<void> perfStep(List<String> args) async {
     out[key] = watch.elapsedMicroseconds / 1000;
   }
 
-  Engine open() => engineName == 'searchlight'
-      ? SearchlightEngine.open(file)
-      : Fts5Engine(file);
+  Engine open() => switch (engineName) {
+        'searchlight' => SearchlightEngine.open(file),
+        'fts5' => Fts5Engine(file),
+        'disk' => DiskEngine(file),
+        _ => throw ArgumentError('unknown engine $engineName'),
+      };
 
   switch (step) {
     case 'build':
@@ -127,9 +151,8 @@ Future<void> perfStep(List<String> args) async {
       out
         ..['books'] = books.length
         ..['pages'] = books.fold<int>(0, (n, b) => n + b.pages.length);
-      final engine = engineName == 'searchlight'
-          ? SearchlightEngine.create(file)
-          : Fts5Engine(file);
+      final engine =
+          engineName == 'searchlight' ? SearchlightEngine.create(file) : open();
       timed('indexMs', () => books.forEach(engine.addBook));
       await timedAsync('saveMs', engine.save);
       out['diskBytes'] = d
@@ -159,6 +182,27 @@ Future<void> perfStep(List<String> args) async {
       timed('removeMs', () => engine.removeBook(book.id));
       await timedAsync('removeSaveMs', engine.save);
       timed('addMs', () => engine.addBook(book));
+      await timedAsync('addSaveMs', engine.save);
+      await engine.close();
+    case 'add-batches':
+      // maxRss covers the whole step: opening the index, loading this one
+      // book, removing it, and adding it back. FTS5 commits every 32 pages
+      // in addBook.
+      final engine = timed('openMs', open);
+      final book = loadBook(File('$corpusDir/$addBook.txt'));
+      out
+        ..['book'] = book.id
+        ..['bookPages'] = book.pages.length;
+      engine.removeBook(book.id);
+      await engine.save();
+      out['rssBeforeAddMb'] = _mb(ProcessInfo.currentRss);
+      timed('addMs', () {
+        if (engine is DiskEngine) {
+          engine.addBookInBatches(book);
+        } else {
+          engine.addBook(book);
+        }
+      });
       await timedAsync('addSaveMs', engine.save);
       await engine.close();
     default:
@@ -194,7 +238,10 @@ Map<String, Object?> _spread(List<double> xs) => {
 
 double _num(Object? v) => (v! as num).toDouble();
 
-Map<String, Object?> _summarize(List<Map<String, Object?>> runs) {
+Map<String, Object?> _summarize(
+  List<Map<String, Object?>> runs,
+  List<String> steps,
+) {
   Map<String, Object?> step(String name) =>
       (runs.first[name]! as Map).cast<String, Object?>();
   List<double> values(String stepName, String key) => [
@@ -203,7 +250,7 @@ Map<String, Object?> _summarize(List<Map<String, Object?>> runs) {
       ];
 
   final metrics = <String, Object?>{};
-  for (final stepName in ['build', 'query', 'update']) {
+  for (final stepName in steps) {
     for (final MapEntry(:key, :value) in step(stepName).entries) {
       if (value is num) {
         metrics['$stepName.$key'] = _spread(values(stepName, key));
@@ -232,7 +279,7 @@ Map<String, Object?> _summarize(List<Map<String, Object?>> runs) {
     'query.perQueryFirstMs': firstPerQuery,
     'peakRssMb': [
       for (final run in runs)
-        for (final s in ['build', 'query', 'update'])
+        for (final s in steps)
           _num((run[s]! as Map<String, Object?>)['maxRssMb']),
     ].reduce((a, b) => a > b ? a : b),
   };
@@ -260,5 +307,28 @@ Map<String, Object?> _compare(
                 when then > 0)
               key: {'now': now, 'baseline': then, 'ratio': now / then},
         },
+  };
+}
+
+/// Issue #10's perf gates for the disk collection, judged against FTS5 in
+/// the same run. Times use the median over rounds; memory uses the worst
+/// round.
+Map<String, Object?> _diskGates(
+  Map<String, Object?> disk,
+  Map<String, Object?> fts5,
+) {
+  double stat(String key, String which) =>
+      _num((disk[key]! as Map<String, Object?>)[which]);
+  Map<String, Object?> gate(double value, double limit) =>
+      {'value': value, 'limit': limit, 'pass': value <= limit};
+  return {
+    'openMs': gate(stat('query.openMs', 'median'), 100),
+    'allBooksQueryP50Ms': gate(
+      _num(disk['query.p50OfQueryMediansMs']),
+      _num(fts5['query.p50OfQueryMediansMs']),
+    ),
+    'rssAfterQueriesMb': gate(stat('query.rssAfterQueriesMb', 'max'), 60),
+    if (disk.containsKey('add-batches.maxRssMb'))
+      'addBookPeakRssMb': gate(stat('add-batches.maxRssMb', 'max'), 80),
   };
 }
