@@ -77,14 +77,19 @@ List<List<String>> readerGroups(String query) {
   ]..removeWhere((group) => group.isEmpty);
 }
 
+/// The [readerWords] of every page, by page id.
+Map<String, List<String>> pageWords(List<Book> books) => {
+      for (final book in books)
+        for (final page in book.pages) page.id: readerWords(page.text),
+    };
+
 /// Pages on which every group of [query] appears as whole words, compared
 /// case-insensitively with diacritics removed.
-Set<String> scan(List<Book> books, String query) {
+Set<String> scan(Map<String, List<String>> pageWords, String query) {
   final groups = readerGroups(query);
   return {
-    for (final book in books)
-      for (final page in book.pages)
-        if (_hasAll(readerWords(page.text), groups, (w, q) => w == q)) page.id,
+    for (final MapEntry(key: id, value: words) in pageWords.entries)
+      if (_hasAll(words, groups, (w, q) => w == q)) id,
   };
 }
 
@@ -117,9 +122,8 @@ bool _hasAll(
 /// Why the hit on [page] does not show what [query] matched, or null.
 ///
 /// Every query word, or a form of it, must be on the page.
-String? hitTextFailure(Page page, String query) {
-  final groups = readerGroups(query);
-  if (!_hasAll(readerWords(page.text), groups, _loose)) {
+String? hitTextFailure(Page page, List<String> words, String query) {
+  if (!_hasAll(words, readerGroups(query), _loose)) {
     return 'query words not on page';
   }
   return hitOffsetFailure(page, query);
@@ -186,9 +190,10 @@ List<CaseResult> check({
     for (final book in books)
       for (final page in book.pages) page.id: page,
   };
+  final words = pageWords(books);
   final results = <CaseResult>[];
   for (final golden in cases.where((c) => c.corpus == corpusName)) {
-    final expected = scan(books, golden.query);
+    final expected = scan(words, golden.query);
     final outcomes = <String, EngineOutcome>{};
     for (final engine in engines) {
       final returned = engine.matches(golden.query);
@@ -196,8 +201,9 @@ List<CaseResult> check({
       final wrong = <String>[];
       for (final id in returned) {
         final page = pages[id];
-        final why =
-            page == null ? 'not in corpus' : hitTextFailure(page, golden.query);
+        final why = page == null
+            ? 'not in corpus'
+            : hitTextFailure(page, words[id]!, golden.query);
         if (why != null) wrong.add('$id: $why');
       }
       outcomes[engine.name] = EngineOutcome(

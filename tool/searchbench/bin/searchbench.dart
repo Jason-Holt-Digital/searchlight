@@ -113,7 +113,7 @@ Future<void> main(List<String> args) async {
         stderr.writeln('expect needs --query');
         exit(64);
       }
-      final pages = scan(loadCorpus(corpusDir), query);
+      final pages = scan(pageWords(loadCorpus(corpusDir)), query);
       final byBook = <String, List<int>>{};
       for (final id in pages) {
         final i = id.lastIndexOf('#');
