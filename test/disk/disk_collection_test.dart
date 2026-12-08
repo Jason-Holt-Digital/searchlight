@@ -369,14 +369,17 @@ void main() {
       expect(Directory('$dir/segments').listSync(), hasLength(1));
     });
 
-    test('another segment version reports needsRebuild', () {
+    test('a segment of another version reports needsRebuild when read', () {
       DiskCollection.open(dir).replaceGroup('a', [page(1, 'dragon')]);
       final segment = Directory('$dir/segments').listSync().single as File;
       final bytes = segment.readAsBytesSync();
       ByteData.sublistView(bytes).setUint32(4, 2, Endian.little);
       segment.writeAsBytesSync(bytes);
 
-      expect(DiskCollection.open(dir).needsRebuild, isTrue);
+      final c = DiskCollection.open(dir);
+      expect(found(c, 'dragon'), isEmpty);
+      expect(c.needsRebuild, isTrue);
+      expect(c.groups, isEmpty);
     });
 
     test('another analyzer reports needsRebuild', () {

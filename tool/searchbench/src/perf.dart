@@ -164,11 +164,17 @@ Future<void> perfStep(List<String> args) async {
       final books = corpusFiles(corpusDir).map(bookId).toList();
       final engine = timed('openMs', open);
       out['rssAfterOpenMb'] = _mb(ProcessInfo.currentRss);
-      out['queries'] = [
+      final queries = [
         for (final q in (jsonDecode(queriesJson) as List).cast<String>())
           _timeQuery(engine, q, books),
       ];
-      out['rssAfterQueriesMb'] = _mb(ProcessInfo.currentRss);
+      // The disk collection reads segment metadata on its first search, so
+      // open alone understates the wait before the first answer.
+      out
+        ..['openAndFirstQueryMs'] =
+            _num(out['openMs']) + _num(queries.first['firstMs'])
+        ..['queries'] = queries
+        ..['rssAfterQueriesMb'] = _mb(ProcessInfo.currentRss);
       await engine.close();
     case 'update':
       // Loading only this book keeps the rest of the corpus out of maxRss.
@@ -185,24 +191,31 @@ Future<void> perfStep(List<String> args) async {
       await timedAsync('addSaveMs', engine.save);
       await engine.close();
     case 'add-batches':
-      // maxRss covers the whole step: opening the index, loading this one
-      // book, removing it, and adding it back. FTS5 commits every 32 pages
-      // in addBook.
+      // maxRss covers the whole step: opening the index, removing the book,
+      // and adding it back one 32-page batch at a time, each batch read and
+      // normalized when it is reached. FTS5 adds each batch in one
+      // transaction.
       final engine = timed('openMs', open);
-      final book = loadBook(File('$corpusDir/$addBook.txt'));
-      out
-        ..['book'] = book.id
-        ..['bookPages'] = book.pages.length;
-      engine.removeBook(book.id);
+      final file = File('$corpusDir/$addBook.txt');
+      final id = bookId(file);
+      engine.removeBook(id);
       await engine.save();
       out['rssBeforeAddMb'] = _mb(ProcessInfo.currentRss);
+      var pages = 0;
       timed('addMs', () {
-        if (engine is DiskEngine) {
-          engine.addBookInBatches(book);
-        } else {
-          engine.addBook(book);
+        for (final (batch, batchPages) in bookBatches(file).indexed) {
+          pages += batchPages.length;
+          if (engine is DiskEngine) {
+            engine.addBatch(id, batch, batchPages);
+          } else {
+            engine.addBook(Book(id, batchPages));
+          }
         }
+        if (engine is DiskEngine) engine.finishBook(id);
       });
+      out
+        ..['book'] = id
+        ..['bookPages'] = pages;
       await timedAsync('addSaveMs', engine.save);
       await engine.close();
     default:
@@ -312,7 +325,8 @@ Map<String, Object?> _compare(
 
 /// Issue #10's perf gates for the disk collection, judged against FTS5 in
 /// the same run. Times use the median over rounds; memory uses the worst
-/// round.
+/// round. The open gate counts open plus the first query, because the
+/// collection reads its metadata on the first search.
 Map<String, Object?> _diskGates(
   Map<String, Object?> disk,
   Map<String, Object?> fts5,
@@ -322,7 +336,8 @@ Map<String, Object?> _diskGates(
   Map<String, Object?> gate(double value, double limit) =>
       {'value': value, 'limit': limit, 'pass': value <= limit};
   return {
-    'openMs': gate(stat('query.openMs', 'median'), 100),
+    'openAndFirstQueryMs':
+        gate(stat('query.openAndFirstQueryMs', 'median'), 100),
     'allBooksQueryP50Ms': gate(
       _num(disk['query.p50OfQueryMediansMs']),
       _num(fts5['query.p50OfQueryMediansMs']),

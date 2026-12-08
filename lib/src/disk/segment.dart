@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:searchlight/src/text/tokenizer.dart';
@@ -63,6 +64,13 @@ final class SegmentBuilder {
   final _stored = _Bytes();
   final _postings = <String, _TermPostings>{};
   var _docCount = 0;
+  var _tokenCount = 0;
+
+  /// The number of documents added.
+  int get docCount => _docCount;
+
+  /// The number of words indexed over every document.
+  int get tokenCount => _tokenCount;
 
   int _field(String name) => _fields.putIfAbsent(name, () => _fields.length);
 
@@ -90,6 +98,7 @@ final class SegmentBuilder {
             (_postings[term] ??= _TermPostings()).add(doc, field, occ),
       );
     }
+    _tokenCount += tokens;
     _docs
       ..u32(page)
       ..u32(tokens)
@@ -123,13 +132,22 @@ final class SegmentBuilder {
         ..u32(_stored.length - storedStart);
     }
     _docCount += segment.docCount;
+    for (var doc = 0; doc < segment.docCount; doc++) {
+      _tokenCount += segment.tokens(doc);
+    }
     for (var t = 0; t < segment.termCount; t++) {
       final target = _postings[segment.term(t)] ??= _TermPostings();
       final (offset, length) = segment._postingsRange(t);
-      forEachPosting(
+      final p = Postings.decode(
         Uint8List.sublistView(postings, offset, offset + length),
-        (doc, field, occ) => target.add(base + doc, fieldMap[field], occ),
       );
+      for (var e = 0; e < p.docs.length; e++) {
+        target.add(base + p.docs[e], fieldMap[p.fields[e]], [
+          for (var o = p.occurrenceStart[e];
+              o < p.occurrenceStart[e + 1];
+              o++) ...[p.positions[o], p.starts[o], p.lengths[o]],
+        ]);
+      }
     }
   }
 
@@ -140,16 +158,16 @@ final class SegmentBuilder {
     ]..sort((a, b) => compareBytes(a.$2, b.$2));
     final dict = _Bytes();
     final blob = _Bytes();
-    final postings = _Bytes();
+    var postingsLength = 0;
     for (final (term, bytes) in terms) {
       final p = _postings[term]!;
       dict
         ..u32(blob.length)
         ..u32(p.df)
-        ..u32(postings.length)
+        ..u32(postingsLength)
         ..u32(p.bytes.length);
       blob.add(bytes);
-      postings.add(p.bytes.view);
+      postingsLength += p.bytes.length;
     }
     final fields = _Bytes()..varint(_fields.length);
     for (final name in _fields.keys) {
@@ -158,31 +176,74 @@ final class SegmentBuilder {
         ..varint(bytes.length)
         ..add(bytes);
     }
+    // Written straight into one buffer of the exact size: a whole book's
+    // postings would otherwise be copied twice more.
     final sections = [
-      (_fieldsSection, fields),
-      (_docsSection, _docs),
-      (_dictSection, dict),
-      (_termsSection, blob),
-      (_postingsSection, postings),
-      (_storedSection, _stored),
+      (
+        _fieldsSection,
+        fields.length,
+        (Uint8List out, int at) {
+          out.setAll(at, fields.view);
+        }
+      ),
+      (
+        _docsSection,
+        _docs.length,
+        (Uint8List out, int at) {
+          out.setAll(at, _docs.view);
+        }
+      ),
+      (
+        _dictSection,
+        dict.length,
+        (Uint8List out, int at) {
+          out.setAll(at, dict.view);
+        }
+      ),
+      (
+        _termsSection,
+        blob.length,
+        (Uint8List out, int at) {
+          out.setAll(at, blob.view);
+        }
+      ),
+      (
+        _postingsSection,
+        postingsLength,
+        (Uint8List out, int at) {
+          var offset = at;
+          for (final (term, _) in terms) {
+            final bytes = _postings[term]!.bytes.view;
+            out.setAll(offset, bytes);
+            offset += bytes.length;
+          }
+        }
+      ),
+      (
+        _storedSection,
+        _stored.length,
+        (Uint8List out, int at) {
+          out.setAll(at, _stored.view);
+        }
+      ),
     ];
-    final out = _Bytes()
-      ..u32(_magic)
-      ..u32(segmentFormatVersion)
-      ..u32(sections.length)
-      ..u32(0);
     var offset = _headerBytes + sections.length * _sectionBytes;
-    for (final (id, section) in sections) {
-      out
-        ..u32(id)
-        ..u32(offset)
-        ..u32(section.length);
-      offset += section.length;
+    final total = sections.fold(offset, (n, section) => n + section.$2);
+    final out = Uint8List(total);
+    final header = ByteData.sublistView(out)
+      ..setUint32(0, _magic, Endian.little)
+      ..setUint32(4, segmentFormatVersion, Endian.little)
+      ..setUint32(8, sections.length, Endian.little);
+    for (final (i, (id, length, write)) in sections.indexed) {
+      final at = _headerBytes + i * _sectionBytes;
+      header
+        ..setUint32(at, id, Endian.little)
+        ..setUint32(at + 4, offset, Endian.little)
+        ..setUint32(at + 8, length, Endian.little);
+      write(out, offset);
+      offset += length;
     }
-    for (final (_, section) in sections) {
-      out.add(section.view);
-    }
-    return out.view;
+    return out;
   }
 }
 
@@ -217,16 +278,6 @@ final class SegmentReader {
     }
   }
 
-  /// The metadata of segment [bytes] that were just written to [path].
-  factory SegmentReader.fromBytes(String path, Uint8List bytes) =>
-      SegmentReader._parse(
-        path,
-        bytes.length,
-        (offset, length) => Uint8List.fromList(
-          Uint8List.sublistView(bytes, offset, offset + length),
-        ),
-      );
-
   factory SegmentReader._parse(
     String path,
     int fileLength,
@@ -235,7 +286,11 @@ final class SegmentReader {
     if (fileLength < _headerBytes) {
       throw SegmentFormatException('$path is too short');
     }
-    final header = ByteData.sublistView(read(0, _headerBytes));
+    // One read for the header and a table of up to 16 sections, one for
+    // the metadata sections, which the builder writes next to each other.
+    final head =
+        read(0, math.min(fileLength, _headerBytes + 16 * _sectionBytes));
+    final header = ByteData.sublistView(head);
     if (header.getUint32(0, Endian.little) != _magic) {
       throw SegmentFormatException('$path is not a segment');
     }
@@ -244,11 +299,13 @@ final class SegmentReader {
       throw SegmentFormatException('$path has format version $version');
     }
     final count = header.getUint32(8, Endian.little);
-    final table =
-        ByteData.sublistView(read(_headerBytes, count * _sectionBytes));
+    final tableEnd = _headerBytes + count * _sectionBytes;
+    final table = tableEnd <= head.length
+        ? header
+        : ByteData.sublistView(read(0, tableEnd));
     final sections = <int, (int, int)>{};
     for (var i = 0; i < count; i++) {
-      final at = i * _sectionBytes;
+      final at = _headerBytes + i * _sectionBytes;
       final offset = table.getUint32(at + 4, Endian.little);
       final length = table.getUint32(at + 8, Endian.little);
       if (offset + length > fileLength) {
@@ -258,9 +315,21 @@ final class SegmentReader {
     }
     (int, int) section(int id) =>
         sections[id] ?? (throw SegmentFormatException('$path lacks $id'));
+    final meta = [
+      for (final id in [
+        _fieldsSection,
+        _docsSection,
+        _dictSection,
+        _termsSection,
+      ])
+        section(id),
+    ];
+    final lo = meta.map((s) => s.$1).reduce(math.min);
+    final hi = meta.map((s) => s.$1 + s.$2).reduce(math.max);
+    final block = read(lo, hi - lo);
     Uint8List load(int id) {
       final (offset, length) = section(id);
-      return read(offset, length);
+      return Uint8List.sublistView(block, offset - lo, offset - lo + length);
     }
 
     final fieldBytes = _Reader(load(_fieldsSection), 0);
@@ -321,15 +390,6 @@ final class SegmentReader {
   int tokens(int doc) => _doc(doc, 1);
 
   int _storedOffset(int doc) => _doc(doc, 2);
-
-  /// The number of words indexed over every document.
-  late final int totalTokens = () {
-    var sum = 0;
-    for (var doc = 0; doc < docCount; doc++) {
-      sum += tokens(doc);
-    }
-    return sum;
-  }();
 
   int _entry(int term, int field) =>
       _dict.getUint32(term * _termBytes + field * 4, Endian.little);
@@ -408,31 +468,77 @@ final class SegmentReader {
   }
 }
 
-/// Calls [f] for each entry of one term's [postings]: the document, the
-/// field index, and the occurrences as flat (position, start, length)
-/// triples.
-void forEachPosting(
-  Uint8List postings,
-  void Function(int doc, int field, List<int> occurrences) f,
-) {
-  final r = _Reader(postings, 0);
-  var doc = 0;
-  while (r.pos < postings.length) {
-    doc += r.varint();
-    final field = r.varint();
-    final count = r.varint();
-    final occ = List<int>.filled(count * 3, 0);
-    var position = 0;
-    var start = 0;
-    for (var i = 0; i < count * 3; i += 3) {
-      position += r.varint();
-      start += r.varint();
-      occ[i] = position;
-      occ[i + 1] = start;
-      occ[i + 2] = r.varint();
+/// One term's postings decoded into flat arrays, sorted by document.
+///
+/// Entry `e` is document `docs[e]`, field `fields[e]`. Its occurrences are
+/// the indexes from `occurrenceStart[e]` to `occurrenceStart[e + 1]` of
+/// [positions], [starts], and [lengths], in word order.
+final class Postings {
+  Postings._(int entries, int occurrences)
+      : docs = Int32List(entries),
+        fields = Int32List(entries),
+        occurrenceStart = Int32List(entries + 1),
+        positions = Int32List(occurrences),
+        starts = Int32List(occurrences),
+        lengths = Int32List(occurrences);
+
+  /// Decodes one term's postings [bytes].
+  factory Postings.decode(Uint8List bytes) {
+    final r = _Reader(bytes, 0);
+    var entries = 0;
+    var occurrences = 0;
+    while (r.pos < bytes.length) {
+      r
+        ..skip()
+        ..skip();
+      final count = r.varint();
+      for (var i = 0; i < count * 3; i++) {
+        r.skip();
+      }
+      entries++;
+      occurrences += count;
     }
-    f(doc, field, occ);
+    final p = Postings._(entries, occurrences);
+    r.pos = 0;
+    var doc = 0;
+    var o = 0;
+    for (var e = 0; e < entries; e++) {
+      doc += r.varint();
+      p.docs[e] = doc;
+      p.fields[e] = r.varint();
+      p.occurrenceStart[e] = o;
+      final count = r.varint();
+      var position = 0;
+      var start = 0;
+      for (var i = 0; i < count; i++, o++) {
+        position += r.varint();
+        start += r.varint();
+        p.positions[o] = position;
+        p.starts[o] = start;
+        p.lengths[o] = r.varint();
+      }
+    }
+    p.occurrenceStart[entries] = o;
+    return p;
   }
+
+  /// The document of each entry.
+  final Int32List docs;
+
+  /// The field index of each entry.
+  final Int32List fields;
+
+  /// Where each entry's occurrences begin, plus the total at the end.
+  final Int32List occurrenceStart;
+
+  /// Word position of each occurrence.
+  final Int32List positions;
+
+  /// UTF-16 start offset of each occurrence.
+  final Int32List starts;
+
+  /// UTF-16 length of each occurrence.
+  final Int32List lengths;
 }
 
 /// Compares byte strings in lexicographic order.
@@ -523,6 +629,10 @@ final class _Reader {
 
   final Uint8List b;
   int pos;
+
+  void skip() {
+    while (b[pos++] >= 0x80) {}
+  }
 
   int varint() {
     var v = 0;

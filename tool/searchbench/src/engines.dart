@@ -141,7 +141,7 @@ final class SearchlightEngine implements Engine {
 }
 
 /// The disk collection, one group per book. [addBook] writes a book whole;
-/// [addBookInBatches] writes it the way Tome Keeper's indexer does.
+/// [addBatch] and [finishBook] write it the way Tome Keeper's indexer does.
 final class DiskEngine implements Engine {
   /// Opens or creates the collection in [directory].
   DiskEngine(String directory) : _collection = DiskCollection.open(directory);
@@ -160,17 +160,12 @@ final class DiskEngine implements Engine {
   void addBook(Book book) =>
       _collection.replaceGroup(book.id, _pages(book.pages));
 
-  /// Adds [book] in 32-page batches, then merges them.
-  void addBookInBatches(Book book) {
-    for (var batch = 0; batch * 32 < book.pages.length; batch++) {
-      _collection.putBatch(
-        book.id,
-        batch,
-        _pages(book.pages.skip(batch * 32).take(32)),
-      );
-    }
-    _collection.finishGroup(book.id);
-  }
+  /// Adds batch number [batch] of book [bookId].
+  void addBatch(String bookId, int batch, List<Page> pages) =>
+      _collection.putBatch(bookId, batch, _pages(pages));
+
+  /// Merges the batches of book [bookId].
+  void finishBook(String bookId) => _collection.finishGroup(bookId);
 
   @override
   void removeBook(String bookId) => _collection.removeGroup(bookId);
