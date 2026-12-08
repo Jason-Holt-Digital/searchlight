@@ -67,7 +67,7 @@ void insertString({
   }
 }
 
-/// Searches positional storage for a term and returns a map of
+/// Searches positional storage for [tokens] and returns a map of
 /// document IDs to positional scores.
 ///
 /// Score accumulation: for each token found in bucket `i`, the score
@@ -76,13 +76,11 @@ void insertString({
 ///
 /// Matches Orama's `searchString` from `plugin-pt15/algorithm.ts:165-199`.
 Map<int, double> searchString({
-  required Tokenizer tokenizer,
-  required String term,
+  required List<String> tokens,
   required PositionsStorage positionsStorage,
   required double boostPerProp,
   Set<int>? whereFiltersIDs,
 }) {
-  final tokens = tokenizer.tokenize(term);
   final ret = <int, double>{};
 
   for (final token in tokens) {
@@ -147,8 +145,7 @@ void removeString({
 /// finds the map with the most entries (largest result set) and merges all
 /// other maps into it by summing scores.
 List<TokenScore> searchProperties({
-  required Tokenizer tokenizer,
-  required String term,
+  required List<String> tokens,
   required Map<String, PositionsStorage> propertyStorages,
   required Map<String, double> boost,
   Set<int>? whereFiltersIDs,
@@ -164,8 +161,7 @@ List<TokenScore> searchProperties({
     final boostPerProp = boost[property] ?? 1.0;
 
     final map = searchString(
-      tokenizer: tokenizer,
-      term: term,
+      tokens: tokens,
       positionsStorage: storage,
       boostPerProp: boostPerProp,
       whereFiltersIDs: whereFiltersIDs,

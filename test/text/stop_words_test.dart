@@ -132,7 +132,7 @@ void main() {
       expect(englishTokenizer().tokenize('a dragon'), ['dragon']);
     });
 
-    test('a search for "a" returns no hits', () {
+    test('"a" drops out of a search that has other words', () {
       final db = Searchlight.create(
         schema: Schema({'title': const TypedField(SchemaType.string)}),
         tokenizer: englishTokenizer(),
@@ -140,10 +140,12 @@ void main() {
       addTearDown(db.dispose);
       db
         ..insert({'title': 'a dragon'})
+        ..insert({'title': 'dragon rider'})
         ..insert({'title': 'an apple'});
 
-      expect(db.search(term: 'dragon').hits, hasLength(1));
-      expect(db.search(term: 'a').hits, isEmpty);
+      expect(db.search(query: Query.parse('a dragon')).hits, hasLength(2));
+      // Alone, it is searched as a plain word.
+      expect(db.search(query: Query.parse('a')).hits, hasLength(1));
     });
   });
 }

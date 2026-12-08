@@ -124,7 +124,7 @@ void main() {
       expect(restored.count, equals(2));
 
       // Search should work on the restored database
-      final results = restored.search(term: 'Dart');
+      final results = restored.search(query: Query.parse('Dart'));
       expect(results.count, equals(1));
       expect(results.hits.first.id, equals('doc-1'));
     });
@@ -210,7 +210,7 @@ void main() {
         equals('Dart Programming'),
       );
 
-      final results = restored.search(term: 'Dart');
+      final results = restored.search(query: Query.parse('Dart'));
       expect(results.count, equals(1));
       expect(results.hits.first.id, equals('doc-1'));
     });

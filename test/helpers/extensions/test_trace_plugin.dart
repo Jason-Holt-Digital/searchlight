@@ -1,5 +1,8 @@
 import 'package:searchlight/searchlight.dart';
 
+String? _input(SearchlightSearchParams params) =>
+    (params['query'] as Query?)?.input;
+
 final class TestTracePlugin {
   TestTracePlugin({
     required this.name,
@@ -17,10 +20,10 @@ final class TestTracePlugin {
             trace.add('$name:afterInsert:$id');
           },
           beforeSearch: (_, params, __) {
-            trace.add('$name:beforeSearch:${params['term']}');
+            trace.add('$name:beforeSearch:${_input(params)}');
           },
           afterSearch: (_, params, __, ___) {
-            trace.add('$name:afterSearch:${params['term']}');
+            trace.add('$name:afterSearch:${_input(params)}');
           },
           beforeLoad: includeLoadHooks
               ? (_, __) {

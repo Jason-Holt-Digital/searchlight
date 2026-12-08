@@ -6,6 +6,10 @@ import 'package:sqlite3/sqlite3.dart' as sql;
 import 'corpus.dart';
 import 'page_text.dart';
 
+/// A page an engine returned, with the words it marked as UTF-16 ranges
+/// by field, or null ranges when the engine does not report them.
+typedef Hit = ({String id, Map<String, List<({int start, int end})>>? ranges});
+
 /// A page-text search engine under test.
 abstract interface class Engine {
   String get name;
@@ -14,8 +18,8 @@ abstract interface class Engine {
 
   void removeBook(String bookId);
 
-  /// Ids of every page that matches [query], best first.
-  List<String> matches(String query);
+  /// Every page that matches [query], best first.
+  List<Hit> matches(String query);
 
   /// Runs [query] the way the app does, for timing.
   void query(String query, List<String> bookIds);
@@ -26,15 +30,8 @@ abstract interface class Engine {
   Future<void> close();
 }
 
-/// Searchlight 0.3 search plus a [Query.matches] filter: one prefix search
-/// per query word finds the pages that hold them all, and [Query.matches]
-/// keeps the ones that satisfy whole words, phrases, and the last-word
-/// prefix. Stop words are indexed, so a query of only stop words can find
-/// them.
-///
-/// This is a stand-in until Searchlight has `search(Query)` (SL-2, issue
-/// #9). `Searchlight.search` alone has no phrase or adjacency rules, so
-/// results here credit the library with matching it does not do yet.
+/// Searchlight's in-memory index, searched with `search(Query)` over the
+/// page text and `alt` fields.
 final class SearchlightEngine implements Engine {
   SearchlightEngine._(this._db, this._file);
 
@@ -42,6 +39,7 @@ final class SearchlightEngine implements Engine {
   factory SearchlightEngine.create([String? file]) => SearchlightEngine._(
         Searchlight.create(
           stemming: true,
+          useDefaultStopWords: true,
           schema: Schema({
             // An enum, because string fields filter by token, not by value.
             'bookId': const TypedField(SchemaType.enumType),
@@ -59,17 +57,11 @@ final class SearchlightEngine implements Engine {
         file,
       );
 
-  // The index's analyzer plus English stop words, which drop out of queries.
-  static final _queryTokenizer = Tokenizer(
-    stemming: true,
-    stopWords: stopWordsForLanguage('english').toList(),
-  );
-
   final Searchlight _db;
   final String? _file;
 
   @override
-  String get name => 'searchlight+query';
+  String get name => 'searchlight';
 
   @override
   void addBook(Book book) {
@@ -94,41 +86,11 @@ final class SearchlightEngine implements Engine {
   }
 
   @override
-  List<String> matches(String query) {
-    final parsed = Query.parse(query, tokenizer: _queryTokenizer);
-    if (parsed.isEmpty) return const [];
-    final words = [
-      for (final clause in parsed.clauses)
-        for (final token in clause.tokens)
-          parsed.input.substring(token.start, token.end),
-    ];
-    // One search per word: with threshold 0, a page with more prefix
-    // matches than query words is dropped.
-    Map<String, double>? scores;
-    var documents = <String, Document>{};
-    for (final word in words) {
-      final hits = _db
-          .search(
-            term: word,
-            properties: const ['text', 'alt'],
-            limit: _db.count,
-          )
-          .hits;
-      final previous = scores;
-      scores = {
-        for (final hit in hits)
-          if (previous == null || previous.containsKey(hit.id))
-            hit.id: (previous?[hit.id] ?? 0) + hit.score,
-      };
-      documents = {for (final hit in hits) hit.id: hit.document};
-    }
-    final ids = scores!.keys.where((id) {
-      final page = documents[id]!;
-      return parsed.matches(page.getString('text')) ||
-          parsed.matches(page.getString('alt'));
-    }).toList();
-    return ids..sort((a, b) => scores![b]!.compareTo(scores[a]!));
-  }
+  List<Hit> matches(String query) => [
+        for (final hit
+            in _db.search(query: Query.parse(query), limit: _db.count).hits)
+          (id: hit.id, ranges: hit.matches),
+      ];
 
   @override
   void query(String query, List<String> bookIds) => matches(query);
@@ -171,10 +133,10 @@ final class DiskEngine implements Engine {
   void removeBook(String bookId) => _collection.removeGroup(bookId);
 
   @override
-  List<String> matches(String query) => [
+  List<Hit> matches(String query) => [
         for (final hit
             in _collection.search(Query.parse(query), limit: 1 << 30).hits)
-          '${hit.group}#${hit.page}',
+          (id: '${hit.group}#${hit.page}', ranges: hit.matches),
       ];
 
   @override
@@ -257,7 +219,7 @@ END;''');
       _db.execute('DELETE FROM search_pages WHERE book_id = ?', [bookId]);
 
   @override
-  List<String> matches(String query) {
+  List<Hit> matches(String query) {
     final match = ftsMatchQuery(query);
     if (match == null) return const [];
     return [
@@ -270,7 +232,7 @@ WHERE search_pages_fts MATCH ?
 ORDER BY bm25(search_pages_fts)''',
         [match],
       ))
-        '${row['b']}#${row['p']}',
+        (id: '${row['b']}#${row['p']}', ranges: null),
     ];
   }
 

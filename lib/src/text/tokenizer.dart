@@ -14,6 +14,7 @@ final class Token {
     this.end,
     this.position, {
     this.joined = false,
+    this.stopWord = false,
   });
 
   /// The normalized word: lowercased, diacritics removed, and stemmed when
@@ -35,6 +36,10 @@ final class Token {
   /// shares its position with the first part.
   final bool joined;
 
+  /// Whether this word is one of the tokenizer's stop words. Only
+  /// [Tokenizer.analyze] with `keepStopWords` returns stop words.
+  final bool stopWord;
+
   @override
   bool operator ==(Object other) =>
       other is Token &&
@@ -42,14 +47,15 @@ final class Token {
       other.start == start &&
       other.end == end &&
       other.position == position &&
-      other.joined == joined;
+      other.joined == joined &&
+      other.stopWord == stopWord;
 
   @override
-  int get hashCode => Object.hash(term, start, end, position, joined);
+  int get hashCode => Object.hash(term, start, end, position, joined, stopWord);
 
   @override
-  String toString() =>
-      'Token($term, $start, $end, $position${joined ? ', joined' : ''})';
+  String toString() => 'Token($term, $start, $end, $position'
+      '${joined ? ', joined' : ''}${stopWord ? ', stop word' : ''})';
 }
 
 // A word is a run of letters, combining marks, and digits. A hyphen between
@@ -212,15 +218,17 @@ final class Tokenizer {
     bool withCache = true,
   }) {
     final stem = property == null || !stemmerSkipProperties.contains(property);
-    final stopWords = keepStopWords ? null : _stopWords;
     final tokens = <Token>[];
     var position = 0;
 
     void add(String word, int start, int end, int at, {bool joined = false}) {
       final lower = word.toLowerCase();
-      if (stopWords != null && stopWords.contains(lower)) return;
+      final stopWord = _stopWords?.contains(lower) ?? false;
+      if (stopWord && !keepStopWords) return;
       final term = _normalize(lower, stem: stem, withCache: withCache);
-      tokens.add(Token(term, start, end, at, joined: joined));
+      tokens.add(
+        Token(term, start, end, at, joined: joined, stopWord: stopWord),
+      );
     }
 
     for (final match in _word.allMatches(input)) {

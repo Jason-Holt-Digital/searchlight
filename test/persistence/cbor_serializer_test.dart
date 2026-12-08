@@ -116,7 +116,7 @@ void main() {
         final bytes = db.serialize();
         final restored = Searchlight.deserialize(bytes);
 
-        final results = restored.search(term: 'Dart');
+        final results = restored.search(query: Query.parse('Dart'));
         expect(results.count, equals(1));
         expect(results.hits.first.id, equals('doc-1'));
         expect(

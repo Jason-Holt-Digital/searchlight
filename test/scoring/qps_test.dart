@@ -171,8 +171,6 @@ void main() {
       qpsSearchString(
         tokens: ['hello'],
         radixNode: radixTree,
-        exact: false,
-        tolerance: 0,
         stats: stats,
         boostPerProp: 1,
         resultMap: resultMap,
@@ -196,8 +194,6 @@ void main() {
       qpsSearchString(
         tokens: ['quick', 'brown'],
         radixNode: radixTree,
-        exact: false,
-        tolerance: 0,
         stats: stats,
         boostPerProp: 1,
         resultMap: resultMap,
@@ -212,36 +208,6 @@ void main() {
       expect(resultMap[1]!.$1, greaterThan(resultMap[2]!.$1));
     });
 
-    test('gives exact match bonus (+1) over prefix match', () {
-      // Insert "test" and "testing" so searching for "test" gives both
-      insertDoc(1, 'test');
-      insertDoc(2, 'testing');
-
-      // Search for "test" with exact=false so prefix matches too
-      final resultMap = <int, (double, int)>{};
-      qpsSearchString(
-        tokens: ['test'],
-        radixNode: radixTree,
-        exact: false,
-        tolerance: 0,
-        stats: stats,
-        boostPerProp: 1,
-        resultMap: resultMap,
-      );
-
-      // Both should match (prefix matching)
-      expect(resultMap.containsKey(1), isTrue);
-      expect(resultMap.containsKey(2), isTrue);
-
-      // Doc 1 has the exact token "test" so gets +1 bonus.
-      // Doc 2 has "testing" which is not an exact match to the search token.
-      // Both have occurrence=1, but doc 1 has numberOfQuantums=1 and doc 2
-      // also has numberOfQuantums=1.
-      // Doc 1: (1*1/1 + 1) * 1 = 2.0
-      // Doc 2: (1*1/1 + 0) * 1 = 1.0
-      expect(resultMap[1]!.$1, greaterThan(resultMap[2]!.$1));
-    });
-
     test('respects whereFiltersIDs', () {
       insertDoc(1, 'hello world');
       insertDoc(2, 'hello dart');
@@ -251,8 +217,6 @@ void main() {
       qpsSearchString(
         tokens: ['hello'],
         radixNode: radixTree,
-        exact: false,
-        tolerance: 0,
         stats: stats,
         boostPerProp: 1,
         resultMap: resultMap,
@@ -272,8 +236,6 @@ void main() {
       qpsSearchString(
         tokens: ['hello'],
         radixNode: radixTree,
-        exact: false,
-        tolerance: 0,
         stats: stats,
         boostPerProp: 1,
         resultMap: resultMap1,
@@ -284,8 +246,6 @@ void main() {
       qpsSearchString(
         tokens: ['hello'],
         radixNode: radixTree,
-        exact: false,
-        tolerance: 0,
         stats: stats,
         boostPerProp: 3,
         resultMap: resultMap3,
@@ -365,7 +325,7 @@ void main() {
         ..insert({'id': 'far', 'body': 'quick fox. brown dog'});
       addTearDown(db.dispose);
 
-      final result = db.search(term: 'quick brown');
+      final result = db.search(query: Query.parse('quick brown'));
 
       expect(db.indexAlgorithm, SearchAlgorithm.qps);
       expect(result.count, 2);

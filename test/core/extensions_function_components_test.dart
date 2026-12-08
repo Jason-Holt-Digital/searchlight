@@ -83,7 +83,7 @@ void main() {
         });
 
         final results = db.search(
-          term: 'ember',
+          query: Query.parse('ember'),
           properties: const ['title'],
         );
 
@@ -112,7 +112,7 @@ void main() {
       });
 
       final results = db.search(
-        term: 'ember',
+        query: Query.parse('ember'),
         properties: const ['title'],
       );
 

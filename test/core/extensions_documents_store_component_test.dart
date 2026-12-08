@@ -246,7 +246,7 @@ void main() {
       );
 
       final results = db.search(
-        term: 'ember',
+        query: Query.parse('ember'),
         properties: const ['title'],
       );
 
@@ -323,7 +323,7 @@ void main() {
       expect(db.getById('doc-1'), isNull);
       expect(
         db.search(
-          term: 'ember',
+          query: Query.parse('ember'),
           properties: const ['title'],
         ).count,
         0,
@@ -350,7 +350,7 @@ void main() {
       addTearDown(db.dispose);
 
       final results = db.search(
-        term: 'ember',
+        query: Query.parse('ember'),
         properties: const ['title'],
         facets: {
           'category': const FacetConfig(),
@@ -472,7 +472,7 @@ void main() {
       addTearDown(db.dispose);
 
       final results = db.search(
-        term: 'ember',
+        query: Query.parse('ember'),
         properties: const ['title'],
         facets: {
           'category': const FacetConfig(),

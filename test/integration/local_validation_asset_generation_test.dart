@@ -53,7 +53,7 @@ void main() {
 
         final restored = Searchlight.fromJson(snapshot.cast<String, Object?>());
         final result = restored.search(
-          term: 'spear',
+          query: Query.parse('spear'),
           properties: const ['content'],
           limit: 1,
         );

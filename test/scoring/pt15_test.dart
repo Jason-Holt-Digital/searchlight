@@ -124,8 +124,7 @@ void main() {
         );
 
         final results = searchString(
-          tokenizer: tokenizer,
-          term: 'hello',
+          tokens: tokenizer.tokenize('hello'),
           positionsStorage: storage,
           boostPerProp: 1,
         );
@@ -153,16 +152,14 @@ void main() {
 
         // Search for "alpha" (first token -> bucket 14 -> score = 14)
         final alphaResults = searchString(
-          tokenizer: tokenizer,
-          term: 'alpha',
+          tokens: tokenizer.tokenize('alpha'),
           positionsStorage: storage,
           boostPerProp: 1,
         );
 
         // Search for "beta" (second token -> bucket 13 -> score = 13)
         final betaResults = searchString(
-          tokenizer: tokenizer,
-          term: 'beta',
+          tokens: tokenizer.tokenize('beta'),
           positionsStorage: storage,
           boostPerProp: 1,
         );
@@ -186,8 +183,7 @@ void main() {
 
         // Search for "dev" - should match via prefix
         final results = searchString(
-          tokenizer: tokenizer,
-          term: 'dev',
+          tokens: tokenizer.tokenize('dev'),
           positionsStorage: storage,
           boostPerProp: 1,
         );
@@ -197,8 +193,7 @@ void main() {
 
         // Search for "d" - single char prefix should also match
         final singleCharResults = searchString(
-          tokenizer: tokenizer,
-          term: 'd',
+          tokens: tokenizer.tokenize('d'),
           positionsStorage: storage,
           boostPerProp: 1,
         );
@@ -224,8 +219,7 @@ void main() {
 
         // Search with filter allowing only docs 1 and 3
         final results = searchString(
-          tokenizer: tokenizer,
-          term: 'hello',
+          tokens: tokenizer.tokenize('hello'),
           positionsStorage: storage,
           boostPerProp: 1,
           whereFiltersIDs: {1, 3},
@@ -252,16 +246,14 @@ void main() {
 
         // With boost 1.0: score = 14 * 1.0 = 14
         final normalResults = searchString(
-          tokenizer: tokenizer,
-          term: 'hello',
+          tokens: tokenizer.tokenize('hello'),
           positionsStorage: storage,
           boostPerProp: 1,
         );
 
         // With boost 2.5: score = 14 * 2.5 = 35
         final boostedResults = searchString(
-          tokenizer: tokenizer,
-          term: 'hello',
+          tokens: tokenizer.tokenize('hello'),
           positionsStorage: storage,
           boostPerProp: 2.5,
         );
@@ -297,8 +289,7 @@ void main() {
 
         // Verify both are found
         var results = searchString(
-          tokenizer: tokenizer,
-          term: 'hello',
+          tokens: tokenizer.tokenize('hello'),
           positionsStorage: storage,
           boostPerProp: 1,
         );
@@ -317,8 +308,7 @@ void main() {
 
         // Doc 1 should no longer appear; doc 2 still present
         results = searchString(
-          tokenizer: tokenizer,
-          term: 'hello',
+          tokens: tokenizer.tokenize('hello'),
           positionsStorage: storage,
           boostPerProp: 1,
         );
@@ -371,8 +361,7 @@ void main() {
         final boost = <String, double>{'title': 1.0, 'body': 1.0};
 
         final results = searchProperties(
-          tokenizer: tokenizer,
-          term: 'hello',
+          tokens: tokenizer.tokenize('hello'),
           propertyStorages: propertyStorages,
           boost: boost,
         );
@@ -403,7 +392,7 @@ void main() {
         )..insert({'id': 'doc-1', 'title': 'hello world'});
         addTearDown(db.dispose);
 
-        final result = db.search(term: 'hel');
+        final result = db.search(query: Query.parse('hel'));
 
         expect(db.indexAlgorithm, SearchAlgorithm.pt15);
         expect(result.count, 1);

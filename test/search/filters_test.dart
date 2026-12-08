@@ -207,7 +207,7 @@ void main() {
         });
 
       final result = db.search(
-        term: 'phone',
+        query: Query.parse('phone'),
         where: {'price': lt(500)},
       );
 

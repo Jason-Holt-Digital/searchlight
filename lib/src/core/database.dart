@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:collection';
 import 'dart:convert' show jsonDecode, jsonEncode, utf8;
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -26,10 +27,10 @@ import 'package:searchlight/src/persistence/format.dart';
 import 'package:searchlight/src/persistence/json_serializer.dart';
 import 'package:searchlight/src/persistence/storage.dart';
 import 'package:searchlight/src/pinning/pinning_store.dart';
-import 'package:searchlight/src/scoring/bm25.dart';
 import 'package:searchlight/src/search/facets.dart' as facets_lib;
 import 'package:searchlight/src/search/filters.dart';
 import 'package:searchlight/src/search/grouping.dart' as grouping_lib;
+import 'package:searchlight/src/search/query.dart';
 import 'package:searchlight/src/storage/documents_store.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
 import 'package:searchlight/src/trees/bkd_tree.dart';
@@ -1613,35 +1614,33 @@ final class Searchlight {
   // Search (matching Orama's fullTextSearch flow)
   // ---------------------------------------------------------------------------
 
-  /// Searches the database for documents matching [term] and/or [where]
-  /// filters.
-  ///
-  /// Matches Orama's `fullTextSearch` from `search-fulltext.ts` and
-  /// `innerFullTextSearch` filter integration.
+  /// Searches the database for documents that match [query] and [where].
   ///
   /// Parameters:
-  /// - [term]: The search query string. Empty returns all documents.
+  /// - [query]: The text to find; see [Query.parse] for the rules. It is
+  ///   read with this database's tokenizer, whichever tokenizer parsed it,
+  ///   so it matches the terms the index holds. Null returns every document
+  ///   that passes [where]. A query with no words matches nothing.
   /// - [where]: Property-level filters applied before or instead of text
   ///   search. Multiple properties are ANDed. Pass `null` for no filtering.
-  /// - [properties]: Which string fields to search
-  ///   (default: all string fields).
-  /// - [exact]: If true, only exact word matches are returned.
-  /// - [tolerance]: Levenshtein distance for fuzzy matching.
+  /// - [properties]: Which string fields [query] matches in
+  ///   (default: all string fields). A document matches when one field
+  ///   satisfies the whole query.
   /// - [boost]: Per-property score multipliers.
-  /// - [threshold]: 1.0 = any term (OR), 0.0 = all terms (AND).
   /// - [limit]: Maximum number of hits to return per page.
   /// - [offset]: Number of results to skip (pagination).
+  ///
+  /// Each hit's [SearchHit.matches] marks the words [query] matched.
+  /// [SearchResult.countsByBook] and [SearchResult.countsByKind] count every
+  /// matching document.
   ///
   /// Throws [QueryException] if a requested property is not a string field
   /// or if a filter references an unknown field.
   SearchResult search({
-    String term = '',
+    Query? query,
     Map<String, Filter>? where,
     List<String>? properties,
-    bool exact = false,
-    int tolerance = 0,
     Map<String, double>? boost,
-    double threshold = 1.0,
     int limit = 10,
     int offset = 0,
     Map<String, FacetConfig>? facets,
@@ -1650,13 +1649,10 @@ final class Searchlight {
   }) {
     final stopwatch = Stopwatch()..start();
     final searchParams = <String, Object?>{
-      'term': term,
+      if (query != null) 'query': query,
       if (where != null) 'where': where,
       if (properties != null) 'properties': properties,
-      'exact': exact,
-      'tolerance': tolerance,
       if (boost != null) 'boost': boost,
-      'threshold': threshold,
       'limit': limit,
       'offset': offset,
       if (facets != null) 'facets': facets,
@@ -1713,49 +1709,17 @@ final class Searchlight {
     }
 
     // 3. Search or return all/filtered docs
-    // Item 6: Orama checks `if (term || properties)` — when properties
-    // is specified (even without a term), the search path is taken.
+    final analyzed =
+        query == null ? null : Query.parse(query.input, tokenizer: _tokenizer);
     List<TokenScore> uniqueDocsArray;
 
-    if (term.isNotEmpty || properties != null) {
-      // Call SearchIndex.search matching Orama's innerFullTextSearch
+    if (analyzed != null) {
       uniqueDocsArray = _index.search(
-        term: term,
-        tokenizer: _tokenizer,
+        query: analyzed,
         propertiesToSearch: propertiesToSearch,
-        relevance: const BM25Params(),
-        exact: exact,
-        tolerance: tolerance,
         boost: boost ?? const {},
-        threshold: threshold,
-        language: language,
         whereFiltersIDs: whereFiltersIDs,
       );
-      // Item 19: Exact-term post-filtering. Orama checks
-      // `if (params.exact && term)` after scoring, filtering to docs where
-      // the original text contains the exact search terms as whole words.
-      if (exact && term.isNotEmpty) {
-        final searchTerms = term.trim().split(RegExp(r'\s+'));
-        uniqueDocsArray = uniqueDocsArray.where((tokenScore) {
-          final internalId = DocId(tokenScore.$1);
-          final doc = _documentsStore.getByInternalId(internalId);
-          if (doc == null) return false;
-
-          for (final prop in propertiesToSearch) {
-            final propValue = SearchIndex.resolveValue(doc.toMap(), prop);
-            if (propValue is String) {
-              final hasAllTerms = searchTerms.every((searchTerm) {
-                final regex = RegExp(
-                  '\\b${RegExp.escape(searchTerm)}\\b',
-                );
-                return regex.hasMatch(propValue);
-              });
-              if (hasAllTerms) return true;
-            }
-          }
-          return false;
-        }).toList();
-      }
     } else {
       // No term and no properties — matching Orama: if filters, check for
       // geo-only query first, else return filtered IDs with score 0.
@@ -1783,12 +1747,12 @@ final class Searchlight {
         property: sortBy.field,
         order: sortBy.order,
       );
-    } else if (term.isEmpty) {
-      // For no-term case, sort by score descending for consistency
+    } else if (analyzed == null) {
+      // Without a query, sort by score descending for consistency
       uniqueDocsArray.sort((a, b) => b.$2.compareTo(a.$2));
     }
 
-    uniqueDocsArray = _applyPinningRules(term, uniqueDocsArray);
+    uniqueDocsArray = _applyPinningRules(query?.input ?? '', uniqueDocsArray);
 
     // 5. Total count before pagination
     final totalCount = uniqueDocsArray.length;
@@ -1807,9 +1771,29 @@ final class Searchlight {
       final doc = _documentsStore.getByInternalId(internalId);
       if (doc == null) continue;
 
-      hits.add(SearchHit(id: externalId, score: score, document: doc));
+      hits.add(
+        SearchHit(
+          id: externalId,
+          score: score,
+          document: doc,
+          matches: analyzed == null
+              ? const {}
+              : _matchRanges(analyzed, docId, doc, propertiesToSearch),
+        ),
+      );
     }
 
+    final countsByBook = <String, int>{};
+    final countsByKind = <String, int>{};
+    for (final (docId, _) in uniqueDocsArray) {
+      final data = _documentsStore.getByInternalId(DocId(docId))?.toMap();
+      if (data?['bookId'] case final String book) {
+        countsByBook.update(book, (n) => n + 1, ifAbsent: () => 1);
+      }
+      if (data?['kind'] case final String kind) {
+        countsByKind.update(kind, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
     // 8. Compute facets on the FULL result set (before pagination)
     Map<String, FacetResult>? facetResults;
     final shouldCalculateFacets = facets != null && facets.isNotEmpty;
@@ -1844,6 +1828,8 @@ final class Searchlight {
       elapsed: _formatElapsedTime(elapsedNanoseconds),
       facets: facetResults,
       groups: groupResults,
+      countsByBook: Map.unmodifiable(countsByBook),
+      countsByKind: Map.unmodifiable(countsByKind),
     );
     _runAfterSearchHooks(
       params: searchParams,
@@ -1851,6 +1837,36 @@ final class Searchlight {
       results: result,
     );
     return result;
+  }
+
+  Map<String, List<({int start, int end})>> _matchRanges(
+    Query query,
+    int docId,
+    Document doc,
+    List<String> properties,
+  ) {
+    final matched = _index.matchedWords(query, docId, properties);
+    final values = _getDocumentProperties(doc.toMap(), matched.keys);
+    final starts = <String, SplayTreeMap<int, int>>{};
+    matched.forEach((prop, words) {
+      final value = values[prop];
+      if (value == null) return;
+      for (final word in fieldWords(_tokenizer, prop, value)) {
+        if (!words.contains((word.position, word.token.term))) continue;
+        (starts[prop] ??= SplayTreeMap()).update(
+          word.token.start,
+          (end) => math.max(end, word.token.end),
+          ifAbsent: () => word.token.end,
+        );
+      }
+    });
+    return Map.unmodifiable({
+      for (final MapEntry(key: field, value: ranges) in starts.entries)
+        field: List<({int start, int end})>.unmodifiable([
+          for (final MapEntry(key: start, value: end) in ranges.entries)
+            (start: start, end: end),
+        ]),
+    });
   }
 
   List<TokenScore> _applyPinningRules(

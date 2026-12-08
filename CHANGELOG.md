@@ -26,8 +26,21 @@ All notable changes to this project will be documented in this file.
   the UI isolate. A format or analyzer mismatch, or a damaged or missing
   segment, reads as empty with `needsRebuild` set.
 
+- `Searchlight.search(query:)` takes a `Query` and matches by its rules,
+  using word positions the index now stores for every string field. Each
+  `SearchHit` carries `matches`, the matched words as UTF-16 ranges by
+  field, and `SearchResult` carries `countsByBook` and `countsByKind`,
+  counted over every matching document by its `bookId` and `kind` fields.
+- `Token.stopWord`, set on stop words that `Tokenizer.analyze` keeps.
+
 ### Changed
 
+- **Breaking:** `Searchlight.search` requires every query word, in one
+  string field, and matches only the last unquoted word as a prefix. It used
+  to match any word as a prefix. The query is read with the database's
+  tokenizer.
+- Indexing reads stems from the tokenizer's cache and analyzes each string
+  once: building 5,000 reader records takes about 0.6 s instead of 4 s.
 - **Breaking:** the tokenizer splits words the same way for every language:
   runs of Unicode letters, combining marks, and digits. Apostrophes and
   underscores now split words (`don't` is `don` and `t`).
@@ -37,10 +50,11 @@ All notable changes to this project will be documented in this file.
   Latin-1 and Latin Extended-A also lose combining accents. `Jérémie` and
   `jeremie` now produce the same term. `ß` folds to `ss` (Orama's table
   folds it to `s`), so `Straße` and `strasse` match.
-- **Breaking:** `currentFormatVersion` is now 2. Restoring a version 1
+- **Breaking:** `currentFormatVersion` is now 3. Restoring an older
   snapshot (any index persisted by 0.2.x, whose terms come from the old
-  tokenizer) throws `SerializationException`. Rebuild the index from the
-  source records after upgrading.
+  tokenizer and which has no word positions) throws
+  `SerializationException`. Rebuild the index from the source records after
+  upgrading.
 
 ### Fixed
 
@@ -50,6 +64,9 @@ All notable changes to this project will be documented in this file.
 
 ### Removed
 
+- **Breaking:** `search`'s `term`, `exact`, `tolerance` and `threshold`
+  parameters, fuzzy matching, and `SearchMode`. Use `query: Query.parse(text)`;
+  quote a word to match it whole.
 - `tool/memory_benchmark.dart`. `tool/searchbench` measures build, save,
   open and peak memory on a page-text corpus, and checks results against
   golden queries.

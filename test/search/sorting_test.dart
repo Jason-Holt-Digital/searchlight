@@ -311,7 +311,7 @@ void main() {
 
       // Search with sort by price ascending
       final result = db.search(
-        term: 'hello',
+        query: Query.parse('hello'),
         sortBy: const SortBy(field: 'price', order: SortOrder.asc),
       );
 
@@ -350,7 +350,7 @@ void main() {
           });
 
         final result = db.search(
-          term: 'hello',
+          query: Query.parse('hello'),
           sortBy: const SortBy(
             field: 'price',
             order: SortOrder.desc,
@@ -389,7 +389,7 @@ void main() {
         });
 
       final result = db.search(
-        term: 'hello',
+        query: Query.parse('hello'),
         sortBy: const SortBy(field: 'meta.rating', order: SortOrder.asc),
       );
 
@@ -411,7 +411,7 @@ void main() {
 
       expect(
         () => db.search(
-          term: 'hello',
+          query: Query.parse('hello'),
           sortBy: const SortBy(field: 'unknown', order: SortOrder.asc),
         ),
         throwsA(isA<QueryException>()),

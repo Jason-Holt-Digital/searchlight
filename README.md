@@ -131,7 +131,7 @@ Future<void> main() async {
   });
 
   final results = db.search(
-    term: 'ember',
+    query: Query.parse('ember'),
     properties: const ['title', 'content'],
   );
 
@@ -280,12 +280,15 @@ text. Other field types support filtering, grouping, sorting, or geosearch.
 ## Searching
 
 Searchlight supports full-text search with optional filters and result shaping.
+A search takes a `Query`, which matches the same way everywhere: every word
+is required, quoted text is a phrase, and the last word also matches longer
+words that begin with it. A document matches when one string field satisfies
+the whole query.
 
 ```dart
 final result = db.search(
-  term: 'ember lance',
+  query: Query.parse('ember lance'),
   properties: const ['title', 'content'],
-  tolerance: 1,
   limit: 10,
   offset: 0,
   where: {
@@ -298,13 +301,16 @@ final result = db.search(
 Useful search options:
 
 - `properties`: limit search to specific string fields
-- `where`: apply typed filters
-- `tolerance`: allow fuzzy term matches
-- `exact`: require whole-word matches after scoring
+- `where`: apply typed filters; with no `query`, return every document that
+  passes them
 - `limit` and `offset`: paginate
 - `sortBy`: sort on sortable fields
 - `facets`: collect counts for enum and numeric fields
 - `groupBy`: group matching hits by one or more fields
+
+Each hit's `matches` holds the matched words as UTF-16 ranges by field, so an
+app can mark them without matching again. `countsByBook` and `countsByKind`
+count every matching document by its `bookId` and `kind` string fields.
 
 ## Choosing a Search Algorithm
 
@@ -331,10 +337,8 @@ Or rebuild an existing database with a different algorithm:
 final qpsDb = db.reindex(algorithm: SearchAlgorithm.qps);
 ```
 
-PT15 has important query limitations:
+PT15 has an important query limitation:
 
-- `tolerance` is not supported
-- `exact` is not supported
 - string-field `where` filters are not supported
 
 If you need the broadest query feature support, stay with `bm25`.
@@ -343,7 +347,7 @@ If you need the broadest query feature support, stay with `bm25`.
 
 ```dart
 final result = db.search(
-  term: 'boar',
+  query: Query.parse('boar'),
   where: {
     'type': eq('monster'),
   },
@@ -370,7 +374,7 @@ Future<void> example(Searchlight db) async {
   await db.persist(storage: storage);
 
   final restored = await Searchlight.restore(storage: storage);
-  final result = restored.search(term: 'ember');
+  final result = restored.search(query: Query.parse('ember'));
   await restored.dispose();
 }
 ```

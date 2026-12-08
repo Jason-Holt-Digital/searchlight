@@ -1,0 +1,496 @@
+{
+  "command": "check",
+  "date": "2026-12-08T21:33:01.954090Z",
+  "corpus": "private",
+  "books": 229,
+  "pages": 10619,
+  "records": 5000,
+  "summary": {
+    "cases": 26,
+    "failures": 0
+  },
+  "cases": [
+    {
+      "id": "private-fireball",
+      "query": "fireball",
+      "status": "pass",
+      "expected": 2,
+      "returned": 2,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "bookmark": 1,
+        "pageTag": 1
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-magic-missile-phrase",
+      "query": "\"magic missile\"",
+      "status": "pass",
+      "expected": 0,
+      "returned": 0,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {},
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-dragon",
+      "query": "dragon",
+      "status": "known-fail",
+      "expected": 16,
+      "returned": 21,
+      "missed": 0,
+      "wrong": 5,
+      "wrongSample": [
+        "r2547: query words not in any field",
+        "r4354: query words not in any field",
+        "r984: query words not in any field",
+        "r2400: query words not in any field",
+        "r777: query words not in any field"
+      ],
+      "countsByKind": {
+        "bookmark": 4,
+        "pageTag": 4,
+        "clip": 7,
+        "highlight": 4,
+        "contents": 2
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-initiative",
+      "query": "initiative",
+      "status": "known-fail",
+      "expected": 40,
+      "returned": 49,
+      "missed": 0,
+      "wrong": 9,
+      "wrongSample": [
+        "r3399: query words not in any field",
+        "r285: query words not in any field",
+        "r2151: query words not in any field",
+        "r1495: query words not in any field",
+        "r1666: query words not in any field"
+      ],
+      "countsByKind": {
+        "bookmark": 8,
+        "clip": 13,
+        "highlight": 7,
+        "pageTag": 10,
+        "contents": 11
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-grid-based",
+      "query": "grid-based",
+      "status": "pass",
+      "expected": 0,
+      "returned": 0,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {},
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-hit-points",
+      "query": "hit points",
+      "status": "known-fail",
+      "expected": 38,
+      "returned": 43,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "bookmark": 10,
+        "contents": 10,
+        "pageTag": 7,
+        "highlight": 12,
+        "clip": 4
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-stres",
+      "query": "stres",
+      "status": "known-fail",
+      "expected": 0,
+      "returned": 53,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "highlight": 8,
+        "pageTag": 14,
+        "bookmark": 12,
+        "clip": 11,
+        "contents": 8
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-fear",
+      "query": "fear",
+      "status": "known-fail",
+      "expected": 53,
+      "returned": 75,
+      "missed": 0,
+      "wrong": 2,
+      "wrongSample": [
+        "r3717: query words not in any field",
+        "r129: query words not in any field"
+      ],
+      "countsByKind": {
+        "pageTag": 17,
+        "highlight": 17,
+        "bookmark": 12,
+        "contents": 18,
+        "clip": 11
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-chaos-factor",
+      "query": "chaos factor",
+      "status": "known-fail",
+      "expected": 18,
+      "returned": 18,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "highlight": 2,
+        "contents": 3,
+        "pageTag": 6,
+        "bookmark": 2,
+        "clip": 5
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-d12",
+      "query": "d12",
+      "status": "pass",
+      "expected": 12,
+      "returned": 12,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "pageTag": 3,
+        "highlight": 4,
+        "contents": 5
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-spells",
+      "query": "spells",
+      "status": "known-fail",
+      "expected": 58,
+      "returned": 159,
+      "missed": 0,
+      "wrong": 28,
+      "wrongSample": [
+        "r2909: query words not in any field",
+        "r1791: query words not in any field",
+        "r2631: query words not in any field",
+        "r2378: query words not in any field",
+        "r981: query words not in any field"
+      ],
+      "countsByKind": {
+        "clip": 33,
+        "bookmark": 35,
+        "pageTag": 34,
+        "contents": 24,
+        "highlight": 33
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-advantage",
+      "query": "advantage",
+      "status": "pass",
+      "expected": 47,
+      "returned": 59,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "clip": 12,
+        "contents": 11,
+        "bookmark": 11,
+        "pageTag": 14,
+        "highlight": 11
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-the",
+      "query": "the",
+      "status": "pass",
+      "expected": 2990,
+      "returned": 2990,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "bookmark": 590,
+        "highlight": 602,
+        "pageTag": 599,
+        "clip": 596,
+        "contents": 603
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-ring",
+      "query": "ring",
+      "status": "known-fail",
+      "expected": 18,
+      "returned": 29,
+      "missed": 0,
+      "wrong": 2,
+      "wrongSample": [
+        "r1504: query words not in any field",
+        "r3954: query words not in any field"
+      ],
+      "countsByKind": {
+        "clip": 7,
+        "highlight": 6,
+        "contents": 6,
+        "bookmark": 4,
+        "pageTag": 6
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-elves",
+      "query": "elves",
+      "status": "known-fail",
+      "expected": 11,
+      "returned": 16,
+      "missed": 0,
+      "wrong": 5,
+      "wrongSample": [
+        "r1833: query words not in any field",
+        "r2060: query words not in any field",
+        "r459: query words not in any field",
+        "r893: query words not in any field",
+        "r2483: query words not in any field"
+      ],
+      "countsByKind": {
+        "contents": 8,
+        "bookmark": 2,
+        "pageTag": 3,
+        "highlight": 2,
+        "clip": 1
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-travel",
+      "query": "travel",
+      "status": "known-fail",
+      "expected": 43,
+      "returned": 77,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "clip": 19,
+        "contents": 17,
+        "bookmark": 15,
+        "highlight": 14,
+        "pageTag": 12
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-combat-rounds",
+      "query": "combat rounds",
+      "status": "known-fail",
+      "expected": 1,
+      "returned": 5,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "highlight": 1,
+        "pageTag": 3,
+        "clip": 1
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-random-table",
+      "query": "random table",
+      "status": "known-fail",
+      "expected": 11,
+      "returned": 19,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "contents": 6,
+        "clip": 5,
+        "highlight": 5,
+        "bookmark": 2,
+        "pageTag": 1
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-gra",
+      "query": "gra",
+      "status": "known-fail",
+      "expected": 0,
+      "returned": 114,
+      "missed": 0,
+      "wrong": 114,
+      "wrongSample": [
+        "r1088: query words not in any field",
+        "r1989: query words not in any field",
+        "r4245: query words not in any field",
+        "r159: query words not in any field",
+        "r2087: query words not in any field"
+      ],
+      "countsByKind": {
+        "contents": 27,
+        "clip": 27,
+        "highlight": 19,
+        "pageTag": 22,
+        "bookmark": 19
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-mythic",
+      "query": "mythic",
+      "status": "known-fail",
+      "expected": 301,
+      "returned": 302,
+      "missed": 0,
+      "wrong": 1,
+      "wrongSample": [
+        "r2037: query words not in any field"
+      ],
+      "countsByKind": {
+        "pageTag": 56,
+        "highlight": 63,
+        "bookmark": 67,
+        "contents": 53,
+        "clip": 63
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-fire-ball",
+      "query": "fire ball",
+      "status": "known-fail",
+      "expected": 0,
+      "returned": 0,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {},
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-jeremie",
+      "query": "jeremie",
+      "status": "known-fail",
+      "expected": 0,
+      "returned": 2,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "pageTag": 2
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-jeremie-accented",
+      "query": "Jérémie",
+      "status": "known-fail",
+      "expected": 0,
+      "returned": 2,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "pageTag": 2
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-d12-plus",
+      "query": "d12+",
+      "status": "pass",
+      "expected": 12,
+      "returned": 12,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "pageTag": 3,
+        "highlight": 4,
+        "contents": 5
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-event-based",
+      "query": "event-based",
+      "status": "pass",
+      "expected": 1,
+      "returned": 1,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "pageTag": 1
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "private-based",
+      "query": "based",
+      "status": "known-fail",
+      "expected": 36,
+      "returned": 62,
+      "missed": 0,
+      "wrong": 9,
+      "wrongSample": [
+        "r4695: query words not in any field",
+        "r97: query words not in any field",
+        "r2850: query words not in any field",
+        "r2551: query words not in any field",
+        "r4536: query words not in any field"
+      ],
+      "countsByKind": {
+        "highlight": 16,
+        "pageTag": 12,
+        "bookmark": 11,
+        "contents": 13,
+        "clip": 10
+      },
+      "countsMatchHits": true,
+      "result": "ok"
+    }
+  ]
+}

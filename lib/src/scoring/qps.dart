@@ -176,8 +176,6 @@ void qpsInsertString({
 void qpsSearchString({
   required List<String> tokens,
   required RadixNode radixNode,
-  required bool exact,
-  required int tolerance,
   required QPSStats stats,
   required double boostPerProp,
   required Map<int, (double, int)> resultMap,
@@ -187,11 +185,7 @@ void qpsSearchString({
 
   for (var i = 0; i < tokens.length; i++) {
     final term = tokens[i];
-    final results = radixNode.find(
-      term: term,
-      exact: exact,
-      tolerance: tolerance > 0 ? tolerance : null,
-    );
+    final results = radixNode.find(term: term, exact: true);
     foundWords = {...foundWords, ...results};
   }
 

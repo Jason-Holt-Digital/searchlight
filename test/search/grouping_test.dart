@@ -295,7 +295,7 @@ void main() {
         });
 
       final result = db.search(
-        term: 'hello',
+        query: Query.parse('hello'),
         groupBy: const GroupBy(field: 'category', limit: 3),
       );
 
@@ -322,7 +322,7 @@ void main() {
 
       expect(
         () => db.search(
-          term: 'hello',
+          query: Query.parse('hello'),
           groupBy: const GroupBy(
             field: 'nonexistent',
             limit: 10,

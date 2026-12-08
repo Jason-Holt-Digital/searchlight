@@ -11,18 +11,23 @@ void main() {
         components: SearchlightComponents(
           tokenizer: Tokenizer(stopWords: ['the']),
         ),
-      )..insert({
-          'id': 'doc-1',
-          'title': 'the ember lance',
-        });
+      )
+        ..insert({'id': 'doc-1', 'title': 'the ember lance'})
+        ..insert({'id': 'doc-2', 'title': 'lance'});
       addTearDown(db.dispose);
 
       expect(
-        db.search(term: 'the', properties: const ['title']).count,
-        0,
+        db.search(
+          query: Query.parse('the lance'),
+          properties: const ['title'],
+        ).count,
+        2,
       );
       expect(
-        db.search(term: 'ember', properties: const ['title']).count,
+        db.search(
+          query: Query.parse('ember'),
+          properties: const ['title'],
+        ).count,
         1,
       );
     });

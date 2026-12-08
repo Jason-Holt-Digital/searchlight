@@ -36,7 +36,7 @@ void _assertExpectation(Searchlight db, SearchFixtureExpectation query) {
         };
 
   final result = db.search(
-    term: query.term,
+    query: Query.parse(query.term),
     properties: query.properties,
     limit: query.limit,
     where: where,
@@ -68,7 +68,7 @@ void _assertExpectation(Searchlight db, SearchFixtureExpectation query) {
   if (query.assertJsonRoundTrip) {
     final restored = Searchlight.fromJson(db.toJson());
     final restoredResult = restored.search(
-      term: query.term,
+      query: Query.parse(query.term),
       properties: query.properties,
       limit: query.limit,
       where: where,

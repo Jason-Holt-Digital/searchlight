@@ -72,12 +72,11 @@ void main() {
         const Token('ball', 0, 4, 0),
         const Token('fire', 8, 12, 2),
       ]);
-      expect(
-        tokenizer
-            .analyze('ball of fire', keepStopWords: true)
-            .map((t) => t.term),
-        ['ball', 'of', 'fire'],
-      );
+      expect(tokenizer.analyze('ball of fire', keepStopWords: true), [
+        const Token('ball', 0, 4, 0),
+        const Token('of', 5, 7, 1, stopWord: true),
+        const Token('fire', 8, 12, 2),
+      ]);
     });
 
     test('stems after folding', () {

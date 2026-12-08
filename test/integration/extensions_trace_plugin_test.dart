@@ -20,7 +20,7 @@ void main() {
       )..insert({'id': 'doc-1', 'title': 'Hello'});
       addTearDown(db.dispose);
 
-      db.search(term: 'Hello');
+      db.search(query: Query.parse('Hello'));
 
       expect(trace, <String>[
         'alpha:afterCreate',

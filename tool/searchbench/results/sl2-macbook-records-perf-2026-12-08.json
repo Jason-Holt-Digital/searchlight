@@ -1,0 +1,138 @@
+{
+  "command": "records_perf",
+  "date": "2026-12-08T21:31:00Z",
+  "host": "macbook-pro (Mac.fritz.box, 12 cores, Apple silicon)",
+  "dart": "3.14.2 stable, AOT (dart compile exe)",
+  "corpus": "public (tool/searchbench/corpus)",
+  "records": 5000,
+  "base": "origin/main 6902614 plus tool/searchbench records generator and records_perf.dart",
+  "branch": "sl-2/match-ranges working tree",
+  "order": "base and branch alternated, 5 rounds each, under /tmp/sl-perf.lock",
+  "loadBefore": "5.71 26.68 32.95",
+  "loadAfter": "4.87 23.84 31.62",
+  "gate": {
+    "buildMs": 500,
+    "addedMb": 30
+  },
+  "median": {
+    "base": {
+      "buildMs": 4084.416,
+      "addedMb": 2.8,
+      "analyzeColdMs": 461.516,
+      "analyzeWarmMs": 112.521
+    },
+    "branch": {
+      "buildMs": 624.094,
+      "addedMb": 13.6,
+      "analyzeColdMs": 472.274,
+      "analyzeWarmMs": 116.712,
+      "stemmerMs": 355.6
+    }
+  },
+  "runs": {
+    "base": [
+      {
+        "records": 5000,
+        "buildMs": 4105.052,
+        "rssBeforeMb": 69.7,
+        "rssAfterMb": 72.5,
+        "addedMb": 2.8,
+        "maxRssMb": 84.1,
+        "analyzeColdMs": 465.672,
+        "analyzeWarmMs": 112.928
+      },
+      {
+        "records": 5000,
+        "buildMs": 4084.416,
+        "rssBeforeMb": 70.3,
+        "rssAfterMb": 72.9,
+        "addedMb": 2.6,
+        "maxRssMb": 84,
+        "analyzeColdMs": 470.044,
+        "analyzeWarmMs": 113.439
+      },
+      {
+        "records": 5000,
+        "buildMs": 4043.23,
+        "rssBeforeMb": 69.5,
+        "rssAfterMb": 72.3,
+        "addedMb": 2.8,
+        "maxRssMb": 83.8,
+        "analyzeColdMs": 455.524,
+        "analyzeWarmMs": 110.337
+      },
+      {
+        "records": 5000,
+        "buildMs": 4042.385,
+        "rssBeforeMb": 69.6,
+        "rssAfterMb": 72.8,
+        "addedMb": 3.2,
+        "maxRssMb": 83.9,
+        "analyzeColdMs": 458.748,
+        "analyzeWarmMs": 110.633
+      },
+      {
+        "records": 5000,
+        "buildMs": 4086.26,
+        "rssBeforeMb": 69.7,
+        "rssAfterMb": 72.5,
+        "addedMb": 2.8,
+        "maxRssMb": 84.1,
+        "analyzeColdMs": 461.516,
+        "analyzeWarmMs": 112.521
+      }
+    ],
+    "branch": [
+      {
+        "records": 5000,
+        "buildMs": 635.286,
+        "rssBeforeMb": 69.8,
+        "rssAfterMb": 83.2,
+        "addedMb": 13.4,
+        "maxRssMb": 88.6,
+        "analyzeColdMs": 473.199,
+        "analyzeWarmMs": 117.567
+      },
+      {
+        "records": 5000,
+        "buildMs": 631.586,
+        "rssBeforeMb": 69.5,
+        "rssAfterMb": 83.2,
+        "addedMb": 13.6,
+        "maxRssMb": 88.5,
+        "analyzeColdMs": 472.274,
+        "analyzeWarmMs": 115.728
+      },
+      {
+        "records": 5000,
+        "buildMs": 606.729,
+        "rssBeforeMb": 69.7,
+        "rssAfterMb": 83,
+        "addedMb": 13.3,
+        "maxRssMb": 88.4,
+        "analyzeColdMs": 463.384,
+        "analyzeWarmMs": 114.525
+      },
+      {
+        "records": 5000,
+        "buildMs": 608.51,
+        "rssBeforeMb": 69.4,
+        "rssAfterMb": 83,
+        "addedMb": 13.6,
+        "maxRssMb": 88.4,
+        "analyzeColdMs": 466.346,
+        "analyzeWarmMs": 116.712
+      },
+      {
+        "records": 5000,
+        "buildMs": 624.094,
+        "rssBeforeMb": 69.5,
+        "rssAfterMb": 83.1,
+        "addedMb": 13.6,
+        "maxRssMb": 88.5,
+        "analyzeColdMs": 475.282,
+        "analyzeWarmMs": 117.147
+      }
+    ]
+  }
+}

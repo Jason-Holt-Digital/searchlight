@@ -6,6 +6,8 @@ import '../src/diff.dart';
 import '../src/engines.dart';
 import '../src/golden.dart';
 import '../src/perf.dart';
+import '../src/record_check.dart';
+import '../src/records.dart';
 
 const _usage = '''
 Usage: dart run tool/searchbench/bin/searchbench.dart <command> [options]
@@ -13,6 +15,8 @@ Usage: dart run tool/searchbench/bin/searchbench.dart <command> [options]
 Commands:
   check   Run the golden queries through Searchlight and the FTS5 oracle.
           Exits 1 when a pass case fails or a known-fail case passes.
+          With --records N, run them over N reader records cut from the
+          corpus pages instead; exits 1 when a pass case fails there.
   diff    Per-query page-set overlap between Searchlight and FTS5, and
           between Searchlight and the disk collection. Exits 1 when the
           disk collection and Searchlight return different pages.
@@ -30,7 +34,8 @@ Options:
                       searchlight,fts5,disk).
   --add-book ID       perf: also time adding this book in 32-page batches.
   --data DIR          perf index folder (default: a new temp folder).
-  --query TEXT        expect: the query to scan.''';
+  --query TEXT        expect: the query to scan.
+  --records N         check: search N generated reader records.''';
 
 Future<void> main(List<String> args) async {
   if (args.isEmpty || args.first == '--help') {
@@ -66,6 +71,29 @@ Future<void> main(List<String> args) async {
   };
   var exitCode = 0;
   switch (args.first) {
+    case 'check' when options['records'] != null:
+      final books = loadCorpus(corpusDir);
+      final records = generateRecords(books, int.parse(options['records']!));
+      final results = checkRecords(
+        records: records,
+        db: buildRecordIndex(records),
+        cases: golden,
+        corpusName: corpusName,
+      );
+      final failures = results.where((r) => r['result'] != 'ok').toList();
+      report
+        ..addAll(_corpusSize(books))
+        ..['records'] = records.length
+        ..['summary'] = {
+          'cases': results.length,
+          'failures': failures.length,
+        }
+        ..['cases'] = results;
+      for (final r in failures) {
+        stderr.writeln('FAIL ${r['id']}: missed ${r['missed']}, '
+            'wrong ${r['wrong']}, counts match ${r['countsMatchHits']}');
+      }
+      if (failures.isNotEmpty) exitCode = 1;
     case 'check':
       final books = loadCorpus(corpusDir);
       final engines = await _buildEngines(books);
@@ -145,9 +173,13 @@ Future<void> main(List<String> args) async {
   stdout.writeln(json);
   if (options['label'] case final label?) {
     final date = DateTime.now().toIso8601String().substring(0, 10);
+    // Excerpts quote page text, and only the public corpus may be published.
+    final saved = corpusName == 'public'
+        ? json
+        : const JsonEncoder.withIndent('  ').convert(_withoutExcerpts(report));
     final file = File('tool/searchbench/results/$label-$date.json')
       ..createSync(recursive: true)
-      ..writeAsStringSync('$json\n');
+      ..writeAsStringSync('$saved\n');
     stderr.writeln('wrote ${file.path}');
   }
   _diskDir?.deleteSync(recursive: true);
@@ -155,6 +187,15 @@ Future<void> main(List<String> args) async {
 }
 
 Directory? _diskDir;
+
+Object? _withoutExcerpts(Object? json) => switch (json) {
+      Map() => {
+          for (final MapEntry(:key, :value) in json.entries)
+            if (key != 'excerpt') key: _withoutExcerpts(value),
+        },
+      List() => json.map(_withoutExcerpts).toList(),
+      _ => json,
+    };
 
 Future<List<Engine>> _buildEngines(List<Book> books) async {
   final engines = <Engine>[

@@ -124,15 +124,6 @@ void main() {
     });
   });
 
-  group('SearchMode', () {
-    test('has all three modes', () {
-      expect(SearchMode.values, hasLength(3));
-      expect(SearchMode.values, contains(SearchMode.matchAll));
-      expect(SearchMode.values, contains(SearchMode.matchAny));
-      expect(SearchMode.values, contains(SearchMode.prefix));
-    });
-  });
-
   group('SortBy', () {
     test('holds field and order', () {
       const sort = SortBy(field: 'price', order: SortOrder.asc);

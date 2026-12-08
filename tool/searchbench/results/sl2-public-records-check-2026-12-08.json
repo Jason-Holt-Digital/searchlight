@@ -1,0 +1,503 @@
+{
+  "command": "check",
+  "date": "2026-12-08T21:28:26.584328Z",
+  "corpus": "public",
+  "books": 2,
+  "pages": 591,
+  "records": 5000,
+  "summary": {
+    "cases": 26,
+    "failures": 0
+  },
+  "cases": [
+    {
+      "id": "fireball",
+      "query": "fireball",
+      "status": "pass",
+      "expected": 12,
+      "returned": 13,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "clip": 3,
+        "bookmark": 1,
+        "highlight": 4,
+        "pageTag": 3,
+        "contents": 2
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: …laced arrow, or a blast of flame from a [fireball] spell all",
+      "result": "ok"
+    },
+    {
+      "id": "magic-missile-phrase",
+      "query": "\"magic missile\"",
+      "status": "pass",
+      "expected": 8,
+      "returned": 8,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "contents": 4,
+        "highlight": 2,
+        "pageTag": 1,
+        "clip": 1
+      },
+      "countsMatchHits": true,
+      "excerpt": "note: is targeted by a [magic] [missile] spell, a line spell, or a spell…",
+      "result": "ok"
+    },
+    {
+      "id": "dragon",
+      "query": "dragon",
+      "status": "known-fail",
+      "expected": 148,
+      "returned": 169,
+      "missed": 0,
+      "wrong": 4,
+      "wrongSample": [
+        "r2988: query words not in any field",
+        "r4433: query words not in any field",
+        "r3231: query words not in any field",
+        "r4323: query words not in any field"
+      ],
+      "countsByKind": {
+        "pageTag": 28,
+        "highlight": 32,
+        "contents": 35,
+        "clip": 38,
+        "bookmark": 36
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: …as much damage on a successful one. The [dragon] can take 3 legendary",
+      "result": "ok"
+    },
+    {
+      "id": "initiative",
+      "query": "initiative",
+      "status": "known-fail",
+      "expected": 8,
+      "returned": 15,
+      "missed": 0,
+      "wrong": 6,
+      "wrongSample": [
+        "r558: query words not in any field",
+        "r4385: query words not in any field",
+        "r1767: query words not in any field",
+        "r896: query words not in any field",
+        "r4878: query words not in any field"
+      ],
+      "countsByKind": {
+        "contents": 7,
+        "pageTag": 4,
+        "clip": 1,
+        "highlight": 1,
+        "bookmark": 2
+      },
+      "countsMatchHits": true,
+      "excerpt": "note: [initiative] and acts on its own turn. A familiar ca…",
+      "result": "ok"
+    },
+    {
+      "id": "grid-based",
+      "query": "grid-based",
+      "status": "pass",
+      "expected": 0,
+      "returned": 0,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {},
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "hit-points",
+      "query": "hit points",
+      "status": "pass",
+      "expected": 241,
+      "returned": 267,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "pageTag": 51,
+        "contents": 44,
+        "highlight": 54,
+        "bookmark": 62,
+        "clip": 56
+      },
+      "countsMatchHits": true,
+      "excerpt": "note: 0 [hit] [points] or",
+      "result": "ok"
+    },
+    {
+      "id": "stres",
+      "query": "stres",
+      "status": "pass",
+      "expected": 0,
+      "returned": 62,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "highlight": 12,
+        "bookmark": 17,
+        "pageTag": 11,
+        "contents": 13,
+        "clip": 9
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: [stress] or consequences.",
+      "result": "ok"
+    },
+    {
+      "id": "fear",
+      "query": "fear",
+      "status": "known-fail",
+      "expected": 20,
+      "returned": 26,
+      "missed": 0,
+      "wrong": 4,
+      "wrongSample": [
+        "r1163: query words not in any field",
+        "r3359: query words not in any field",
+        "r2935: query words not in any field",
+        "r4548: query words not in any field"
+      ],
+      "countsByKind": {
+        "contents": 6,
+        "pageTag": 8,
+        "clip": 4,
+        "highlight": 5,
+        "bookmark": 3
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: to intimidation and [fear]. 6 ACTIONS AND OUTCOMES",
+      "result": "ok"
+    },
+    {
+      "id": "chaos-factor",
+      "query": "chaos factor",
+      "status": "pass",
+      "expected": 0,
+      "returned": 0,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {},
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "d12",
+      "query": "d12",
+      "status": "pass",
+      "expected": 2,
+      "returned": 2,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "bookmark": 1,
+        "pageTag": 1
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: … College feature +5 Bardic Inspiration ([d12]) +5 Ability Score Improvement +6 Song o…",
+      "result": "ok"
+    },
+    {
+      "id": "spells",
+      "query": "spells",
+      "status": "known-fail",
+      "expected": 148,
+      "returned": 630,
+      "missed": 0,
+      "wrong": 38,
+      "wrongSample": [
+        "r4914: query words not in any field",
+        "r944: query words not in any field",
+        "r3631: query words not in any field",
+        "r1740: query words not in any field",
+        "r3243: query words not in any field"
+      ],
+      "countsByKind": {
+        "bookmark": 140,
+        "clip": 130,
+        "pageTag": 126,
+        "contents": 110,
+        "highlight": 124
+      },
+      "countsMatchHits": true,
+      "excerpt": "note: can add to your [spellbook] (see the “Your [Spellbook]” sidebar). Spe…",
+      "result": "ok"
+    },
+    {
+      "id": "advantage",
+      "query": "advantage",
+      "status": "pass",
+      "expected": 165,
+      "returned": 182,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "bookmark": 30,
+        "contents": 38,
+        "pageTag": 41,
+        "highlight": 41,
+        "clip": 32
+      },
+      "countsMatchHits": true,
+      "excerpt": "note: [advantage-worthy]. Generally speaking, we assume that mos…",
+      "result": "ok"
+    },
+    {
+      "id": "the",
+      "query": "the",
+      "status": "pass",
+      "expected": 3135,
+      "returned": 3135,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "clip": 659,
+        "highlight": 625,
+        "pageTag": 613,
+        "contents": 629,
+        "bookmark": 609
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: ended [the] previous",
+      "result": "ok"
+    },
+    {
+      "id": "ring",
+      "query": "ring",
+      "status": "pass",
+      "expected": 23,
+      "returned": 26,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "clip": 2,
+        "pageTag": 4,
+        "bookmark": 6,
+        "highlight": 8,
+        "contents": 6
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: spells from the [ring], expending the",
+      "result": "ok"
+    },
+    {
+      "id": "elves",
+      "query": "elves",
+      "status": "known-fail",
+      "expected": 7,
+      "returned": 16,
+      "missed": 0,
+      "wrong": 9,
+      "wrongSample": [
+        "r4840: query words not in any field",
+        "r765: query words not in any field",
+        "r1103: query words not in any field",
+        "r2055: query words not in any field",
+        "r868: query words not in any field"
+      ],
+      "countsByKind": {
+        "highlight": 3,
+        "contents": 4,
+        "clip": 1,
+        "bookmark": 2,
+        "pageTag": 6
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: [Elvish] is fluid, with subtle intonations and i…",
+      "result": "ok"
+    },
+    {
+      "id": "travel",
+      "query": "travel",
+      "status": "pass",
+      "expected": 18,
+      "returned": 28,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "bookmark": 4,
+        "contents": 6,
+        "highlight": 6,
+        "clip": 6,
+        "pageTag": 6
+      },
+      "countsMatchHits": true,
+      "excerpt": "note: [Travel] Pace Pace Distance [Traveled] per . . . M…",
+      "result": "ok"
+    },
+    {
+      "id": "combat-rounds",
+      "query": "combat rounds",
+      "status": "pass",
+      "expected": 1,
+      "returned": 6,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "highlight": 2,
+        "contents": 2,
+        "bookmark": 1,
+        "clip": 1
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: …ce of recharging during each subsequent [round] of [combat]. At the start of",
+      "result": "ok"
+    },
+    {
+      "id": "random-table",
+      "query": "random table",
+      "status": "pass",
+      "expected": 0,
+      "returned": 1,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "contents": 1
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: determines [randomly] what happens, using the following [table]…",
+      "result": "ok"
+    },
+    {
+      "id": "gra",
+      "query": "gra",
+      "status": "known-fail",
+      "expected": 0,
+      "returned": 156,
+      "missed": 0,
+      "wrong": 156,
+      "wrongSample": [
+        "r2265: query words not in any field",
+        "r4146: query words not in any field",
+        "r1980: query words not in any field",
+        "r2003: query words not in any field",
+        "r3676: query words not in any field"
+      ],
+      "countsByKind": {
+        "highlight": 39,
+        "bookmark": 29,
+        "contents": 31,
+        "clip": 29,
+        "pageTag": 28
+      },
+      "countsMatchHits": true,
+      "excerpt": "note: by wrestling or [grappling] with",
+      "result": "ok"
+    },
+    {
+      "id": "mythic",
+      "query": "mythic",
+      "status": "pass",
+      "expected": 1,
+      "returned": 1,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "clip": 1
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: … superheroes, pandimensional creatures, [mythic] gods or other beyond-human characters, …",
+      "result": "ok"
+    },
+    {
+      "id": "fire-ball",
+      "query": "fire ball",
+      "status": "known-fail",
+      "expected": 0,
+      "returned": 2,
+      "missed": 0,
+      "wrong": 2,
+      "wrongSample": [
+        "r660: query words not in any field",
+        "r444: query words not in any field"
+      ],
+      "countsByKind": {
+        "highlight": 1,
+        "clip": 1
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: … above you, or throw something into the [ballista] that's [firing] on you to",
+      "result": "ok"
+    },
+    {
+      "id": "jeremie",
+      "query": "jeremie",
+      "status": "pass",
+      "expected": 0,
+      "returned": 0,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {},
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "jeremie-accented",
+      "query": "Jérémie",
+      "status": "pass",
+      "expected": 0,
+      "returned": 0,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {},
+      "countsMatchHits": true,
+      "result": "ok"
+    },
+    {
+      "id": "d12-plus",
+      "query": "d12+",
+      "status": "pass",
+      "expected": 2,
+      "returned": 2,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "bookmark": 1,
+        "pageTag": 1
+      },
+      "countsMatchHits": true,
+      "excerpt": "text: … College feature +5 Bardic Inspiration ([d12]) +5 Ability Score Improvement +6 Song o…",
+      "result": "ok"
+    },
+    {
+      "id": "event-based",
+      "query": "event-based",
+      "status": "pass",
+      "expected": 6,
+      "returned": 6,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "highlight": 3,
+        "pageTag": 2,
+        "contents": 1
+      },
+      "countsMatchHits": true,
+      "excerpt": "note: …sult of something a character does; and [event]-[based], where something complicated occu…",
+      "result": "ok"
+    },
+    {
+      "id": "based",
+      "query": "based",
+      "status": "pass",
+      "expected": 38,
+      "returned": 49,
+      "missed": 0,
+      "wrong": 0,
+      "countsByKind": {
+        "clip": 10,
+        "highlight": 12,
+        "bookmark": 7,
+        "contents": 7,
+        "pageTag": 13
+      },
+      "countsMatchHits": true,
+      "excerpt": "note: or other endurance-[based] challenges.",
+      "result": "ok"
+    }
+  ]
+}
