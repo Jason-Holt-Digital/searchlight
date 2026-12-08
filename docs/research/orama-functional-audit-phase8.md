@@ -29,7 +29,7 @@ Extracted stop words from all 30 Orama JS files (`reference/orama/packages/stopw
 | Bulgarian   | bg.js     | 259       | 259         | 259         | MATCH  |
 | Danish      | dk.js     | 94        | 94          | 94          | MATCH  |
 | Dutch       | nl.js     | 101       | 101         | 101         | MATCH  |
-| English     | en.js     | 180       | 180         | 180         | MATCH  |
+| English     | en.js     | 180       | 180         | 181         | DIVERGES (adds `a`, see [divergence ledger](orama-divergence-ledger.md)) |
 | Finnish     | fi.js     | 235       | 229         | 229         | MATCH  |
 | French      | fr.js     | 165       | 165         | 165         | MATCH  |
 | German      | de.js     | 231       | 231         | 231         | MATCH  |

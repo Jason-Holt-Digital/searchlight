@@ -142,6 +142,7 @@ void main() {
         ..insert({'title': 'a dragon'})
         ..insert({'title': 'an apple'});
 
+      expect(db.search(term: 'dragon').hits, hasLength(1));
       expect(db.search(term: 'a').hits, isEmpty);
     });
   });
