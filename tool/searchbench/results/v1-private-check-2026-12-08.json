@@ -1,0 +1,583 @@
+{
+  "command": "check",
+  "date": "2026-12-08T12:23:32.306463Z",
+  "corpus": "private",
+  "books": 229,
+  "pages": 10619,
+  "summary": {
+    "cases": 26,
+    "pass": 10,
+    "knownFail": 16,
+    "failures": 0
+  },
+  "cases": [
+    {
+      "id": "private-fireball",
+      "query": "fireball",
+      "status": "pass",
+      "expected": 24,
+      "searchlight": {
+        "returned": 32,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 32,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-magic-missile-phrase",
+      "query": "\"magic missile\"",
+      "status": "known-fail",
+      "reason": "quotes are not parsed: the exact pass looks for `\"magic`, so only the prefix pass on `missile\"` matches",
+      "expected": 3,
+      "searchlight": {
+        "returned": 92,
+        "missed": 0,
+        "wrong": 88,
+        "wrongSample": [
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#599: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#598: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#142: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#21: query words not on page",
+          "TBE-Starter-Set-Rulebook---High-Resolution#18: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 4,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-dragon",
+      "query": "dragon",
+      "status": "known-fail",
+      "reason": "hyphenated words stay one token, so `half-dragon` is missed",
+      "expected": 298,
+      "searchlight": {
+        "returned": 374,
+        "missed": 1,
+        "wrong": 0,
+        "missedSample": [
+          "fabula-ultima-core-rulebook#159"
+        ]
+      },
+      "fts5": {
+        "returned": 375,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-initiative",
+      "query": "initiative",
+      "status": "known-fail",
+      "reason": "the stemmer reduces initiative and initial to `initi`; FTS5 does the same",
+      "expected": 456,
+      "searchlight": {
+        "returned": 838,
+        "missed": 0,
+        "wrong": 362,
+        "wrongSample": [
+          "legend-in-the-mist-ttrpg-core-rules#168: query words not on page",
+          "mythic-magazine-045#64: query words not on page",
+          "mythic-magazine-045#48: query words not on page",
+          "mythic-magazine-043#18: query words not on page",
+          "fate-core#305: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 839,
+        "missed": 0,
+        "wrong": 363,
+        "wrongSample": [
+          "mythic-magazine-063#8: query words not on page",
+          "mythic-magazine-063#6: query words not on page",
+          "fabula-ultima-atlas-techno-fantasy#142: query words not on page",
+          "mythic-magazine-063#5: query words not on page",
+          "mythic-magazine-063#38: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-grid-based",
+      "query": "grid-based",
+      "status": "pass",
+      "expected": 0,
+      "searchlight": {
+        "returned": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 8,
+        "missed": 0,
+        "wrong": 8,
+        "wrongSample": [
+          "cyberdark-quickstart-the-halo#26: query words not on page",
+          "fate-core#108: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#154: query words not on page",
+          "mythic-magazine-compilation-7#40: query words not on page",
+          "mythic-magazine-compilation-7#37: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-hit-points",
+      "query": "hit points",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 624,
+      "searchlight": {
+        "returned": 3132,
+        "missed": 0,
+        "wrong": 2273,
+        "wrongSample": [
+          "mythicmagazine72#27: query words not on page",
+          "fabula-ultima-core-rulebook#206: query words not on page",
+          "the-adventure-crafter#25: query words not on page",
+          "fate-core#100: query words not on page",
+          "fate-core#88: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 856,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-stres",
+      "query": "stres",
+      "status": "pass",
+      "expected": 0,
+      "searchlight": {
+        "returned": 673,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 2081,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-fear",
+      "query": "fear",
+      "status": "known-fail",
+      "reason": "hyphenated words stay one token, so `frog-fear` is missed",
+      "expected": 1010,
+      "searchlight": {
+        "returned": 1410,
+        "missed": 1,
+        "wrong": 0,
+        "missedSample": [
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#258"
+        ]
+      },
+      "fts5": {
+        "returned": 1413,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-chaos-factor",
+      "query": "chaos factor",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 274,
+      "searchlight": {
+        "returned": 485,
+        "missed": 0,
+        "wrong": 28,
+        "wrongSample": [
+          "fabula-ultima-atlas-techno-fantasy#106: query words not on page",
+          "fabula-ultima-core-rulebook#22: query words not on page",
+          "cyberdark-pregen-characters#1: query words not on page",
+          "mythic-magazine-061#36: query words not on page",
+          "fabula-ultima-core-rulebook#158: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 278,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-d12",
+      "query": "d12",
+      "status": "pass",
+      "expected": 239,
+      "searchlight": {
+        "returned": 262,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 262,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-spells",
+      "query": "spells",
+      "status": "pass",
+      "expected": 822,
+      "searchlight": {
+        "returned": 1650,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 1650,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-advantage",
+      "query": "advantage",
+      "status": "known-fail",
+      "reason": "hyphenated words stay one token, so `tactical-advantage` is missed",
+      "expected": 1040,
+      "searchlight": {
+        "returned": 1119,
+        "missed": 1,
+        "wrong": 0,
+        "missedSample": [
+          "legend-in-the-mist-ttrpg-core-rules#182"
+        ]
+      },
+      "fts5": {
+        "returned": 1120,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-the",
+      "query": "the",
+      "status": "known-fail",
+      "reason": "a query of only stop words returns nothing",
+      "expected": 9417,
+      "searchlight": {
+        "returned": 0,
+        "missed": 9417,
+        "wrong": 0,
+        "missedSample": [
+          "Broken-Empires-Third-Party-Creator-Guide-v2-1-FINAL#1",
+          "Broken-Empires-Third-Party-Creator-Guide-v2-1-FINAL#2",
+          "Broken-Empires-Third-Party-Creator-Guide-v2-1-FINAL#3",
+          "Broken-Empires-Third-Party-Creator-Guide-v2-1-FINAL#4",
+          "Broken-Empires-Third-Party-Creator-Guide-v2-1-FINAL#5"
+        ]
+      },
+      "fts5": {
+        "returned": 9493,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-ring",
+      "query": "ring",
+      "status": "known-fail",
+      "reason": "hyphenated words stay one token, so `three-ring` is missed",
+      "expected": 382,
+      "searchlight": {
+        "returned": 484,
+        "missed": 5,
+        "wrong": 0,
+        "missedSample": [
+          "fear-and-hope#120",
+          "gmg-2-0-3-pages#20",
+          "gmg-2-0-3-printer-friendly#20",
+          "gmg-2-0-3-spreads#11",
+          "mythic-magazine-compilation-1#28"
+        ]
+      },
+      "fts5": {
+        "returned": 491,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-elves",
+      "query": "elves",
+      "status": "known-fail",
+      "reason": "hyphenated words stay one token, so `wood-elves` is missed",
+      "expected": 298,
+      "searchlight": {
+        "returned": 382,
+        "missed": 1,
+        "wrong": 0,
+        "missedSample": [
+          "the-one-ring-core-rules-2401-third-printing#133"
+        ]
+      },
+      "fts5": {
+        "returned": 385,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-travel",
+      "query": "travel",
+      "status": "known-fail",
+      "reason": "hyphenated words stay one token, so `time-travel` is missed",
+      "expected": 1060,
+      "searchlight": {
+        "returned": 1693,
+        "missed": 1,
+        "wrong": 0,
+        "missedSample": [
+          "mythic-magazine-compilation-7#29"
+        ]
+      },
+      "fts5": {
+        "returned": 1704,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-combat-rounds",
+      "query": "combat rounds",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 83,
+      "searchlight": {
+        "returned": 944,
+        "missed": 0,
+        "wrong": 561,
+        "wrongSample": [
+          "mythic-game-master-emulator-second-edition#109: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#253: query words not on page",
+          "mythic-magazine-062#9: query words not on page",
+          "legend-in-the-mist-ttrpg-core-rules#83: query words not on page",
+          "mythic-variations-2#5: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 356,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-random-table",
+      "query": "random table",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 761,
+      "searchlight": {
+        "returned": 3004,
+        "missed": 0,
+        "wrong": 1923,
+        "wrongSample": [
+          "ironsworn-rulebook#2: query words not on page",
+          "ironsworn-rulebook#1: query words not on page",
+          "ironsworn-rulebook-spreads#1: query words not on page",
+          "mythic-variations-1#36: query words not on page",
+          "fabula-ultima-press-start-v1-1#2: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 972,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-gra",
+      "query": "gra",
+      "status": "pass",
+      "expected": 1,
+      "searchlight": {
+        "returned": 2364,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 2381,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-mythic",
+      "query": "mythic",
+      "status": "pass",
+      "expected": 2905,
+      "searchlight": {
+        "returned": 2920,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 2920,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-fire-ball",
+      "query": "fire ball",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 10,
+      "searchlight": {
+        "returned": 162,
+        "missed": 0,
+        "wrong": 86,
+        "wrongSample": [
+          "grondar-revised-the-reasonably-impressive-warrior#109: query words not on page",
+          "iconkey#16: query words not on page",
+          "quickstart-reference-printer-friendly#4: query words not on page",
+          "core-rules-2-0-3-printer-friendly#35: query words not on page",
+          "core-rules-2-0-3-pages#35: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 23,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-jeremie",
+      "query": "jeremie",
+      "status": "pass",
+      "expected": 2,
+      "searchlight": {
+        "returned": 12,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 12,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-jeremie-accented",
+      "query": "Jérémie",
+      "status": "pass",
+      "expected": 2,
+      "searchlight": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 12,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-d12-plus",
+      "query": "d12+",
+      "status": "pass",
+      "expected": 239,
+      "searchlight": {
+        "returned": 262,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 262,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-event-based",
+      "query": "event-based",
+      "status": "known-fail",
+      "reason": "`event-based` stays one token, so pages that print `event based` are missed",
+      "expected": 8,
+      "searchlight": {
+        "returned": 6,
+        "missed": 2,
+        "wrong": 0,
+        "missedSample": [
+          "mythic-magazine-067#30",
+          "mythic-magazine-compilation-4#132"
+        ]
+      },
+      "fts5": {
+        "returned": 321,
+        "missed": 0,
+        "wrong": 312,
+        "wrongSample": [
+          "mythic-variations-2#49: query words not on page",
+          "mythic-magazine-071#3: query words not on page",
+          "mythic-magazine-compilation-2#19: query words not on page",
+          "mythic-magazine-050#18: query words not on page",
+          "mythic-magazine-compilation-9#158: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "private-based",
+      "query": "based",
+      "status": "known-fail",
+      "reason": "hyphenated words stay one token, so `perception-based` is missed",
+      "expected": 972,
+      "searchlight": {
+        "returned": 1340,
+        "missed": 84,
+        "wrong": 0,
+        "missedSample": [
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#56",
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#67",
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#121",
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#239",
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#261"
+        ]
+      },
+      "fts5": {
+        "returned": 1424,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    }
+  ]
+}
