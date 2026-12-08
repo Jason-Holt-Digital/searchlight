@@ -221,6 +221,47 @@ String buildExcerpt(SearchHit hit, String query) {
 }
 ```
 
+## One Search Over Records and Page Text
+
+When an app searches both small records (notes, bookmarks, tags) and the
+page text of many books, keep the records in a `Searchlight` database and
+the pages in a `DiskCollection`, then search both through one
+`SearchIndex`:
+
+```dart
+final records = Searchlight.create(
+  stemming: true,
+  useDefaultStopWords: true,
+  schema: Schema({
+    'kind': const TypedField(SchemaType.enumType),
+    'bookId': const TypedField(SchemaType.enumType),
+    'page': const TypedField(SchemaType.number),
+    'text': const TypedField(SchemaType.string),
+  }),
+);
+final pages = DiskCollection.open('$supportDir/pages');
+final index = SearchIndex([
+  Retriever.records(records),
+  Retriever.pages(pages),
+]);
+
+SearchIndexResult search(String input, SearchContext context) =>
+    index.search(Query.parse(input), context);
+```
+
+- Index each book's pages as one group whose id is the book id; the
+  records' `bookId` uses the same ids.
+- Declare `bookId` and `kind` as enum fields. Records without a book rank
+  with the library; without the fields, a book or kind filter finds no
+  records.
+- Build the `SearchContext` from the screen: the open book, and the books of
+  the open Set. Use `SearchContext.library` elsewhere.
+- Pass `bookIds` for a hard scope such as "This Book only".
+- Page with `result.next`. A cursor throws `StateError` once the disk
+  collection has changed; search again from the first page.
+- `SearchIndex.search` blocks on file I/O when it reads the disk
+  collection, so call it off the UI isolate.
+
 ## Choose When to Reindex
 
 Typical triggers:

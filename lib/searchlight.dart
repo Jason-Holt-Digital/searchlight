@@ -27,6 +27,15 @@ export 'src/persistence/storage.dart';
 export 'src/pinning/pinning_store.dart';
 export 'src/search/filters.dart';
 export 'src/search/query.dart';
+export 'src/search_index.dart'
+    show
+        ContextTier,
+        Retriever,
+        SearchContext,
+        SearchIndex,
+        SearchIndexCursor,
+        SearchIndexHit,
+        SearchIndexResult;
 export 'src/storage/documents_store.dart';
 export 'src/text/stop_words.dart';
 export 'src/text/tokenizer.dart';

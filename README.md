@@ -312,6 +312,38 @@ Each hit's `matches` holds the matched words as UTF-16 ranges by field, so an
 app can mark them without matching again. `countsByBook` and `countsByKind`
 count every matching document by its `bookId` and `kind` string fields.
 
+## One Search Ranked by Context
+
+`SearchIndex` runs one query over several collections: small records in a
+`Searchlight` database and page text in a `DiskCollection` with one group
+per book. Results are ranked by where the reader is. Hits in the book on
+screen come first, then hits in the rest of the open Set, then everything
+else. Context changes the order, not what is found.
+
+```dart
+final index = SearchIndex([
+  Retriever.records(records), // schema has enum fields bookId and kind
+  Retriever.pages(pages), // DiskCollection, group id = book id
+]);
+final context =
+    SearchContext(bookId: 'daggerheart', setBookIds: {'daggerheart', 'srd'});
+
+final result = index.search(Query.parse('fear'), context, limit: 50);
+for (final hit in result.hits) {
+  print('${hit.tier.name} ${hit.kind} ${hit.bookId} ${hit.page}');
+}
+final more = index.search(Query.parse('fear'), context, after: result.next);
+```
+
+- `SearchContext.library` ranks every book together.
+- `kinds` and `bookIds` filter both collections, for example
+  `bookIds: {'daggerheart'}` for "This Book only".
+- `countsByBook` and `countsByKind` count every hit, whatever the tier.
+- Within a tier, each retriever keeps its own BM25 order and the retrievers
+  interleave by rank, because their scores are not comparable.
+- A page hit has kind `page`, the id `page:<bookId>:<page>`, and match
+  ranges into the page's stored text (`DiskCollection.pageText`).
+
 ## Choosing a Search Algorithm
 
 Searchlight supports three ranking algorithms:
