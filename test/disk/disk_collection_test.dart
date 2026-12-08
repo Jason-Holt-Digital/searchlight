@@ -247,6 +247,28 @@ void main() {
       expect(Directory('$dir/segments').listSync(), hasLength(1));
     });
 
+    test('batches whose fields come in another order merge correctly', () {
+      final c = DiskCollection.open(dir)
+        ..putBatch('book', 0, [
+          const DiskPage(1, {'alt': 'grid based', 'text': 'gridbased map'}),
+        ])
+        ..putBatch('book', 1, [
+          const DiskPage(2, {'text': 'a grid of rooms'}),
+          const DiskPage(3, {'note': 'grid', 'text': 'map'}),
+        ])
+        ..finishGroup('book');
+
+      expect(foundSet(c, 'grid'), {('book', 1), ('book', 2), ('book', 3)});
+      expect(foundSet(c, 'map'), {('book', 1), ('book', 3)});
+      expect(c.pageText('book', 3), {'note': 'grid', 'text': 'map'});
+      final hit =
+          c.search(Query.parse('grid')).hits.singleWhere((h) => h.page == 1);
+      expect(hit.matches, {
+        'alt': [(start: 0, end: 4)],
+        'text': [(start: 0, end: 9)],
+      });
+    });
+
     test('a complete group refuses batches; page numbers stay unique', () {
       final c = DiskCollection.open(dir)
         ..replaceGroup('book', [page(1, 'one')])
@@ -457,12 +479,13 @@ final class _FailingFiles implements DiskFiles {
   }
 
   @override
-  void write(String path, Uint8List bytes) {
+  void write(String path, List<Uint8List> chunks) {
     if (steps == failAt) {
+      final bytes = [for (final chunk in chunks) ...chunk];
       File(path).writeAsBytesSync(bytes.sublist(0, bytes.length ~/ 2));
     }
     _step();
-    realDiskFiles.write(path, bytes);
+    realDiskFiles.write(path, chunks);
   }
 
   @override

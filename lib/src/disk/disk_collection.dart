@@ -107,8 +107,9 @@ final class DiskSearchResult {
 /// The file writes a [DiskCollection] makes. Tests substitute an
 /// implementation that fails at a chosen step.
 abstract interface class DiskFiles {
-  /// Writes [bytes] to [path] and flushes them to disk.
-  void write(String path, Uint8List bytes);
+  /// Writes [chunks] to [path], one after another, and flushes them to
+  /// disk.
+  void write(String path, List<Uint8List> chunks);
 
   /// Renames [from] to [to], replacing [to].
   void rename(String from, String to);
@@ -124,8 +125,15 @@ final class _RealFiles implements DiskFiles {
   const _RealFiles();
 
   @override
-  void write(String path, Uint8List bytes) =>
-      File(path).writeAsBytesSync(bytes, flush: true);
+  void write(String path, List<Uint8List> chunks) {
+    final file = File(path).openSync(mode: FileMode.write);
+    try {
+      chunks.forEach(file.writeFromSync);
+      file.flushSync();
+    } finally {
+      file.closeSync();
+    }
+  }
 
   @override
   void rename(String from, String to) => File(from).renameSync(to);
@@ -284,21 +292,31 @@ final class DiskCollection {
       });
       return;
     }
-    final builder = SegmentBuilder(_tokenizer);
+    final inputs = <MergeInput>[];
     for (final file in current.files.values) {
       final segment = _reader(file);
       final handle = File(segment.path).openSync();
       try {
-        builder.addSegment(
-          segment,
-          segment.readAllPostings(handle),
-          segment.readAllStored(handle),
+        inputs.add(
+          (
+            segment: segment,
+            postings: segment.readAllPostings(handle),
+            stored: segment.readAllStored(handle),
+          ),
         );
       } finally {
         handle.closeSync();
       }
     }
-    final added = _added(builder);
+    final batches = current.files.values;
+    final added = (
+      file: _File(
+        _newName(),
+        batches.fold(0, (n, file) => n + file.pages),
+        batches.fold(0, (n, file) => n + file.tokens),
+      ),
+      chunks: mergeSegments(inputs),
+    );
     _commit(
       {
         ..._manifest.groups,
@@ -347,7 +365,7 @@ final class DiskCollection {
 
   _Added _added(SegmentBuilder builder) => (
         file: _File(_newName(), builder.docCount, builder.tokenCount),
-        bytes: builder.build(),
+        chunks: builder.build(),
       );
 
   // Names are never reused, so a reader holding an older manifest never
@@ -372,14 +390,14 @@ final class DiskCollection {
     if (added != null) {
       final path = '$_segmentDir/${added.file.name}';
       _files
-        ..write('$path.tmp', added.bytes)
+        ..write('$path.tmp', added.chunks)
         ..rename('$path.tmp', path);
     }
     final manifest = _Manifest(_next ?? _manifest.next, groups);
     _files
       ..write(
         '$_manifestPath.tmp',
-        utf8.encode(jsonEncode(manifest.toJson(_analyzer))),
+        [utf8.encode(jsonEncode(manifest.toJson(_analyzer)))],
       )
       ..rename('$_manifestPath.tmp', _manifestPath);
     _set(manifest, needsRebuild: false);
@@ -604,7 +622,7 @@ final class _File {
   final int tokens;
 }
 
-typedef _Added = ({_File file, Uint8List bytes});
+typedef _Added = ({_File file, List<Uint8List> chunks});
 
 final class _Group {
   _Group({required this.complete, required this.files});

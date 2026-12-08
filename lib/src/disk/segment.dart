@@ -36,8 +36,7 @@ final class SegmentFormatException implements Exception {
   String toString() => 'SegmentFormatException: $message';
 }
 
-/// Builds one segment file in memory: from pages, or by appending other
-/// segments in order.
+/// Builds one segment file in memory from pages.
 ///
 /// Layout, all integers little-endian:
 ///
@@ -106,53 +105,8 @@ final class SegmentBuilder {
       ..u32(_stored.length - storedStart);
   }
 
-  /// Appends every document of [segment], whose postings and stored
-  /// sections are [postings] and [stored], after the documents added so far.
-  void addSegment(SegmentReader segment, Uint8List postings, Uint8List stored) {
-    final base = _docCount;
-    final fieldMap = [for (final name in segment.fields) _field(name)];
-    for (var doc = 0; doc < segment.docCount; doc++) {
-      final storedStart = _stored.length;
-      final r = _Reader(stored, segment._storedOffset(doc));
-      final count = r.varint();
-      _stored.varint(count);
-      for (var i = 0; i < count; i++) {
-        final field = fieldMap[r.varint()];
-        final length = r.varint();
-        _stored
-          ..varint(field)
-          ..varint(length)
-          ..add(Uint8List.sublistView(stored, r.pos, r.pos + length));
-        r.pos += length;
-      }
-      _docs
-        ..u32(segment.page(doc))
-        ..u32(segment.tokens(doc))
-        ..u32(storedStart)
-        ..u32(_stored.length - storedStart);
-    }
-    _docCount += segment.docCount;
-    for (var doc = 0; doc < segment.docCount; doc++) {
-      _tokenCount += segment.tokens(doc);
-    }
-    for (var t = 0; t < segment.termCount; t++) {
-      final target = _postings[segment.term(t)] ??= _TermPostings();
-      final (offset, length) = segment._postingsRange(t);
-      final p = Postings.decode(
-        Uint8List.sublistView(postings, offset, offset + length),
-      );
-      for (var e = 0; e < p.docs.length; e++) {
-        target.add(base + p.docs[e], fieldMap[p.fields[e]], [
-          for (var o = p.occurrenceStart[e];
-              o < p.occurrenceStart[e + 1];
-              o++) ...[p.positions[o], p.starts[o], p.lengths[o]],
-        ]);
-      }
-    }
-  }
-
-  /// The segment file bytes.
-  Uint8List build() {
+  /// The segment file, as chunks to write in order.
+  List<Uint8List> build() {
     final terms = [
       for (final term in _postings.keys) (term, utf8.encode(term)),
     ]..sort((a, b) => compareBytes(a.$2, b.$2));
@@ -169,82 +123,184 @@ final class SegmentBuilder {
       blob.add(bytes);
       postingsLength += p.bytes.length;
     }
-    final fields = _Bytes()..varint(_fields.length);
-    for (final name in _fields.keys) {
-      final bytes = utf8.encode(name);
-      fields
-        ..varint(bytes.length)
-        ..add(bytes);
+    final postings = Uint8List(postingsLength);
+    var at = 0;
+    for (final (term, _) in terms) {
+      final bytes = _postings[term]!.bytes.view;
+      postings.setAll(at, bytes);
+      at += bytes.length;
     }
-    // Written straight into one buffer of the exact size: a whole book's
-    // postings would otherwise be copied twice more.
-    final sections = [
-      (
-        _fieldsSection,
-        fields.length,
-        (Uint8List out, int at) {
-          out.setAll(at, fields.view);
-        }
-      ),
-      (
-        _docsSection,
-        _docs.length,
-        (Uint8List out, int at) {
-          out.setAll(at, _docs.view);
-        }
-      ),
-      (
-        _dictSection,
-        dict.length,
-        (Uint8List out, int at) {
-          out.setAll(at, dict.view);
-        }
-      ),
-      (
-        _termsSection,
-        blob.length,
-        (Uint8List out, int at) {
-          out.setAll(at, blob.view);
-        }
-      ),
-      (
-        _postingsSection,
-        postingsLength,
-        (Uint8List out, int at) {
-          var offset = at;
-          for (final (term, _) in terms) {
-            final bytes = _postings[term]!.bytes.view;
-            out.setAll(offset, bytes);
-            offset += bytes.length;
-          }
-        }
-      ),
-      (
-        _storedSection,
-        _stored.length,
-        (Uint8List out, int at) {
-          out.setAll(at, _stored.view);
-        }
-      ),
-    ];
-    var offset = _headerBytes + sections.length * _sectionBytes;
-    final total = sections.fold(offset, (n, section) => n + section.$2);
-    final out = Uint8List(total);
-    final header = ByteData.sublistView(out)
-      ..setUint32(0, _magic, Endian.little)
-      ..setUint32(4, segmentFormatVersion, Endian.little)
-      ..setUint32(8, sections.length, Endian.little);
-    for (final (i, (id, length, write)) in sections.indexed) {
-      final at = _headerBytes + i * _sectionBytes;
-      header
-        ..setUint32(at, id, Endian.little)
-        ..setUint32(at + 4, offset, Endian.little)
-        ..setUint32(at + 8, length, Endian.little);
-      write(out, offset);
-      offset += length;
-    }
-    return out;
+    return _file(_fields.keys, _docs.view, dict.view, blob.view, postings, [
+      _stored.view,
+    ]);
   }
+}
+
+/// A segment's sections that a merge reads.
+typedef MergeInput = ({
+  SegmentReader segment,
+  Uint8List postings,
+  Uint8List stored,
+});
+
+/// Merges [inputs] into one segment, their documents in order, as chunks to
+/// write in order.
+///
+/// Terms are merged from the sorted dictionaries and postings copied with
+/// shifted document numbers, so no text is analyzed again and memory stays
+/// near the size of the inputs.
+List<Uint8List> mergeSegments(List<MergeInput> inputs) {
+  final fields = <String, int>{};
+  final fieldMaps = [
+    for (final input in inputs)
+      [
+        for (final name in input.segment.fields)
+          fields.putIfAbsent(name, () => fields.length),
+      ],
+  ];
+  final docs = _Bytes();
+  final stored = <Uint8List>[];
+  final bases = <int>[];
+  var docCount = 0;
+  var storedLength = 0;
+  for (final (i, input) in inputs.indexed) {
+    final segment = input.segment;
+    final fieldMap = fieldMaps[i];
+    final same =
+        [for (var f = 0; f < fieldMap.length; f++) f].join() == fieldMap.join();
+    final out = same ? null : _Bytes();
+    for (var doc = 0; doc < segment.docCount; doc++) {
+      var start = segment._storedOffset(doc);
+      var length = segment._doc(doc, 3);
+      if (out != null) {
+        final from = _Reader(input.stored, start);
+        start = out.length;
+        final count = from.varint();
+        out.varint(count);
+        for (var f = 0; f < count; f++) {
+          out.varint(fieldMap[from.varint()]);
+          final n = from.varint();
+          out
+            ..varint(n)
+            ..add(Uint8List.sublistView(input.stored, from.pos, from.pos + n));
+          from.pos += n;
+        }
+        length = out.length - start;
+      }
+      docs
+        ..u32(segment.page(doc))
+        ..u32(segment.tokens(doc))
+        ..u32(storedLength + start)
+        ..u32(length);
+    }
+    final section = out?.view ?? input.stored;
+    stored.add(section);
+    storedLength += section.length;
+    bases.add(docCount);
+    docCount += segment.docCount;
+  }
+
+  final dict = _Bytes();
+  final blob = _Bytes();
+  final postings = _Bytes()
+    ..reserve(inputs.fold(0, (n, input) => n + input.postings.length));
+  final next = List.filled(inputs.length, 0);
+  while (true) {
+    Uint8List? term;
+    for (final (i, input) in inputs.indexed) {
+      if (next[i] == input.segment.termCount) continue;
+      final candidate = input.segment.termBytes(next[i]);
+      if (term == null || compareBytes(candidate, term) < 0) term = candidate;
+    }
+    if (term == null) break;
+    final start = postings.length;
+    var df = 0;
+    var lastDoc = 0;
+    for (final (i, input) in inputs.indexed) {
+      final segment = input.segment;
+      if (next[i] == segment.termCount ||
+          compareBytes(segment.termBytes(next[i]), term) != 0) {
+        continue;
+      }
+      df += segment.df(next[i]);
+      final (offset, length) = segment._postingsRange(next[i]);
+      final from = _Reader(input.postings, offset);
+      var doc = 0;
+      while (from.pos < offset + length) {
+        doc += from.varint();
+        postings
+          ..varint(bases[i] + doc - lastDoc)
+          ..varint(fieldMaps[i][from.varint()]);
+        lastDoc = bases[i] + doc;
+        final count = from.varint();
+        final occurrences = from.pos;
+        for (var k = 0; k < count * 3; k++) {
+          from.skip();
+        }
+        postings
+          ..varint(count)
+          ..add(Uint8List.sublistView(input.postings, occurrences, from.pos));
+      }
+      next[i]++;
+    }
+    dict
+      ..u32(blob.length)
+      ..u32(df)
+      ..u32(start)
+      ..u32(postings.length - start);
+    blob.add(term);
+  }
+  return _file(
+    fields.keys,
+    docs.view,
+    dict.view,
+    blob.view,
+    postings.view,
+    stored,
+  );
+}
+
+List<Uint8List> _file(
+  Iterable<String> fieldNames,
+  Uint8List docs,
+  Uint8List dict,
+  Uint8List terms,
+  Uint8List postings,
+  List<Uint8List> stored,
+) {
+  final fields = _Bytes()..varint(fieldNames.length);
+  for (final name in fieldNames) {
+    final bytes = utf8.encode(name);
+    fields
+      ..varint(bytes.length)
+      ..add(bytes);
+  }
+  final sections = [
+    (_fieldsSection, [fields.view]),
+    (_docsSection, [docs]),
+    (_dictSection, [dict]),
+    (_termsSection, [terms]),
+    (_postingsSection, [postings]),
+    (_storedSection, stored),
+  ];
+  final head = ByteData(_headerBytes + sections.length * _sectionBytes)
+    ..setUint32(0, _magic, Endian.little)
+    ..setUint32(4, segmentFormatVersion, Endian.little)
+    ..setUint32(8, sections.length, Endian.little);
+  var offset = head.lengthInBytes;
+  for (final (i, (id, chunks)) in sections.indexed) {
+    final length = chunks.fold(0, (n, chunk) => n + chunk.length);
+    final at = _headerBytes + i * _sectionBytes;
+    head
+      ..setUint32(at, id, Endian.little)
+      ..setUint32(at + 4, offset, Endian.little)
+      ..setUint32(at + 8, length, Endian.little);
+    offset += length;
+  }
+  return [
+    head.buffer.asUint8List(),
+    for (final (_, chunks) in sections) ...chunks,
+  ];
 }
 
 /// A segment's metadata, held in memory: fields, documents, and the term
@@ -588,6 +644,8 @@ final class _Bytes {
   int length = 0;
 
   Uint8List get view => Uint8List.sublistView(_buf, 0, length);
+
+  void reserve(int n) => _reserve(n);
 
   void _reserve(int n) {
     if (length + n <= _buf.length) return;

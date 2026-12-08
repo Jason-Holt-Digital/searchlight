@@ -105,6 +105,22 @@ void main() {
     }
   });
 
+  test('books added in 32-page batches give the same results', () {
+    final dir = Directory('${diskDir.path}/batched');
+    final batched = DiskEngine(dir.path);
+    for (final file in corpusFiles('tool/searchbench/corpus')) {
+      final id = bookId(file);
+      for (final (batch, pages) in bookBatches(file).indexed) {
+        batched.addBatch(id, batch, pages);
+      }
+      batched.finishBook(id);
+    }
+    final whole = engines[2];
+    for (final c in golden.where((c) => c.corpus == 'public')) {
+      expect(batched.matches(c.query), whole.matches(c.query), reason: c.query);
+    }
+  });
+
   test('a pass case the engine fails fails the check', () {
     final the = golden.singleWhere((c) => c.id == 'the');
     expect(
