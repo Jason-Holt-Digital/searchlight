@@ -1,0 +1,1 @@
+{"variant":"searchlight","op":"build","phases":{"load":{"ms":41,"rssMb":56.8,"maxRssMb":56.8},"open":{"ms":0,"rssMb":56.8,"maxRssMb":56.8},"index":{"ms":5421,"rssMb":70.1,"maxRssMb":70.1},"persist":{"ms":434,"rssMb":97.5,"maxRssMb":104.5}},"books":5,"pages":291,"diskBytes":3322521}

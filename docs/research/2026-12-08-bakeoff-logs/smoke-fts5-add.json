@@ -1,0 +1,1 @@
+{"variant":"fts5","op":"add","phases":{"open":{"ms":1,"rssMb":18.5,"maxRssMb":18.5},"load":{"ms":0,"rssMb":18.8,"maxRssMb":18.8},"add":{"ms":1,"rssMb":19.1,"maxRssMb":19.1},"persist":{"ms":0,"rssMb":19.1,"maxRssMb":19.1}},"book":"Form-Fillable-TBE-RPG-Character-Sheet-B-W-090426","bookPages":2,"diskBytes":2535424}

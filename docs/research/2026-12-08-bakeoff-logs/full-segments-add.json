@@ -1,0 +1,1 @@
+{"variant": "segments", "op": "add", "phases": {"open": {"ms": 7, "rssMb": 27.0, "maxRssMb": 27.0}, "load": {"ms": 24, "rssMb": 48.2, "maxRssMb": 48.2}, "add": {"ms": 435, "rssMb": 70.1, "maxRssMb": 70.1}, "persist": {"ms": 0, "rssMb": 70.1, "maxRssMb": 70.1}}, "book": "fate-core", "bookPages": 298, "diskBytes": 15349294}

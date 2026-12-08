@@ -1,0 +1,1 @@
+{"variant": "searchlight", "op": "remove", "phases": {"open": {"ms": 7583, "rssMb": 877.3, "maxRssMb": 1121.5}, "remove": {"ms": 489, "rssMb": 875.6, "maxRssMb": 1121.5}, "persist": {"ms": 4295, "rssMb": 960.8, "maxRssMb": 1121.5}}, "book": "fate-core", "diskBytes": 80544936}

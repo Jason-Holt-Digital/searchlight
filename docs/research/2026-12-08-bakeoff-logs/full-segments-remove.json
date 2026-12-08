@@ -1,0 +1,1 @@
+{"variant": "segments", "op": "remove", "phases": {"open": {"ms": 10, "rssMb": 27.3, "maxRssMb": 27.3}, "remove": {"ms": 0, "rssMb": 27.6, "maxRssMb": 27.6}, "persist": {"ms": 0, "rssMb": 27.6, "maxRssMb": 27.6}}, "book": "fate-core", "diskBytes": 15076797}
