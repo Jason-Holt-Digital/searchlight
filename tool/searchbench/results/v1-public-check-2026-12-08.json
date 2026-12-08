@@ -1,6 +1,6 @@
 {
   "command": "check",
-  "date": "2026-12-08T14:31:43.246125Z",
+  "date": "2026-12-08T14:41:30.028157Z",
   "corpus": "public",
   "books": 2,
   "pages": 591,
@@ -341,7 +341,7 @@
       "id": "elves",
       "query": "elves",
       "status": "known-fail",
-      "reason": "the last-word prefix pass matches longer words such as `elven`",
+      "reason": "`elves` stems to `elv`, and the prefix pass then matches `elven` and `elvish`",
       "expected": 10,
       "searchlight": {
         "returned": 25,

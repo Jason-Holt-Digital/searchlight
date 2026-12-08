@@ -1,6 +1,6 @@
 {
   "command": "check",
-  "date": "2026-12-08T14:26:45.665300Z",
+  "date": "2026-12-08T14:41:37.881893Z",
   "corpus": "private",
   "books": 229,
   "pages": 10619,
@@ -180,7 +180,7 @@
       "id": "private-stres",
       "query": "stres",
       "status": "known-fail",
-      "reason": "the last-word prefix pass matches longer words such as `stress`",
+      "reason": "the last-word prefix pass matches longer words such as `stressors`",
       "expected": 0,
       "searchlight": {
         "returned": 673,
@@ -417,7 +417,7 @@
       "id": "private-elves",
       "query": "elves",
       "status": "known-fail",
-      "reason": "hyphenated words stay one token, so `wood-elves` is missed",
+      "reason": "`elves` stems to `elv`, so the prefix pass matches `elvish`; hyphenated words stay one token, so `wood-elves` is missed",
       "expected": 298,
       "searchlight": {
         "returned": 382,
