@@ -526,6 +526,28 @@ void main() {
       expect(restored.search(query: Query.parse('owlbear')).count, equals(1));
     });
 
+    test('a current snapshot without positions is rejected and must be rebuilt',
+        () {
+      final db = Searchlight.create(
+        schema: Schema({
+          'title': const TypedField(SchemaType.string),
+        }),
+      )..insert({'id': 'doc1', 'title': 'Hello'});
+      final json = db.toJson();
+      (json['index']! as Map<String, Object?>).remove('positions');
+
+      expect(
+        () => Searchlight.fromJson(json),
+        throwsA(
+          isA<SerializationException>().having(
+            (e) => e.message,
+            'message',
+            contains('Rebuild the index from the source records'),
+          ),
+        ),
+      );
+    });
+
     test('a version 1 snapshot is rejected and must be rebuilt', () {
       final db = Searchlight.create(
         schema: Schema({

@@ -37,10 +37,26 @@ void main() {
       });
     });
 
-    test('mark both halves of a hyphenated word', () {
+    test('a hyphenated query marks each half, not the joined form', () {
       final db = _db()..insert({'id': 'a', 'body': 'grid-based movement'});
       expect(_matches(db, 'grid-based', 'a'), {
         'body': [(start: 0, end: 4), (start: 5, end: 10)],
+      });
+    });
+
+    test('mark the whole word when case folding changes its length', () {
+      final db = _db()..insert({'id': 'a', 'body': 'Straße'});
+      expect(_matches(db, 'strasse', 'a'), {
+        'body': [(start: 0, end: 6)],
+      });
+    });
+
+    test(
+        'a hyphenated word also indexes its joined form, which spans '
+        'both halves', () {
+      final db = _db()..insert({'id': 'a', 'body': 'grid-based movement'});
+      expect(_matches(db, 'gridbased', 'a'), {
+        'body': [(start: 0, end: 10)],
       });
     });
 

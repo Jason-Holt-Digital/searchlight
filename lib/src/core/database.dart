@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:collection';
 import 'dart:convert' show jsonDecode, jsonEncode, utf8;
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -30,6 +29,7 @@ import 'package:searchlight/src/pinning/pinning_store.dart';
 import 'package:searchlight/src/search/facets.dart' as facets_lib;
 import 'package:searchlight/src/search/filters.dart';
 import 'package:searchlight/src/search/grouping.dart' as grouping_lib;
+import 'package:searchlight/src/search/match_ranges.dart';
 import 'package:searchlight/src/search/query.dart';
 import 'package:searchlight/src/storage/documents_store.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
@@ -1847,25 +1847,18 @@ final class Searchlight {
   ) {
     final matched = _index.matchedWords(query, docId, properties);
     final values = _getDocumentProperties(doc.toMap(), matched.keys);
-    final starts = <String, SplayTreeMap<int, int>>{};
+    final ranges = <String, List<(int, int)>>{};
     matched.forEach((prop, words) {
       final value = values[prop];
       if (value == null) return;
       for (final word in fieldWords(_tokenizer, prop, value)) {
         if (!words.contains((word.position, word.token.term))) continue;
-        (starts[prop] ??= SplayTreeMap()).update(
-          word.token.start,
-          (end) => math.max(end, word.token.end),
-          ifAbsent: () => word.token.end,
-        );
+        (ranges[prop] ??= []).add((word.token.start, word.token.end));
       }
     });
     return Map.unmodifiable({
-      for (final MapEntry(key: field, value: ranges) in starts.entries)
-        field: List<({int start, int end})>.unmodifiable([
-          for (final MapEntry(key: start, value: end) in ranges.entries)
-            (start: start, end: end),
-        ]),
+      for (final MapEntry(key: field, value: pairs) in ranges.entries)
+        field: sortedRanges(pairs),
     });
   }
 

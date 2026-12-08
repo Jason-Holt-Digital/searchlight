@@ -1168,7 +1168,11 @@ final class SearchIndex {
   }
 
   static Map<String, FieldPositions> _deserializePositions(Object? raw) {
-    if (raw == null) return {};
+    if (raw == null) {
+      throw const SerializationException(
+        'Missing "index.positions". Rebuild the index from the source records.',
+      );
+    }
     final rawMap = _asMap(raw, 'Invalid "index.positions" payload');
     final positions = <String, FieldPositions>{};
     for (final MapEntry(key: prop, value: terms) in rawMap.entries) {
