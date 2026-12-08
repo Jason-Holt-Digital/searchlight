@@ -312,10 +312,9 @@ final class SearchIndex {
     _docsCount++;
 
     for (final prop in searchableProperties) {
-      final value =
-          resolvedProperties != null
-              ? resolvedProperties[prop]
-              : resolveValue(data, prop);
+      final value = resolvedProperties != null
+          ? resolvedProperties[prop]
+          : resolveValue(data, prop);
       if (value == null) continue;
 
       final indexTree = indexes[prop];
@@ -544,10 +543,9 @@ final class SearchIndex {
     String? language,
   }) {
     for (final prop in searchableProperties) {
-      final value =
-          resolvedProperties != null
-              ? resolvedProperties[prop]
-              : resolveValue(data, prop);
+      final value = resolvedProperties != null
+          ? resolvedProperties[prop]
+          : resolveValue(data, prop);
       if (value == null) continue;
 
       final indexTree = indexes[prop];

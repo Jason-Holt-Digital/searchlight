@@ -52,8 +52,7 @@ Future<void> main(List<String> args) async {
 
   final sourcePath = args.first;
   final repeatCount = args.length > 1 ? int.parse(args[1]) : 1;
-  final contentCap =
-      args.length > 2 ? int.parse(args[2]) : _defaultContentCap;
+  final contentCap = args.length > 2 ? int.parse(args[2]) : _defaultContentCap;
   final sourceData = await _loadSeedRecords(sourcePath, contentCap: contentCap);
 
   final rssAfterSeedLoad = _rss();
@@ -71,8 +70,7 @@ Future<void> main(List<String> args) async {
   sourceData.seedRecords.clear();
 
   final wholeProcessRssAfterInsert = _rss();
-  final rssDeltaFromSeedLoad =
-      wholeProcessRssAfterInsert - rssAfterSeedLoad;
+  final rssDeltaFromSeedLoad = wholeProcessRssAfterInsert - rssAfterSeedLoad;
   final jsonMap = db.toJson();
   final jsonString = jsonEncode(jsonMap);
   final cborBytes = db.serialize();
@@ -86,9 +84,8 @@ Future<void> main(List<String> args) async {
     0,
     (sum, count) => sum + count,
   );
-  final datasetMode = repeatCount > 1
-      ? 'repeated-seed-clones'
-      : sourceData.sourceMode;
+  final datasetMode =
+      repeatCount > 1 ? 'repeated-seed-clones' : sourceData.sourceMode;
 
   stdout
     ..writeln('docs=$docsInserted')
