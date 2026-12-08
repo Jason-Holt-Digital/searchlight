@@ -4,13 +4,15 @@
 
 /// The current serialization format version.
 ///
-/// Increment this when the serialized structure changes in a
-/// backwards-incompatible way. The `Searchlight.fromJson` factory checks
-/// this value and throws `SerializationException` for future versions.
-/// Past versions are accepted to allow migration (see E2 in the Phase 7
-/// audit). When bumping this value, add migration logic in
-/// `Searchlight.fromJson` for older versions.
-const int currentFormatVersion = 1;
+/// Increment this when the serialized structure or the indexed terms change
+/// in a backwards-incompatible way. `Searchlight.fromJson` throws
+/// `SerializationException` for any other version.
+///
+/// Version 2: the analyzer splits apostrophes, indexes hyphenated words as
+/// parts plus the joined word, and folds diacritics before stemming. Version
+/// 1 snapshots hold terms from the old analyzer and must be rebuilt from the
+/// source records.
+const int currentFormatVersion = 2;
 
 /// The encoding format used for `Searchlight.persist` and
 /// `Searchlight.restore`.

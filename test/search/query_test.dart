@@ -68,6 +68,74 @@ void main() {
       expect(Query.parse('Jérémie').matches('JEREMIE came.'), isTrue);
     });
 
+    test('trailing punctuation and stop words keep the prefix', () {
+      for (final input in ['fireb ?', 'fireb +']) {
+        final query = Query.parse(input);
+        expect(query.clauses.single.prefix, isTrue, reason: input);
+        expect(query.matches('A fireball.'), isTrue, reason: input);
+      }
+      final bag = Query.parse('bag of');
+      expect(bag.clauses.single.prefix, isTrue);
+      expect(bag.matches('A bag of holding.'), isTrue);
+      expect(bag.matches('Baggage.'), isTrue);
+    });
+
+    test('punctuation between words splits them into separate words', () {
+      final strDex = Query.parse('str/dex');
+      expect(strDex.clauses, hasLength(2));
+      expect(strDex.matches('Add DEX, then STR.'), isTrue);
+      expect(strDex.matches('Add STR and DEX.'), isTrue);
+      expect(Query.parse('fire,ice').matches('Ice, then fire.'), isTrue);
+    });
+
+    test("an apostrophe splits a word as the tokenizer does: owlbear's", () {
+      final query = Query.parse("owlbear's");
+      expect(
+        [for (final c in query.clauses) c.tokens.map((t) => t.term).toList()],
+        [
+          ['owlbear'],
+          ['s'],
+        ],
+      );
+      expect(query.matches("The owlbear's den."), isTrue);
+      expect(query.matches('Owlbears sleep.'), isTrue);
+    });
+
+    test('a hyphenated word stays one phrase clause', () {
+      final query = Query.parse('grid-based maps');
+      expect(query.clauses, hasLength(2));
+      expect(query.clauses.first.tokens.map((t) => t.term), ['grid', 'base']);
+    });
+
+    test('empty and whitespace-only input parse to an empty query', () {
+      for (final input in ['', '  \t\n ']) {
+        final query = Query.parse(input);
+        expect(query.isEmpty, isTrue);
+        expect(query.matches('anything'), isFalse);
+      }
+    });
+
+    test('an unclosed quote is a phrase to the end, with no prefix', () {
+      final query = Query.parse('"magic missil');
+      expect(query.clauses.single.prefix, isFalse);
+      expect(query.matches('Cast magic missile.'), isTrue);
+      expect(query.matches('A missile of magic.'), isFalse);
+      expect(query.matches('Magic missiles.'), isTrue);
+      expect(Query.parse('"magic missi').matches('Magic missile.'), isFalse);
+    });
+
+    test('queries are values and their lists cannot change', () {
+      expect(Query.parse('fire bal'), Query.parse('fire bal'));
+      expect(
+        Query.parse('fire bal').hashCode,
+        Query.parse('fire bal').hashCode,
+      );
+      expect(Query.parse('fire bal'), isNot(Query.parse('fire ball')));
+      final query = Query.parse('"magic missile"');
+      expect(query.clauses.clear, throwsUnsupportedError);
+      expect(() => query.clauses.first.tokens.clear(), throwsUnsupportedError);
+    });
+
     test('clauses expose the analyzed tokens', () {
       final query = Query.parse('"magic missile" fire-bal');
       expect(query.clauses, hasLength(2));

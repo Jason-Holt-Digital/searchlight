@@ -38,7 +38,7 @@ void main() {
 
       final json = db.toJson();
 
-      expect(json['formatVersion'], equals(1));
+      expect(json['formatVersion'], equals(2));
     });
 
     test('toJson includes serialized index and sorting state', () {
@@ -513,24 +513,37 @@ void main() {
       );
     });
 
-    test('fromJson accepts current and past formatVersions (E2)', () {
+    test('a version 2 snapshot round-trips', () {
+      final db = Searchlight.create(
+        schema: Schema({
+          'title': const TypedField(SchemaType.string),
+        }),
+      )..insert({'id': 'doc1', 'title': "The owlbear's grid-based den"});
+
+      final restored = Searchlight.fromJson(db.toJson());
+      expect(restored.count, equals(1));
+      expect(restored.search(term: 'gridbased').count, equals(1));
+      expect(restored.search(term: 'owlbear').count, equals(1));
+    });
+
+    test('a version 1 snapshot is rejected and must be rebuilt', () {
       final db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
       )..insert({'id': 'doc1', 'title': 'Hello'});
+      final json = db.toJson()..['formatVersion'] = 1;
 
-      // Current version should work
-      final json = db.toJson();
-      final restored = Searchlight.fromJson(json);
-      expect(restored.count, equals(1));
-
-      // A past version (0) should also be accepted since the check
-      // now only rejects future versions
-      final json2 = db.toJson();
-      json2['formatVersion'] = 0;
-      final restored2 = Searchlight.fromJson(json2);
-      expect(restored2.count, equals(1));
+      expect(
+        () => Searchlight.fromJson(json),
+        throwsA(
+          isA<SerializationException>().having(
+            (e) => e.message,
+            'message',
+            contains('Rebuild the index from the source records'),
+          ),
+        ),
+      );
     });
 
     test('fromJson with corrupt/missing data throws SerializationException',
@@ -544,7 +557,7 @@ void main() {
       // Missing algorithm
       expect(
         () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': 1,
+          'formatVersion': currentFormatVersion,
         }),
         throwsA(isA<SerializationException>()),
       );
@@ -552,7 +565,7 @@ void main() {
       // Missing language
       expect(
         () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': 1,
+          'formatVersion': currentFormatVersion,
           'algorithm': 'bm25',
         }),
         throwsA(isA<SerializationException>()),
@@ -561,7 +574,7 @@ void main() {
       // Missing schema
       expect(
         () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': 1,
+          'formatVersion': currentFormatVersion,
           'algorithm': 'bm25',
           'language': 'en',
         }),
@@ -571,7 +584,7 @@ void main() {
       // Invalid algorithm name
       expect(
         () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': 1,
+          'formatVersion': currentFormatVersion,
           'algorithm': 'nonexistent',
           'language': 'en',
           'schema': <String, Object?>{
@@ -584,7 +597,7 @@ void main() {
       // Invalid language
       expect(
         () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': 1,
+          'formatVersion': currentFormatVersion,
           'algorithm': 'bm25',
           'language': 'klingon',
           'schema': <String, Object?>{
@@ -719,7 +732,7 @@ void main() {
       // Manually craft JSON where nextId (2) is less than doc count + 1 (3).
       // The defensive check should correct it.
       final json = <String, Object?>{
-        'formatVersion': 1,
+        'formatVersion': currentFormatVersion,
         'algorithm': 'bm25',
         'language': 'en',
         'schema': <String, Object?>{
@@ -749,7 +762,7 @@ void main() {
     test('fromJson throws when documents key is missing (I3c)', () {
       expect(
         () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': 1,
+          'formatVersion': currentFormatVersion,
           'algorithm': 'bm25',
           'language': 'en',
           'schema': <String, Object?>{

@@ -187,6 +187,10 @@ final class Tokenizer {
   /// Property names to skip stemming for.
   final Set<String> stemmerSkipProperties;
 
+  // Query.matches analyzes whole pages through one long-lived tokenizer, so
+  // the caches are cleared at this size instead of growing with every new
+  // word.
+  static const _maxCacheEntries = 50000;
   final Map<String, String> _foldCache = {};
   final Map<String, String> _stemCache = {};
 
@@ -302,6 +306,10 @@ final class Tokenizer {
     }
 
     if (!withCache) return apply();
-    return (stemmer == null ? _foldCache : _stemCache)[word] ??= apply();
+    final cache = stemmer == null ? _foldCache : _stemCache;
+    final cached = cache[word];
+    if (cached != null) return cached;
+    if (cache.length >= _maxCacheEntries) cache.clear();
+    return cache[word] = apply();
   }
 }

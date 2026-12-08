@@ -1,13 +1,13 @@
 {
   "command": "diff",
-  "date": "2026-12-08T15:45:32.190555Z",
+  "date": "2026-12-08T16:19:00.733218Z",
   "corpus": "private",
   "books": 229,
   "pages": 10619,
   "queries": [
     {
       "query": "fireball",
-      "searchlight": 32,
+      "searchlight+query": 32,
       "fts5": 32,
       "both": 32,
       "onlySearchlight": 0,
@@ -18,7 +18,7 @@
     },
     {
       "query": "\"magic missile\"",
-      "searchlight": 4,
+      "searchlight+query": 4,
       "fts5": 4,
       "both": 4,
       "onlySearchlight": 0,
@@ -29,7 +29,7 @@
     },
     {
       "query": "dragon",
-      "searchlight": 375,
+      "searchlight+query": 375,
       "fts5": 375,
       "both": 375,
       "onlySearchlight": 0,
@@ -40,7 +40,7 @@
     },
     {
       "query": "initiative",
-      "searchlight": 839,
+      "searchlight+query": 839,
       "fts5": 839,
       "both": 839,
       "onlySearchlight": 0,
@@ -51,7 +51,7 @@
     },
     {
       "query": "grid-based",
-      "searchlight": 0,
+      "searchlight+query": 0,
       "fts5": 8,
       "both": 0,
       "onlySearchlight": 0,
@@ -66,7 +66,7 @@
     },
     {
       "query": "hit points",
-      "searchlight": 856,
+      "searchlight+query": 856,
       "fts5": 856,
       "both": 856,
       "onlySearchlight": 0,
@@ -77,7 +77,7 @@
     },
     {
       "query": "stres",
-      "searchlight": 673,
+      "searchlight+query": 673,
       "fts5": 2081,
       "both": 673,
       "onlySearchlight": 0,
@@ -92,7 +92,7 @@
     },
     {
       "query": "fear",
-      "searchlight": 1413,
+      "searchlight+query": 1413,
       "fts5": 1413,
       "both": 1413,
       "onlySearchlight": 0,
@@ -103,7 +103,7 @@
     },
     {
       "query": "chaos factor",
-      "searchlight": 278,
+      "searchlight+query": 278,
       "fts5": 278,
       "both": 278,
       "onlySearchlight": 0,
@@ -114,7 +114,7 @@
     },
     {
       "query": "d12",
-      "searchlight": 262,
+      "searchlight+query": 262,
       "fts5": 262,
       "both": 262,
       "onlySearchlight": 0,
@@ -125,7 +125,7 @@
     },
     {
       "query": "spells",
-      "searchlight": 1650,
+      "searchlight+query": 1650,
       "fts5": 1650,
       "both": 1650,
       "onlySearchlight": 0,
@@ -136,7 +136,7 @@
     },
     {
       "query": "advantage",
-      "searchlight": 1120,
+      "searchlight+query": 1120,
       "fts5": 1120,
       "both": 1120,
       "onlySearchlight": 0,
@@ -147,7 +147,7 @@
     },
     {
       "query": "the",
-      "searchlight": 9417,
+      "searchlight+query": 9417,
       "fts5": 9493,
       "both": 9417,
       "onlySearchlight": 0,
@@ -162,7 +162,7 @@
     },
     {
       "query": "ring",
-      "searchlight": 491,
+      "searchlight+query": 491,
       "fts5": 491,
       "both": 491,
       "onlySearchlight": 0,
@@ -173,7 +173,7 @@
     },
     {
       "query": "elves",
-      "searchlight": 385,
+      "searchlight+query": 385,
       "fts5": 385,
       "both": 385,
       "onlySearchlight": 0,
@@ -184,7 +184,7 @@
     },
     {
       "query": "travel",
-      "searchlight": 1704,
+      "searchlight+query": 1704,
       "fts5": 1704,
       "both": 1704,
       "onlySearchlight": 0,
@@ -195,7 +195,7 @@
     },
     {
       "query": "combat rounds",
-      "searchlight": 357,
+      "searchlight+query": 357,
       "fts5": 356,
       "both": 356,
       "onlySearchlight": 1,
@@ -208,7 +208,7 @@
     },
     {
       "query": "random table",
-      "searchlight": 1075,
+      "searchlight+query": 1075,
       "fts5": 972,
       "both": 972,
       "onlySearchlight": 103,
@@ -223,7 +223,7 @@
     },
     {
       "query": "gra",
-      "searchlight": 2381,
+      "searchlight+query": 2381,
       "fts5": 2381,
       "both": 2381,
       "onlySearchlight": 0,
@@ -234,7 +234,7 @@
     },
     {
       "query": "mythic",
-      "searchlight": 2920,
+      "searchlight+query": 2920,
       "fts5": 2920,
       "both": 2920,
       "onlySearchlight": 0,
@@ -245,7 +245,7 @@
     },
     {
       "query": "fire ball",
-      "searchlight": 23,
+      "searchlight+query": 23,
       "fts5": 23,
       "both": 23,
       "onlySearchlight": 0,
@@ -256,7 +256,7 @@
     },
     {
       "query": "jeremie",
-      "searchlight": 12,
+      "searchlight+query": 12,
       "fts5": 12,
       "both": 12,
       "onlySearchlight": 0,
@@ -267,7 +267,7 @@
     },
     {
       "query": "Jérémie",
-      "searchlight": 12,
+      "searchlight+query": 12,
       "fts5": 12,
       "both": 12,
       "onlySearchlight": 0,
@@ -278,7 +278,7 @@
     },
     {
       "query": "d12+",
-      "searchlight": 262,
+      "searchlight+query": 262,
       "fts5": 262,
       "both": 262,
       "onlySearchlight": 0,
@@ -289,7 +289,7 @@
     },
     {
       "query": "event-based",
-      "searchlight": 9,
+      "searchlight+query": 9,
       "fts5": 321,
       "both": 9,
       "onlySearchlight": 0,
@@ -304,7 +304,7 @@
     },
     {
       "query": "based",
-      "searchlight": 1424,
+      "searchlight+query": 1424,
       "fts5": 1424,
       "both": 1424,
       "onlySearchlight": 0,

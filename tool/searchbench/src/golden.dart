@@ -174,7 +174,7 @@ final class EngineOutcome {
 }
 
 /// The current engine whose status the golden file records.
-const statusEngine = 'searchlight';
+const statusEngine = 'searchlight+query';
 
 final class CaseResult {
   CaseResult(this.golden, this.expected, this.outcomes, this.failure);

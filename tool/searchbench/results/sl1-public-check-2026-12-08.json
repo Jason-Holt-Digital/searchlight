@@ -1,6 +1,6 @@
 {
   "command": "check",
-  "date": "2026-12-08T15:42:42.029567Z",
+  "date": "2026-12-08T16:14:46.536310Z",
   "corpus": "public",
   "books": 2,
   "pages": 591,
@@ -16,7 +16,7 @@
       "query": "fireball",
       "status": "pass",
       "expected": 21,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 21,
         "missed": 0,
         "wrong": 0
@@ -33,7 +33,7 @@
       "query": "\"magic missile\"",
       "status": "pass",
       "expected": 20,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 20,
         "missed": 0,
         "wrong": 0
@@ -51,7 +51,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `dragonborn` match",
       "expected": 50,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 60,
         "missed": 0,
         "wrong": 1,
@@ -75,7 +75,7 @@
       "status": "known-fail",
       "reason": "the stemmer reduces initiative and initial to `initi`; FTS5 does the same",
       "expected": 16,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 34,
         "missed": 0,
         "wrong": 16,
@@ -106,7 +106,7 @@
       "query": "grid-based",
       "status": "pass",
       "expected": 0,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 0,
         "missed": 0,
         "wrong": 0
@@ -126,7 +126,7 @@
       "query": "hit points",
       "status": "pass",
       "expected": 242,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 270,
         "missed": 0,
         "wrong": 0
@@ -143,7 +143,7 @@
       "query": "stres",
       "status": "pass",
       "expected": 0,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 47,
         "missed": 0,
         "wrong": 0
@@ -168,7 +168,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `fearless` match",
       "expected": 22,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 32,
         "missed": 0,
         "wrong": 2,
@@ -193,7 +193,7 @@
       "query": "chaos factor",
       "status": "pass",
       "expected": 0,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 0,
         "missed": 0,
         "wrong": 0
@@ -210,7 +210,7 @@
       "query": "d12",
       "status": "pass",
       "expected": 3,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 3,
         "missed": 0,
         "wrong": 0
@@ -228,7 +228,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `spellcasting` match",
       "expected": 160,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 281,
         "missed": 0,
         "wrong": 6,
@@ -259,7 +259,7 @@
       "query": "advantage",
       "status": "pass",
       "expected": 224,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 233,
         "missed": 0,
         "wrong": 0
@@ -276,7 +276,7 @@
       "query": "the",
       "status": "pass",
       "expected": 581,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 581,
         "missed": 0,
         "wrong": 0
@@ -293,7 +293,7 @@
       "query": "ring",
       "status": "pass",
       "expected": 12,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 19,
         "missed": 0,
         "wrong": 0
@@ -311,7 +311,7 @@
       "status": "known-fail",
       "reason": "`elves` stems to `elv`, and the last word also matches as a prefix, so `elven` and `elvish` match",
       "expected": 10,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 25,
         "missed": 0,
         "wrong": 15,
@@ -342,7 +342,7 @@
       "query": "travel",
       "status": "pass",
       "expected": 30,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 48,
         "missed": 0,
         "wrong": 0
@@ -359,7 +359,7 @@
       "query": "combat rounds",
       "status": "pass",
       "expected": 4,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 12,
         "missed": 0,
         "wrong": 0
@@ -376,7 +376,7 @@
       "query": "random table",
       "status": "pass",
       "expected": 7,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 11,
         "missed": 0,
         "wrong": 0
@@ -394,7 +394,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `grapple` match",
       "expected": 0,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 178,
         "missed": 0,
         "wrong": 178,
@@ -425,7 +425,7 @@
       "query": "mythic",
       "status": "pass",
       "expected": 2,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 2,
         "missed": 0,
         "wrong": 0
@@ -443,7 +443,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `ballista` match",
       "expected": 7,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 9,
         "missed": 0,
         "wrong": 2,
@@ -468,7 +468,7 @@
       "query": "jeremie",
       "status": "pass",
       "expected": 1,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 2,
         "missed": 0,
         "wrong": 0
@@ -485,7 +485,7 @@
       "query": "Jérémie",
       "status": "pass",
       "expected": 1,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 2,
         "missed": 0,
         "wrong": 0
@@ -502,7 +502,7 @@
       "query": "d12+",
       "status": "pass",
       "expected": 3,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 3,
         "missed": 0,
         "wrong": 0
@@ -519,7 +519,7 @@
       "query": "event-based",
       "status": "pass",
       "expected": 6,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 6,
         "missed": 0,
         "wrong": 0
@@ -543,7 +543,7 @@
       "query": "based",
       "status": "pass",
       "expected": 63,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 81,
         "missed": 0,
         "wrong": 0

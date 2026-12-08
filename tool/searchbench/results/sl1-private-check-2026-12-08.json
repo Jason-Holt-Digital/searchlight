@@ -1,6 +1,6 @@
 {
   "command": "check",
-  "date": "2026-12-08T15:42:56.043751Z",
+  "date": "2026-12-08T16:15:02.136655Z",
   "corpus": "private",
   "books": 229,
   "pages": 10619,
@@ -16,7 +16,7 @@
       "query": "fireball",
       "status": "pass",
       "expected": 24,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 32,
         "missed": 0,
         "wrong": 0
@@ -33,7 +33,7 @@
       "query": "\"magic missile\"",
       "status": "pass",
       "expected": 3,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 4,
         "missed": 0,
         "wrong": 0
@@ -51,7 +51,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `dragonslayer` match",
       "expected": 298,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 375,
         "missed": 0,
         "wrong": 29,
@@ -83,7 +83,7 @@
       "status": "known-fail",
       "reason": "the stemmer reduces initiative and initial to `initi`; FTS5 does the same",
       "expected": 456,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 839,
         "missed": 0,
         "wrong": 319,
@@ -114,7 +114,7 @@
       "query": "grid-based",
       "status": "pass",
       "expected": 0,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 0,
         "missed": 0,
         "wrong": 0
@@ -139,7 +139,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `pointing` and `pointy` match",
       "expected": 624,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 856,
         "missed": 0,
         "wrong": 6,
@@ -171,7 +171,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `stressors` match",
       "expected": 0,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 673,
         "missed": 0,
         "wrong": 20,
@@ -203,7 +203,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `fearless` match",
       "expected": 1010,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 1413,
         "missed": 0,
         "wrong": 103,
@@ -235,7 +235,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `factory` match",
       "expected": 274,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 278,
         "missed": 0,
         "wrong": 2,
@@ -260,7 +260,7 @@
       "query": "d12",
       "status": "pass",
       "expected": 239,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 262,
         "missed": 0,
         "wrong": 0
@@ -278,7 +278,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `spellcasting` match",
       "expected": 822,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 1650,
         "missed": 0,
         "wrong": 237,
@@ -309,7 +309,7 @@
       "query": "advantage",
       "status": "pass",
       "expected": 1040,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 1120,
         "missed": 0,
         "wrong": 0
@@ -326,7 +326,7 @@
       "query": "the",
       "status": "pass",
       "expected": 9417,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 9417,
         "missed": 0,
         "wrong": 0
@@ -351,7 +351,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `ringmaster` match",
       "expected": 382,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 491,
         "missed": 0,
         "wrong": 9,
@@ -383,7 +383,7 @@
       "status": "known-fail",
       "reason": "`elves` stems to `elv`, and the last word also matches as a prefix, so `elven` matches",
       "expected": 298,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 385,
         "missed": 0,
         "wrong": 87,
@@ -415,7 +415,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `travelingwizard` match",
       "expected": 1060,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 1704,
         "missed": 0,
         "wrong": 1,
@@ -439,7 +439,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `rounding` match",
       "expected": 83,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 357,
         "missed": 0,
         "wrong": 22,
@@ -471,7 +471,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `tablet` match",
       "expected": 761,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 1075,
         "missed": 0,
         "wrong": 6,
@@ -503,7 +503,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `grammar` match",
       "expected": 1,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 2381,
         "missed": 0,
         "wrong": 2379,
@@ -535,7 +535,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `mythicist` match",
       "expected": 2905,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 2920,
         "missed": 0,
         "wrong": 2,
@@ -561,7 +561,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `ballista` match",
       "expected": 10,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 23,
         "missed": 0,
         "wrong": 12,
@@ -593,7 +593,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `jeremiah` match",
       "expected": 2,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 12,
         "missed": 0,
         "wrong": 1,
@@ -617,7 +617,7 @@
       "status": "known-fail",
       "reason": "`Jérémie` folds to `jeremie`, and the last word also matches as a prefix, so `jeremiah` matches",
       "expected": 2,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 12,
         "missed": 0,
         "wrong": 1,
@@ -640,7 +640,7 @@
       "query": "d12+",
       "status": "pass",
       "expected": 239,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 262,
         "missed": 0,
         "wrong": 0
@@ -657,7 +657,7 @@
       "query": "event-based",
       "status": "pass",
       "expected": 8,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 9,
         "missed": 0,
         "wrong": 0
@@ -682,7 +682,7 @@
       "status": "known-fail",
       "reason": "the last word also matches as a prefix, so longer words such as `baseline` match",
       "expected": 972,
-      "searchlight": {
+      "searchlight+query": {
         "returned": 1424,
         "missed": 0,
         "wrong": 77,

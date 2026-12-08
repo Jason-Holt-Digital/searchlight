@@ -2,6 +2,27 @@ import 'dart:math';
 
 import 'package:searchlight/searchlight.dart';
 import 'package:test/test.dart';
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
+// Spans are checked against these, not against the analyzer itself, so a
+// span that is too wide or too narrow fails.
+final _word = RegExp(r'^[\p{L}\p{M}\p{N}]+$', unicode: true);
+final _hyphenated = RegExp(
+  r'^[\p{L}\p{M}\p{N}]+(?:[\-\u2010\u2011][\p{L}\p{M}\p{N}]+)+$',
+  unicode: true,
+);
+final _hyphens = RegExp('[\\-\u2010\u2011]');
+final _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
+final _wordChar = RegExp(r'[\p{L}\p{M}\p{N}]', unicode: true);
+
+// Lowercase, then drop the combining accents left by canonical
+// decomposition. The analyzer's Latin-1 table also folds `ß` to `s`.
+String _fold(String word) => unorm.nfc(
+      unorm
+          .nfd(word.toLowerCase())
+          .replaceAll(RegExp('[\u0300-\u036f]'), '')
+          .replaceAll('ß', 's'),
+    );
 
 void main() {
   group('Tokenizer.analyze', () {
@@ -96,6 +117,7 @@ void main() {
         '/',
       ];
       final tokenizer = Tokenizer(stemming: true, useDefaultStopWords: true);
+      final plain = Tokenizer();
       for (var n = 0; n < 100000; n++) {
         final input = [
           for (var i = random.nextInt(24); i > 0; i--)
@@ -122,6 +144,30 @@ void main() {
             contains(token.term),
             reason: reason,
           );
+        }
+        for (final token in plain.analyze(input)) {
+          final reason = 'input ${input.codeUnits}, token $token';
+          final span = input.substring(token.start, token.end);
+          expect(
+            span,
+            matches(token.joined ? _hyphenated : _word),
+            reason: reason,
+          );
+          expect(
+            token.term,
+            _fold(span.replaceAll(_hyphens, '')),
+            reason: reason,
+          );
+          final before = input.substring(0, token.start).runes;
+          final after = input.substring(token.end).runes;
+          if (before.isNotEmpty) {
+            final char = String.fromCharCode(before.last);
+            expect(char, isNot(matches(_letterOrDigit)), reason: reason);
+          }
+          if (after.isNotEmpty) {
+            final char = String.fromCharCode(after.first);
+            expect(char, isNot(matches(_wordChar)), reason: reason);
+          }
         }
       }
     });

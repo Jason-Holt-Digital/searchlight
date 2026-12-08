@@ -76,6 +76,11 @@ dart run tool/searchbench/bin/searchbench.dart diff --corpus tool/searchbench/co
 For each golden query, the pages Searchlight and FTS5 return, their overlap,
 and samples of pages only one engine returns.
 
+Both commands name the Searchlight engine `searchlight+query`: it runs
+Searchlight's per-word prefix search and then filters with `Query.matches`,
+which adds the phrase and adjacency rules `Searchlight.search` does not have
+yet. It stands in until Searchlight has `search(Query)`.
+
 ### perf
 
 ```bash
@@ -96,14 +101,20 @@ what apps ship, and `dart run` adds JIT warm-up to every step.
 ### tokenize_perf
 
 ```bash
-dart compile exe tool/searchbench/bin/tokenize_perf.dart -o /tmp/tp-new
-/tmp/tp-new /path/to/corpus
+git worktree add /tmp/sl1-base af8bd5f
+cp tool/searchbench/bin/tokenize_perf.dart /tmp/sl1-base/tool/searchbench/bin/
+(cd /tmp/sl1-base && dart pub get &&
+  dart compile exe tool/searchbench/bin/tokenize_perf.dart -o /tmp/tp-base)
+dart compile exe tool/searchbench/bin/tokenize_perf.dart -o /tmp/tp-branch
+/tmp/tp-base /path/to/corpus; /tmp/tp-branch /path/to/corpus
 ```
 
-Times the tokenizer that indexing runs (stemming, English stop words, no
-cache) over the text and `alt` of every page, three runs after one warm-up.
-To compare analyzers, build the same file in a checkout of the base, then run
-the two executables in alternation and compare medians.
+Times `Tokenizer.tokenize` the way indexing calls it (property name, cache
+off), configured like the searchbench Searchlight engine (stemming, stop
+words indexed), over the text and `alt` of every page: three runs after one
+warm-up. The report gives `pages`, `strings` (two per page) and `ms`. The
+base checkout lacks the file, so copy it in as above, then run the two
+executables in alternation and compare medians.
 
 ## Public and Private Validation Data
 

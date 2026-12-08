@@ -23,8 +23,10 @@ All notable changes to this project will be documented in this file.
 - **Breaking:** diacritics are removed before stemming, and letters outside
   Latin-1 and Latin Extended-A also lose combining accents. `Jérémie` and
   `jeremie` now produce the same term.
-- Indexes persisted by 0.2.x hold terms from the old tokenizer. Rebuild them
-  from the source records after upgrading.
+- **Breaking:** `currentFormatVersion` is now 2. Restoring a version 1
+  snapshot (any index persisted by 0.2.x, whose terms come from the old
+  tokenizer) throws `SerializationException`. Rebuild the index from the
+  source records after upgrading.
 
 ### Fixed
 

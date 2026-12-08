@@ -26,10 +26,15 @@ abstract interface class Engine {
   Future<void> close();
 }
 
-/// Searchlight's public API with [Query] rules: one prefix search per query
-/// word finds the pages that hold them all, and [Query.matches] keeps the
-/// ones that satisfy whole words, phrases, and the last-word prefix.
-/// Stop words are indexed, so a query of only stop words can find them.
+/// Searchlight 0.3 search plus a [Query.matches] filter: one prefix search
+/// per query word finds the pages that hold them all, and [Query.matches]
+/// keeps the ones that satisfy whole words, phrases, and the last-word
+/// prefix. Stop words are indexed, so a query of only stop words can find
+/// them.
+///
+/// This is a stand-in until Searchlight has `search(Query)` (SL-2, issue
+/// #9). `Searchlight.search` alone has no phrase or adjacency rules, so
+/// results here credit the library with matching it does not do yet.
 final class SearchlightEngine implements Engine {
   SearchlightEngine._(this._db, this._file);
 
@@ -64,7 +69,7 @@ final class SearchlightEngine implements Engine {
   final String? _file;
 
   @override
-  String get name => 'searchlight';
+  String get name => 'searchlight+query';
 
   @override
   void addBook(Book book) {

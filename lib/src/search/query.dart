@@ -6,7 +6,8 @@ import 'package:searchlight/src/text/tokenizer.dart';
 @immutable
 final class QueryClause {
   /// Creates a clause.
-  const QueryClause(this.tokens, {this.prefix = false});
+  QueryClause(List<Token> tokens, {this.prefix = false})
+      : tokens = List.unmodifiable(tokens);
 
   /// The analyzed words, in order. Each word must sit as far from the first
   /// as its [Token.position] says.
@@ -14,6 +15,18 @@ final class QueryClause {
 
   /// Whether the last word also matches longer words that begin with it.
   final bool prefix;
+
+  @override
+  bool operator ==(Object other) =>
+      other is QueryClause &&
+      other.prefix == prefix &&
+      _sameItems(other.tokens, tokens);
+
+  @override
+  int get hashCode => Object.hash(prefix, Object.hashAll(tokens));
+
+  @override
+  String toString() => 'QueryClause($tokens${prefix ? ', prefix' : ''})';
 
   bool _matches(Map<int, List<String>> termsAt) {
     final first = tokens.first.position;
@@ -35,18 +48,36 @@ final class QueryClause {
   }
 }
 
+bool _sameItems(List<Object> a, List<Object> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
 /// A search query, parsed once and matched the same way everywhere.
+///
+/// Two queries are equal when they have the same input, the same clauses,
+/// and the same [Tokenizer] instance, since the tokenizer decides how
+/// [matches] reads text.
+@immutable
 final class Query {
-  Query._(this.input, this.clauses, this._tokenizer);
+  Query._(this.input, List<QueryClause> clauses, this._tokenizer)
+      : clauses = List.unmodifiable(clauses);
 
   /// Parses [input] with [tokenizer], by default English with stemming and
   /// the built-in English stop words.
   ///
-  /// - Every word is required.
+  /// - Every word is required. Words split where the tokenizer splits them,
+  ///   so `str/dex` and `owlbear's` are two words each.
   /// - Quoted text (straight or curly quotes) is a phrase: its words must be
-  ///   adjacent and in order. A hyphenated word such as `grid-based` is a
-  ///   phrase of its parts.
+  ///   adjacent and in order. A quote with no closing quote runs to the end
+  ///   of the input. A hyphenated word such as `grid-based` is a phrase of
+  ///   its parts.
   /// - The last word, when it is not quoted, also matches as a prefix.
+  ///   Punctuation and stop words after it do not move the prefix, so
+  ///   `fireb ?` and `bag of` keep it on `fireb` and `bag`.
   /// - Punctuation splits words and is otherwise ignored, so `d12+` searches
   ///   for `d12`. Input with no words gives an empty query.
   /// - Stop words drop out, unless the query has nothing else. Then they are
@@ -56,31 +87,45 @@ final class Query {
     var tokens = analyzer.analyze(input);
     final stopWordsOnly = tokens.isEmpty;
     if (stopWordsOnly) tokens = analyzer.analyze(input, keepStopWords: true);
-    final segments = _segments(input);
-    final clauses = <QueryClause>[];
-    for (final (i, segment) in segments.indexed) {
-      final inSegment = [
-        for (final token in tokens)
-          if (!token.joined &&
-              token.start >= segment.start &&
-              token.end <= segment.end)
-            token,
-      ];
-      if (inSegment.isEmpty) continue;
-      final last = i == segments.length - 1;
-      clauses.add(
-        QueryClause(
-          inSegment,
-          prefix: last && !segment.quoted && !stopWordsOnly,
-        ),
+    final groups = <({List<Token> words, bool quoted})>[];
+    for (final segment in _segments(input)) {
+      final inSegment = tokens.where(
+        (t) => t.start >= segment.start && t.end <= segment.end,
       );
+      if (segment.quoted) {
+        final words = [...inSegment.where((t) => !t.joined)];
+        groups.add((words: words, quoted: true));
+        continue;
+      }
+      // A joined token comes just before its parts and spans all of them.
+      var hyphenatedEnd = -1;
+      for (final token in inSegment) {
+        if (token.joined) {
+          hyphenatedEnd = token.end;
+          groups.add((words: [], quoted: false));
+        } else if (token.end <= hyphenatedEnd) {
+          groups.last.words.add(token);
+        } else {
+          groups.add((words: [token], quoted: false));
+        }
+      }
     }
-    return Query._(input, clauses, analyzer);
+    groups.removeWhere((group) => group.words.isEmpty);
+    return Query._(
+      input,
+      [
+        for (final (i, group) in groups.indexed)
+          QueryClause(
+            group.words,
+            prefix: i == groups.length - 1 && !group.quoted && !stopWordsOnly,
+          ),
+      ],
+      analyzer,
+    );
   }
 
   static final _english = Tokenizer(stemming: true, useDefaultStopWords: true);
   static final _quote = RegExp('["\u201c\u201d]');
-  static final _nonSpace = RegExp(r'\S+');
 
   /// The text that was parsed. Token offsets point into it.
   final String input;
@@ -103,28 +148,30 @@ final class Query {
     return clauses.every((clause) => clause._matches(termsAt));
   }
 
-  // Quoted runs, and whitespace-separated chunks outside quotes, in order.
+  @override
+  bool operator ==(Object other) =>
+      other is Query &&
+      other.input == input &&
+      identical(other._tokenizer, _tokenizer) &&
+      _sameItems(other.clauses, clauses);
+
+  @override
+  int get hashCode => Object.hash(input, Object.hashAll(clauses));
+
+  @override
+  String toString() => 'Query($input, $clauses)';
+
+  // Quoted and unquoted runs of the input, in order.
   static List<({int start, int end, bool quoted})> _segments(String input) {
     final segments = <({int start, int end, bool quoted})>[];
     var quoted = false;
     var start = 0;
-    void close(int end) {
-      if (quoted) {
-        segments.add((start: start, end: end, quoted: true));
-        return;
-      }
-      for (final m in _nonSpace.allMatches(input.substring(start, end))) {
-        final at = start + m.start;
-        segments.add((start: at, end: at + m[0]!.length, quoted: false));
-      }
-    }
-
     for (final m in _quote.allMatches(input)) {
-      close(m.start);
+      segments.add((start: start, end: m.start, quoted: quoted));
       quoted = !quoted;
       start = m.end;
     }
-    close(input.length);
+    segments.add((start: start, end: input.length, quoted: quoted));
     return segments;
   }
 }
