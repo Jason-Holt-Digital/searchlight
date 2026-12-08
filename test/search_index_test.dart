@@ -240,6 +240,18 @@ void main() {
     expect(calls, 5);
   });
 
+  test('a cursor from another context is refused', () {
+    final first = index.search(fear, SearchContext(bookId: 'a'), limit: 1);
+    expect(
+      () => index.search(fear, SearchContext.library, after: first.next),
+      throwsArgumentError,
+    );
+    expect(
+      index.search(fear, SearchContext(bookId: 'a'), after: first.next).hits,
+      isNotEmpty,
+    );
+  });
+
   test('a cursor from a changed disk collection throws', () {
     final first = index.search(fear, SearchContext.library, limit: 6);
     pages.removeGroup('b');

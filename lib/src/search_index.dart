@@ -123,11 +123,14 @@ final class SearchIndexHit {
 
 /// Where a [SearchIndexResult] page ended. Pass it to [SearchIndex.search]
 /// as `after`, with the same query, context and filters, for the next page.
+/// [SearchIndex.search] throws [ArgumentError] for a cursor from another
+/// context.
 @immutable
 final class SearchIndexCursor {
-  const SearchIndexCursor._(this._positions);
+  const SearchIndexCursor._(this._positions, this._context);
 
   final List<Object?> _positions;
+  final SearchContext _context;
 }
 
 /// One page of [SearchIndex.search] results.
@@ -197,6 +200,9 @@ final class SearchIndex {
     if (positions != null && positions.length != retrievers.length) {
       throw ArgumentError.value(after, 'after', 'came from another index');
     }
+    if (after != null && after._context != context) {
+      throw ArgumentError.value(after, 'after', 'came from another context');
+    }
     final book = context.bookId;
     final set = context.setBookIds.difference({if (book != null) book});
     final scope = (
@@ -246,6 +252,7 @@ final class SearchIndex {
               List.unmodifiable([
                 for (final (i, f) in fetched.indexed) f.positionAfter(taken[i]),
               ]),
+              context,
             )
           : null,
     );
