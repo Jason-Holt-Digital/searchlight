@@ -18,15 +18,15 @@ void main() {
         });
 
         final visibleText = db.search(
-          term: 'ember',
+          query: Query.parse('ember'),
           properties: const ['content'],
         );
         final tagName = db.search(
-          term: 'h1',
+          query: Query.parse('h1'),
           properties: const ['content'],
         );
         final attributeToken = db.search(
-          term: 'hero',
+          query: Query.parse('hero'),
           properties: const ['content'],
         );
 
@@ -52,11 +52,11 @@ void main() {
         });
 
         final visibleText = db.search(
-          term: 'notes',
+          query: Query.parse('notes'),
           properties: const ['content'],
         );
         final linkDestination = db.search(
-          term: 'spells',
+          query: Query.parse('spells'),
           properties: const ['content'],
         );
 

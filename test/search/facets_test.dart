@@ -360,7 +360,7 @@ void main() {
         });
 
       final result = db.search(
-        term: 'hello',
+        query: Query.parse('hello'),
         facets: {'category': const FacetConfig()},
       );
 

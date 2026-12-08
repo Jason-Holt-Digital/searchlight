@@ -67,6 +67,26 @@ when a `pass` case fails or a `known-fail` case passes. A fix flips the
 status in the same change. Print a new case's expectation with
 `searchbench expect --corpus DIR --query QUERY`.
 
+For engines that mark matched words (Searchlight and the disk collection),
+every range of every hit must cover exactly one analyzed word that the query
+matched, so a range shifted by one character fails. Each case's report shows
+the first hit's text with the marked words in brackets (`excerpt`). Reports
+saved with `--label` for a corpus other than `public` leave excerpts out,
+since they quote the books.
+
+```bash
+dart run tool/searchbench/bin/searchbench.dart check --corpus tool/searchbench/corpus --records 5000
+```
+
+`--records N` runs the golden queries over N reader records instead of
+pages: highlights, bookmarks, page tags, contents entries and clips, each a
+run of 3 to 40 words cut from a random page (every third with a `note` from
+another page), the same for every run. A record is expected when one of its
+fields passes the reader scan. A `pass` case fails when Searchlight misses
+an expected record, returns one without the query words, marks a word the
+query did not match, or reports `countsByBook` or `countsByKind` that
+differ from its hits. `known-fail` cases are reported, not judged.
+
 ### diff
 
 ```bash
@@ -78,10 +98,10 @@ and samples of pages only one engine returns. `diskQueries` compares
 Searchlight with the disk collection (`DiskCollection`) the same way; the
 command exits 1 when the two return different pages for any query.
 
-Both commands name the Searchlight engine `searchlight+query`: it runs
-Searchlight's per-word prefix search and then filters with `Query.matches`,
-which adds the phrase and adjacency rules `Searchlight.search` does not have
-yet. It stands in until Searchlight has `search(Query)`.
+Both commands name the Searchlight engine `searchlight`: its in-memory index
+searched with `search(query: Query.parse(text))`. Reports from before
+SL-2 call it `searchlight+query`, a stand-in that filtered per-word prefix
+searches with `Query.matches`.
 
 ### perf
 
@@ -110,6 +130,20 @@ memory after queries at most 60 MB, and peak memory while adding the book at
 most 80 MB. Times use the median round and memory the worst round. `--baseline` adds the ratio of each median to the same
 median in an earlier report. Run it from a compiled executable: that is
 what apps ship, and `dart run` adds JIT warm-up to every step.
+
+### records_perf
+
+```bash
+dart compile exe tool/searchbench/bin/records_perf.dart -o /tmp/rp-branch
+/tmp/rp-branch tool/searchbench/corpus 5000
+```
+
+Builds the in-memory index of 5,000 reader records (generated as for
+`check --records`) and prints `buildMs`, resident memory before and after
+the build (`addedMb`), and `analyzeColdMs` and `analyzeWarmMs`: analyzing
+the same text twice with a new tokenizer, so the difference is the stemmer's
+share. It uses only the insert API, so a copy compiled in a checkout of an
+older commit gives a baseline; run the two executables in alternation.
 
 ### tokenize_perf
 

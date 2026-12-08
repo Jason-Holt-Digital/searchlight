@@ -23,7 +23,7 @@ void main() {
         });
 
       final result = activeDb().search(
-        term: 'study',
+        query: Query.parse('study'),
         properties: const ['title'],
       );
 
@@ -42,7 +42,7 @@ void main() {
         });
 
       final result = activeDb().search(
-        term: 'study',
+        query: Query.parse('study'),
         properties: const ['title'],
       );
 
@@ -50,30 +50,28 @@ void main() {
       expect(result.hits, isEmpty);
     });
 
-    test('with stopWords removes stop words from indexed and search terms', () {
+    test('with stopWords drops them from queries that have other words', () {
       db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
         stopWords: const ['the', 'is'],
-      )..insert({
-          'id': 'doc1',
-          'title': 'the cat is here',
-        });
+      )
+        ..insert({'id': 'doc1', 'title': 'the cat is here'})
+        ..insert({'id': 'doc2', 'title': 'a cat nap'});
 
-      final stopWordResult = activeDb().search(
-        term: 'the',
+      final mixed = activeDb().search(
+        query: Query.parse('the cat'),
         properties: const ['title'],
       );
-      final contentResult = activeDb().search(
-        term: 'cat',
+      final stopWordsOnly = activeDb().search(
+        query: Query.parse('the'),
         properties: const ['title'],
       );
 
-      expect(stopWordResult.count, 0);
-      expect(stopWordResult.hits, isEmpty);
-      expect(contentResult.count, 1);
-      expect(contentResult.hits.first.id, 'doc1');
+      expect(mixed.hits.map((h) => h.id).toSet(), {'doc1', 'doc2'});
+      // A query of only stop words searches them as plain words.
+      expect(stopWordsOnly.hits.map((h) => h.id), ['doc1']);
     });
 
     test('with stemmerSkipProperties skips stemming only on those fields', () {
@@ -91,11 +89,11 @@ void main() {
         });
 
       final titleResult = activeDb().search(
-        term: 'study',
+        query: Query.parse('study'),
         properties: const ['title'],
       );
       final contentResult = activeDb().search(
-        term: 'study',
+        query: Query.parse('study'),
         properties: const ['content'],
       );
 
@@ -118,20 +116,15 @@ void main() {
           'title': 'the studies',
         });
 
-      final stopWordResult = activeDb().search(
-        term: 'the',
-        properties: const ['title'],
-      );
       final stemmedResult = activeDb().search(
-        term: 'study',
+        query: Query.parse('study'),
         properties: const ['title'],
       );
       final literalResult = activeDb().search(
-        term: 'studies',
+        query: Query.parse('studies'),
         properties: const ['title'],
       );
 
-      expect(stopWordResult.count, 0);
       expect(stemmedResult.count, 0);
       expect(literalResult.count, 1);
       expect(literalResult.hits.first.id, 'doc1');
@@ -175,7 +168,7 @@ void main() {
         });
 
       final result = activeDb().search(
-        term: 'elite',
+        query: Query.parse('elite'),
         properties: const ['title'],
       );
 
@@ -190,33 +183,31 @@ void main() {
         }),
         stemming: false,
         stopWords: const ['the'],
-      )..insert({
-          'id': 'doc1',
-          'title': 'the studies',
-        });
+      )
+        ..insert({'id': 'doc1', 'title': 'the studies'})
+        ..insert({'id': 'doc2', 'title': 'more studies'});
 
       final restored = Searchlight.fromJson(activeDb().toJson());
       addTearDown(restored.dispose);
 
       final stopWordResult = restored.search(
-        term: 'the',
+        query: Query.parse('the studies'),
         properties: const ['title'],
       );
       final stemmedResult = restored.search(
-        term: 'study',
+        query: Query.parse('study'),
         properties: const ['title'],
       );
       final literalResult = restored.search(
-        term: 'studies',
+        query: Query.parse('studies'),
         properties: const ['title'],
       );
 
-      expect(stopWordResult.count, 0);
-      expect(stopWordResult.hits, isEmpty);
+      // 'the' is still a stop word, so it drops out of the query.
+      expect(stopWordResult.count, 2);
       expect(stemmedResult.count, 0);
       expect(stemmedResult.hits, isEmpty);
-      expect(literalResult.count, 1);
-      expect(literalResult.hits.first.id, 'doc1');
+      expect(literalResult.count, 2);
     });
 
     test('with useDefaultStopWords applies built-in stop words', () {
@@ -225,24 +216,16 @@ void main() {
           'title': const TypedField(SchemaType.string),
         }),
         useDefaultStopWords: true,
-      )..insert({
-          'id': 'doc1',
-          'title': 'the cat is here',
-        });
+      )
+        ..insert({'id': 'doc1', 'title': 'the cat is here'})
+        ..insert({'id': 'doc2', 'title': 'cat nap'});
 
-      final stopWordResult = activeDb().search(
-        term: 'the',
-        properties: const ['title'],
-      );
-      final contentResult = activeDb().search(
-        term: 'cat',
+      final result = activeDb().search(
+        query: Query.parse('the cat'),
         properties: const ['title'],
       );
 
-      expect(stopWordResult.count, 0);
-      expect(stopWordResult.hits, isEmpty);
-      expect(contentResult.count, 1);
-      expect(contentResult.hits.first.id, 'doc1');
+      expect(result.hits.map((h) => h.id).toSet(), {'doc1', 'doc2'});
     });
 
     test(
@@ -270,11 +253,11 @@ void main() {
         addTearDown(allowDuplicatesDb.dispose);
 
         final noDuplicatesResult = noDuplicatesDb.search(
-          term: 'hello',
+          query: Query.parse('hello'),
           properties: const ['title'],
         );
         final allowDuplicatesResult = allowDuplicatesDb.search(
-          term: 'hello',
+          query: Query.parse('hello'),
           properties: const ['title'],
         );
 
@@ -299,7 +282,7 @@ void main() {
         });
 
       final result = activeDb().search(
-        term: 'zoo',
+        query: Query.parse('zoo'),
         properties: const ['title'],
       );
 

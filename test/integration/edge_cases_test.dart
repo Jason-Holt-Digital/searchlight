@@ -25,7 +25,7 @@ void main() {
     });
 
     test('search on empty database returns empty results', () {
-      final result = db.search(term: 'anything');
+      final result = db.search(query: Query.parse('anything'));
       expect(result.count, 0);
       expect(result.hits, isEmpty);
     });
@@ -53,7 +53,7 @@ void main() {
       expect(db.count, 2);
 
       // Both documents are searchable
-      final result = db.search(term: 'Same Title');
+      final result = db.search(query: Query.parse('Same Title'));
       expect(result.count, 2);
     });
 
@@ -81,11 +81,11 @@ void main() {
         });
 
       // Old content should not be found
-      final oldResult = db.search(term: 'Original');
+      final oldResult = db.search(query: Query.parse('Original'));
       expect(oldResult.count, 0);
 
       // New content should be found
-      final newResult = db.search(term: 'Replaced');
+      final newResult = db.search(query: Query.parse('Replaced'));
       expect(newResult.count, 1);
       expect(newResult.hits.first.id, 'doc1');
     });
@@ -102,16 +102,16 @@ void main() {
         ..patch('doc1', {'title': 'Patched Title'});
 
       // Old title content should not be found
-      final oldResult = db.search(term: 'Original');
+      final oldResult = db.search(query: Query.parse('Original'));
       expect(oldResult.count, 0);
 
       // New title content should be found
-      final newResult = db.search(term: 'Patched');
+      final newResult = db.search(query: Query.parse('Patched'));
       expect(newResult.count, 1);
       expect(newResult.hits.first.id, 'doc1');
 
       // Unchanged body content should still be found
-      final bodyResult = db.search(term: 'Unchanged');
+      final bodyResult = db.search(query: Query.parse('Unchanged'));
       expect(bodyResult.count, 1);
       expect(bodyResult.hits.first.id, 'doc1');
     });
@@ -120,7 +120,7 @@ void main() {
       db.insert({'id': 'a', 'title': 'Hello', 'body': 'World', 'price': 10});
       expect(
         () => db.search(
-          term: 'Hello',
+          query: Query.parse('Hello'),
           where: {'nonExistentField': eq('value')},
         ),
         throwsA(isA<QueryException>()),
@@ -136,7 +136,7 @@ void main() {
       db.insert({'id': 'long', 'title': 'Long doc', 'body': longBody});
 
       // Search for the unique needle buried in the content
-      final result = db.search(term: 'xylophoneNeedle');
+      final result = db.search(query: Query.parse('xylophoneNeedle'));
       expect(result.count, 1);
       expect(result.hits.first.id, 'long');
     });
@@ -149,11 +149,14 @@ void main() {
       });
 
       // Searching for terms with special characters should not throw
-      expect(() => db.search(term: 'C++'), returnsNormally);
-      expect(() => db.search(term: '{}'), returnsNormally);
-      expect(() => db.search(term: '[]'), returnsNormally);
-      expect(() => db.search(term: r'$pecial!@#%^&*()'), returnsNormally);
-      expect(() => db.search(term: '...'), returnsNormally);
+      expect(() => db.search(query: Query.parse('C++')), returnsNormally);
+      expect(() => db.search(query: Query.parse('{}')), returnsNormally);
+      expect(() => db.search(query: Query.parse('[]')), returnsNormally);
+      expect(
+        () => db.search(query: Query.parse(r'$pecial!@#%^&*()')),
+        returnsNormally,
+      );
+      expect(() => db.search(query: Query.parse('...')), returnsNormally);
     });
 
     test('unicode emoji in content does not crash tokenizer', () {
@@ -171,7 +174,7 @@ void main() {
       expect(() => db.search(), returnsNormally);
 
       // Normal search still works on the same document
-      final result = db.search(term: 'Hello');
+      final result = db.search(query: Query.parse('Hello'));
       expect(result.count, 1);
       expect(result.hits.first.id, 'emoji');
     });
@@ -185,7 +188,7 @@ void main() {
       db.clear();
       expect(db.count, 0);
 
-      final result = db.search(term: 'Alpha');
+      final result = db.search(query: Query.parse('Alpha'));
       expect(result.count, 0);
       expect(result.hits, isEmpty);
 
@@ -215,7 +218,7 @@ void main() {
       expect(db.count, 5);
 
       // Search should only find remaining documents
-      final result = db.search(term: 'Document');
+      final result = db.search(query: Query.parse('Document'));
       expect(result.count, 5);
 
       // Verify removed documents are not in results
@@ -254,28 +257,28 @@ void main() {
       expect(doc.getNumber('price'), 20);
 
       // Old unique content not findable, new unique content findable
-      expect(db.search(term: 'Alphanumeric').count, 0);
-      expect(db.search(term: 'Zephyr').count, 1);
+      expect(db.search(query: Query.parse('Alphanumeric')).count, 0);
+      expect(db.search(query: Query.parse('Zephyr')).count, 1);
     });
 
     test('sequential insert and search maintains consistent state', () {
       // Interleave inserts and searches to verify state consistency
       db.insert({'id': 'a', 'title': 'Aardvark', 'body': 'First animal'});
-      expect(db.search(term: 'Aardvark').count, 1);
+      expect(db.search(query: Query.parse('Aardvark')).count, 1);
       expect(db.count, 1);
 
       db.insert({'id': 'b', 'title': 'Bison', 'body': 'Second animal'});
-      expect(db.search(term: 'Bison').count, 1);
-      expect(db.search(term: 'animal').count, 2);
+      expect(db.search(query: Query.parse('Bison')).count, 1);
+      expect(db.search(query: Query.parse('animal')).count, 2);
       expect(db.count, 2);
 
       db.remove('a');
-      expect(db.search(term: 'Aardvark').count, 0);
-      expect(db.search(term: 'animal').count, 1);
+      expect(db.search(query: Query.parse('Aardvark')).count, 0);
+      expect(db.search(query: Query.parse('animal')).count, 1);
       expect(db.count, 1);
 
       db.insert({'id': 'c', 'title': 'Chameleon', 'body': 'Third animal'});
-      expect(db.search(term: 'animal').count, 2);
+      expect(db.search(query: Query.parse('animal')).count, 2);
       expect(db.count, 2);
 
       // Verify final state is consistent

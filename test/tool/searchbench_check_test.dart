@@ -99,8 +99,8 @@ void main() {
     final [searchlight, _, disk] = engines;
     for (final c in golden.where((c) => c.corpus == 'public')) {
       expect(
-        disk.matches(c.query).toSet(),
-        searchlight.matches(c.query).toSet(),
+        {for (final hit in disk.matches(c.query)) _marks(hit)},
+        {for (final hit in searchlight.matches(c.query)) _marks(hit)},
         reason: c.query,
       );
     }
@@ -118,7 +118,11 @@ void main() {
     }
     final whole = engines[2];
     for (final c in golden.where((c) => c.corpus == 'public')) {
-      expect(batched.matches(c.query), whole.matches(c.query), reason: c.query);
+      expect(
+        batched.matches(c.query).map(_marks),
+        whole.matches(c.query).map(_marks),
+        reason: c.query,
+      );
     }
   });
 
@@ -135,7 +139,9 @@ void main() {
     books.skip(1).forEach(partial.addBook);
     final expected = [
       for (final q in queries)
-        if (searchlight.matches(q).any((id) => id.startsWith('${missing.id}#')))
+        if (searchlight
+            .matches(q)
+            .any((hit) => hit.id.startsWith('${missing.id}#')))
           q,
     ];
     expect(expected, isNotEmpty);
@@ -144,11 +150,27 @@ void main() {
     expect(result.report['diskSameAsSearchlight'], isFalse);
   });
 
+  test('a match range shifted by one character fails its case', () {
+    final fireball = golden.singleWhere((c) => c.id == 'fireball');
+    expect(
+      failures([fireball], using: [_Shifted(engines.first)]),
+      [contains('missed 0 and returned 21 wrong pages')],
+    );
+  });
+
   test('a pass case the engine fails fails the check', () {
     final the = golden.singleWhere((c) => c.id == 'the');
     expect(
       failures([the], using: [_NoHits()]),
       [contains('missed 581 and returned 0 wrong pages')],
+    );
+  });
+
+  test('a first hit with a range in an unknown field is reported', () {
+    final fireball = golden.singleWhere((c) => c.id == 'fireball');
+    expect(
+      failures([fireball], using: [_UnknownField(engines.first)]),
+      [contains('missed 0 and returned 1 wrong pages')],
     );
   });
 
@@ -161,12 +183,77 @@ void main() {
   });
 }
 
+// A hit's page and marked words, comparable across engines.
+String _marks(Hit hit) {
+  final fields = hit.ranges!.entries.toList()
+    ..sort((a, b) => a.key.compareTo(b.key));
+  return '${hit.id} ${[for (final f in fields) '${f.key}: ${f.value}']}';
+}
+
+// [engine] with every match range moved one character right.
+final class _Shifted implements Engine {
+  _Shifted(this.engine);
+
+  final Engine engine;
+
+  @override
+  String get name => statusEngine;
+
+  @override
+  List<Hit> matches(String query) => [
+        for (final hit in engine.matches(query))
+          (
+            id: hit.id,
+            ranges: {
+              for (final MapEntry(:key, :value) in hit.ranges!.entries)
+                key: [
+                  for (final r in value) (start: r.start + 1, end: r.end + 1),
+                ],
+            },
+          ),
+      ];
+
+  @override
+  void addBook(Book book) {}
+
+  @override
+  void removeBook(String bookId) {}
+
+  @override
+  void query(String query, List<String> bookIds) {}
+
+  @override
+  Future<void> save() async {}
+
+  @override
+  Future<void> close() async {}
+}
+
+// [engine] with its first hit's ranges moved to a field pages lack.
+final class _UnknownField extends _Shifted {
+  _UnknownField(super.engine);
+
+  @override
+  List<Hit> matches(String query) {
+    final [first, ...rest] = engine.matches(query);
+    return [
+      (
+        id: first.id,
+        ranges: {
+          'body': [(start: 0, end: 1)],
+        },
+      ),
+      ...rest,
+    ];
+  }
+}
+
 final class _NoHits implements Engine {
   @override
   String get name => statusEngine;
 
   @override
-  List<String> matches(String query) => const [];
+  List<Hit> matches(String query) => const [];
 
   @override
   void addBook(Book book) {}

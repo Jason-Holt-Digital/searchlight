@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:meta/meta.dart';
 import 'package:searchlight/src/disk/file_lock.dart';
 import 'package:searchlight/src/disk/segment.dart';
+import 'package:searchlight/src/search/match_ranges.dart';
 import 'package:searchlight/src/search/query.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
 
@@ -650,10 +651,10 @@ final class DiskCollection {
           m.score,
           Map.unmodifiable({
             for (final MapEntry(key: field, value: pairs) in ranges[m]!.entries)
-              m.candidate.segment.fields[field]:
-                  List<({int start, int end})>.unmodifiable(
-                _sortedRanges(pairs),
-              ),
+              m.candidate.segment.fields[field]: sortedRanges([
+                for (var i = 0; i < pairs.length; i += 2)
+                  (pairs[i], pairs[i] + pairs[i + 1]),
+              ]),
           }),
         ),
     ];
@@ -695,18 +696,6 @@ final class DiskCollection {
     final byGroup = m.candidate.group.compareTo(c._group);
     if (byGroup != 0) return byGroup;
     return m.candidate.segment.page(m.doc) - c._page;
-  }
-
-  static List<({int start, int end})> _sortedRanges(List<int> pairs) {
-    final starts = SplayTreeMap<int, int>();
-    for (var i = 0; i < pairs.length; i += 2) {
-      final end = pairs[i] + pairs[i + 1];
-      starts.update(pairs[i], (e) => math.max(e, end), ifAbsent: () => end);
-    }
-    return [
-      for (final MapEntry(key: start, value: end) in starts.entries)
-        (start: start, end: end),
-    ];
   }
 }
 

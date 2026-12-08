@@ -128,7 +128,10 @@ void qpsInsertString({
   required Tokenizer tokenizer,
   String? language,
 }) {
-  final sentences = value.split(RegExp('[.?!]'));
+  // A tokenize-skip property is one term, punctuation included.
+  final sentences = tokenizer.tokenizeSkipProperties.contains(prop)
+      ? [value]
+      : value.split(RegExp('[.?!]'));
 
   var quantumIndex = 0;
   var tokenNumber = 0;
@@ -170,14 +173,15 @@ void qpsInsertString({
 ///   adds `numberOfOnes(existingBitMask & newBitMask) * 2` for tokens
 ///   appearing in the same sentence.
 ///
-/// [resultMap] maps docId -> (accumulatedScore, combinedBitMask).
+/// Each of [tokens] is looked up as a whole term; a term in [exactTerms]
+/// earns the exact-match bonus. [resultMap] maps docId ->
+/// (accumulatedScore, combinedBitMask).
 ///
 /// Matches Orama's `searchString` from `plugin-qps/src/algorithm.ts`.
 void qpsSearchString({
   required List<String> tokens,
+  required List<String> exactTerms,
   required RadixNode radixNode,
-  required bool exact,
-  required int tolerance,
   required QPSStats stats,
   required double boostPerProp,
   required Map<int, (double, int)> resultMap,
@@ -187,11 +191,7 @@ void qpsSearchString({
 
   for (var i = 0; i < tokens.length; i++) {
     final term = tokens[i];
-    final results = radixNode.find(
-      term: term,
-      exact: exact,
-      tolerance: tolerance > 0 ? tolerance : null,
-    );
+    final results = radixNode.find(term: term, exact: true);
     foundWords = {...foundWords, ...results};
   }
 
@@ -199,7 +199,7 @@ void qpsSearchString({
   for (var i = 0; i < foundKeys.length; i++) {
     final key = foundKeys[i];
     final matchedDocs = foundWords[key]!;
-    final isExactMatch = tokens.contains(key);
+    final isExactMatch = exactTerms.contains(key);
 
     for (var j = 0; j < matchedDocs.length; j++) {
       final docId = matchedDocs[j];

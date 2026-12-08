@@ -38,7 +38,7 @@ void main() {
 
       final json = db.toJson();
 
-      expect(json['formatVersion'], equals(2));
+      expect(json['formatVersion'], equals(3));
     });
 
     test('toJson includes serialized index and sorting state', () {
@@ -234,7 +234,7 @@ void main() {
 
       expect(restored.indexAlgorithm, SearchAlgorithm.pt15);
       final results = restored.search(
-        term: 'ember',
+        query: Query.parse('ember'),
         properties: const ['title'],
       );
       expect(results.hits.single.id, 'doc-1');
@@ -348,7 +348,7 @@ void main() {
       final restored = Searchlight.fromJson(json);
 
       // Search should find documents containing "dart"
-      final results = restored.search(term: 'dart');
+      final results = restored.search(query: Query.parse('dart'));
       expect(results.count, greaterThanOrEqualTo(2));
       final ids = results.hits.map((h) => h.id).toList();
       expect(ids, contains('doc1'));
@@ -378,7 +378,7 @@ void main() {
 
         final restored = Searchlight.fromJson(json);
 
-        final results = restored.search(term: 'dart');
+        final results = restored.search(query: Query.parse('dart'));
         expect(results.count, 1);
         expect(results.hits.first.id, 'doc1');
       },
@@ -413,7 +413,7 @@ void main() {
 
         final restored = Searchlight.fromJson(json);
         final results = restored.search(
-          term: 'dart',
+          query: Query.parse('dart'),
           sortBy: const SortBy(field: 'rating', order: SortOrder.asc),
         );
 
@@ -470,7 +470,7 @@ void main() {
       expect(restored.algorithm, equals(SearchAlgorithm.qps));
 
       // Search should work with QPS scoring
-      final results = restored.search(term: 'quantum');
+      final results = restored.search(query: Query.parse('quantum'));
       expect(results.count, greaterThanOrEqualTo(1));
       expect(results.hits.first.id, equals('q1'));
     });
@@ -491,7 +491,7 @@ void main() {
       expect(restored.algorithm, equals(SearchAlgorithm.pt15));
 
       // Search should work with PT15 scoring
-      final results = restored.search(term: 'positional');
+      final results = restored.search(query: Query.parse('positional'));
       expect(results.count, greaterThanOrEqualTo(1));
       expect(results.hits.first.id, equals('p1'));
     });
@@ -513,7 +513,7 @@ void main() {
       );
     });
 
-    test('a version 2 snapshot round-trips', () {
+    test('a current snapshot round-trips', () {
       final db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
@@ -522,17 +522,19 @@ void main() {
 
       final restored = Searchlight.fromJson(db.toJson());
       expect(restored.count, equals(1));
-      expect(restored.search(term: 'gridbased').count, equals(1));
-      expect(restored.search(term: 'owlbear').count, equals(1));
+      expect(restored.search(query: Query.parse('gridbased')).count, equals(1));
+      expect(restored.search(query: Query.parse('owlbear')).count, equals(1));
     });
 
-    test('a version 1 snapshot is rejected and must be rebuilt', () {
+    test('a current snapshot without positions is rejected and must be rebuilt',
+        () {
       final db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
       )..insert({'id': 'doc1', 'title': 'Hello'});
-      final json = db.toJson()..['formatVersion'] = 1;
+      final json = db.toJson();
+      (json['index']! as Map<String, Object?>).remove('positions');
 
       expect(
         () => Searchlight.fromJson(json),
@@ -545,6 +547,28 @@ void main() {
         ),
       );
     });
+
+    for (final version in [1, 2]) {
+      test('a version $version snapshot is rejected and must be rebuilt', () {
+        final db = Searchlight.create(
+          schema: Schema({
+            'title': const TypedField(SchemaType.string),
+          }),
+        )..insert({'id': 'doc1', 'title': 'Hello'});
+        final json = db.toJson()..['formatVersion'] = version;
+
+        expect(
+          () => Searchlight.fromJson(json),
+          throwsA(
+            isA<SerializationException>().having(
+              (e) => e.message,
+              'message',
+              contains('Rebuild the index from the source records'),
+            ),
+          ),
+        );
+      });
+    }
 
     test('fromJson with corrupt/missing data throws SerializationException',
         () {
@@ -657,7 +681,7 @@ void main() {
       expect(restored.getById('doc2'), isNotNull);
 
       // Verify search still works after full JSON string round-trip
-      final results = restored.search(term: 'test');
+      final results = restored.search(query: Query.parse('test'));
       expect(results.count, greaterThanOrEqualTo(1));
       expect(results.hits.first.id, equals('doc1'));
     });
@@ -870,7 +894,7 @@ void main() {
       expect(doc1.getNested('meta').getNumber('rating'), equals(5));
 
       // Search on nested field should work
-      final results = restored.search(term: 'Alice');
+      final results = restored.search(query: Query.parse('Alice'));
       expect(results.count, greaterThanOrEqualTo(1));
     });
 

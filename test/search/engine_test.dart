@@ -33,7 +33,7 @@ void main() {
         'price': 10,
       });
 
-      final result = db.search(term: 'hello');
+      final result = db.search(query: Query.parse('hello'));
 
       expect(result.count, 1);
       expect(result.hits, hasLength(1));
@@ -55,7 +55,7 @@ void main() {
           'price': 2,
         });
 
-      final result = db.search(term: 'hello');
+      final result = db.search(query: Query.parse('hello'));
 
       expect(result.hits.length, greaterThanOrEqualTo(2));
       // First hit should have score >= second hit
@@ -77,7 +77,7 @@ void main() {
           {'id': 'c', 'title': 'hello gamma', 'body': 'x', 'price': 3},
         );
 
-      final result = db.search(term: 'hello', limit: 2);
+      final result = db.search(query: Query.parse('hello'), limit: 2);
 
       expect(result.hits, hasLength(2));
       expect(result.count, 3); // total matches, not just page
@@ -95,8 +95,8 @@ void main() {
           {'id': 'c', 'title': 'hello gamma', 'body': 'x', 'price': 3},
         );
 
-      final all = db.search(term: 'hello');
-      final page2 = db.search(term: 'hello', offset: 1);
+      final all = db.search(query: Query.parse('hello'));
+      final page2 = db.search(query: Query.parse('hello'), offset: 1);
 
       expect(page2.hits, hasLength(2));
       expect(page2.count, 3); // total is still 3
@@ -109,7 +109,7 @@ void main() {
         {'id': 'a', 'title': 'hello world', 'body': 'x', 'price': 1},
       );
 
-      final result = db.search(term: 'nonexistent');
+      final result = db.search(query: Query.parse('nonexistent'));
 
       expect(result.count, 0);
       expect(result.hits, isEmpty);
@@ -140,51 +140,18 @@ void main() {
       );
 
       // Search only title — should NOT find "hello"
-      final titleOnly = db.search(term: 'hello', properties: ['title']);
+      final titleOnly =
+          db.search(query: Query.parse('hello'), properties: ['title']);
       expect(titleOnly.count, 0);
 
       // Search only body — should find "hello"
-      final bodyOnly = db.search(term: 'hello', properties: ['body']);
+      final bodyOnly =
+          db.search(query: Query.parse('hello'), properties: ['body']);
       expect(bodyOnly.count, 1);
       expect(bodyOnly.hits.first.id, 'a');
     });
 
-    test('search with tolerance: 1 matches typos', () {
-      db.insert(
-        {'id': 'a', 'title': 'javascript', 'body': 'x', 'price': 1},
-      );
-
-      // "javscript" is 1 edit away from "javascript"
-      final result = db.search(term: 'javscript', tolerance: 1);
-
-      expect(result.count, 1);
-      expect(result.hits.first.id, 'a');
-    });
-
-    test('search with exact: true requires exact term match', () {
-      final dbExact = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )
-        ..insert({'id': 'a', 'title': 'cat'})
-        ..insert({'id': 'b', 'title': 'catalog'});
-
-      // Non-exact search — "cat" is a prefix of "catalog" tokens
-      // (after stemming "cat" -> "cat", "catalog" -> "catalog")
-      final nonExact = dbExact.search(term: 'cat');
-      // Exact search should only match "cat" exactly
-      final exactResult = dbExact.search(term: 'cat', exact: true);
-
-      // "cat" exact should find only the document with exact token "cat"
-      expect(exactResult.hits.any((h) => h.id == 'a'), isTrue);
-      // "catalog" stem is "catalog", which is not "cat" exactly
-      expect(exactResult.hits.any((h) => h.id == 'b'), isFalse);
-      // Non-exact may find both (prefix match)
-      expect(nonExact.count, greaterThanOrEqualTo(1));
-    });
-
-    test('search with threshold: 0 requires all terms to match (AND)', () {
+    test('search requires every query word', () {
       db
         ..insert({
           'id': 'a',
@@ -199,35 +166,10 @@ void main() {
           'price': 2,
         });
 
-      // threshold=0 means ALL terms must match
-      final result = db.search(term: 'hello world', threshold: 0);
+      final result = db.search(query: Query.parse('hello world'));
 
-      // Only doc 'a' has both "hello" and "world"
-      expect(result.hits.any((h) => h.id == 'a'), isTrue);
-      expect(result.hits.any((h) => h.id == 'b'), isFalse);
-    });
-
-    test('search with threshold: 1 returns any matching term (OR)', () {
-      db
-        ..insert({
-          'id': 'a',
-          'title': 'hello world',
-          'body': 'x',
-          'price': 1,
-        })
-        ..insert({
-          'id': 'b',
-          'title': 'hello',
-          'body': 'x',
-          'price': 2,
-        });
-
-      // threshold=1 (default) means ANY term can match
-      final result = db.search(term: 'hello world');
-
-      // Both docs have at least "hello"
-      expect(result.hits.any((h) => h.id == 'a'), isTrue);
-      expect(result.hits.any((h) => h.id == 'b'), isTrue);
+      // Only 'a' holds both words.
+      expect(result.hits.map((h) => h.id), ['a']);
     });
 
     test('search with boost increases score for boosted fields', () {
@@ -242,11 +184,11 @@ void main() {
         );
 
       // Without boost, scores may be similar
-      final noBoosted = db.search(term: 'hello');
+      final noBoosted = db.search(query: Query.parse('hello'));
 
       // With heavy boost on body, doc 'a' should score higher
       final boosted = db.search(
-        term: 'hello',
+        query: Query.parse('hello'),
         boost: {'body': 10.0},
       );
 
@@ -269,7 +211,7 @@ void main() {
       }
 
       // Default limit is 10
-      final result = db.search(term: 'hello');
+      final result = db.search(query: Query.parse('hello'));
 
       expect(result.hits, hasLength(10));
       expect(result.count, 25);
@@ -280,7 +222,7 @@ void main() {
         {'id': 'a', 'title': 'hello', 'body': 'x', 'price': 1},
       );
 
-      final result = db.search(term: 'hello');
+      final result = db.search(query: Query.parse('hello'));
 
       expect(result.elapsed, isA<SearchlightElapsedTime>());
       expect(result.elapsed.raw, greaterThanOrEqualTo(0));
@@ -294,12 +236,12 @@ void main() {
       );
 
       // Verify it's findable before removal
-      final before = db.search(term: 'hello');
+      final before = db.search(query: Query.parse('hello'));
       expect(before.count, 1);
 
       db.remove('a');
 
-      final after = db.search(term: 'hello');
+      final after = db.search(query: Query.parse('hello'));
       expect(after.count, 0);
       expect(after.hits, isEmpty);
     });
@@ -317,7 +259,7 @@ void main() {
         ..remove('doc2');
 
       final result = filteredDb.search(
-        term: 'hello',
+        query: Query.parse('hello'),
         where: {
           'logic': not({'active': eq(false)}),
         },
@@ -328,8 +270,7 @@ void main() {
       expect(result.hits.map((h) => h.id).toSet(), {'doc1', 'doc3'});
     });
 
-    // Item 19: Exact-term post-filtering
-    test('exact search filters to docs containing whole-word matches', () {
+    test('a quoted word matches only the whole word', () {
       db
         ..insert({
           'id': 'a',
@@ -350,15 +291,12 @@ void main() {
           'price': 3,
         });
 
-      final result = db.search(term: 'hello', exact: true);
+      final quoted = db.search(query: Query.parse('"hello"'));
+      final prefix = db.search(query: Query.parse('hello'));
 
-      // Both 'a' and 'c' have 'hello' as a whole word in title
-      // 'b' has 'helloworld' which is not a whole word match for 'hello'
-      final ids = result.hits.map((h) => h.id).toSet();
-      expect(ids, contains('a'));
-      expect(ids, contains('c'));
-      // 'b' should be excluded by exact post-filtering
-      expect(ids, isNot(contains('b')));
+      // An unquoted last word is also a prefix, so it finds 'helloworld'.
+      expect(quoted.hits.map((h) => h.id).toSet(), {'a', 'c'});
+      expect(prefix.hits.map((h) => h.id).toSet(), {'a', 'b', 'c'});
     });
 
     // Item 6: Empty term + properties triggers search path
@@ -395,11 +333,11 @@ void main() {
         });
 
       // Old term should not match
-      final oldResult = db.search(term: 'hello');
+      final oldResult = db.search(query: Query.parse('hello'));
       expect(oldResult.count, 0);
 
       // New term should match
-      final newResult = db.search(term: 'goodbye');
+      final newResult = db.search(query: Query.parse('goodbye'));
       expect(newResult.count, 1);
       expect(newResult.hits.first.id, 'a');
     });
@@ -439,10 +377,10 @@ void main() {
         });
       addTearDown(hookedDb.dispose);
 
-      final result = hookedDb.search(term: 'hello', limit: 1);
+      final result = hookedDb.search(query: Query.parse('hello'), limit: 1);
 
       expect(calls, <String>['beforeSearch', 'afterSearch']);
-      expect(capturedParams['term'], 'hello');
+      expect((capturedParams['query']! as Query).input, 'hello');
       expect(capturedParams['limit'], 1);
       expect(capturedLanguage, 'en');
       expect(capturedResults.count, result.count);
@@ -490,7 +428,7 @@ void main() {
         });
       addTearDown(hookedDb.dispose);
 
-      final result = hookedDb.search(term: 'hello');
+      final result = hookedDb.search(query: Query.parse('hello'));
 
       expect(result.hits.single.id, 'doc-1');
       expect(calls, <String>['beforeSearch', 'afterSearch']);
@@ -521,7 +459,7 @@ void main() {
       addTearDown(hookedDb.dispose);
 
       expect(
-        () => hookedDb.search(term: 'hello'),
+        () => hookedDb.search(query: Query.parse('hello')),
         throwsA(isA<UnsupportedError>()),
       );
       expect(sideEffectRan, isFalse);
@@ -558,7 +496,7 @@ void main() {
         addTearDown(hookedDb.dispose);
 
         expect(
-          () => hookedDb.search(term: 'hello'),
+          () => hookedDb.search(query: Query.parse('hello')),
           throwsA(isA<UnsupportedError>()),
         );
         expect(beforeHookRan, isFalse);

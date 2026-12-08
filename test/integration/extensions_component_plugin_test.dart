@@ -39,7 +39,7 @@ void main() {
       )..insert({'id': 'doc-1', 'title': 'hello world'});
       addTearDown(db.dispose);
 
-      final results = db.search(term: 'hel');
+      final results = db.search(query: Query.parse('hel'));
 
       expect(results.count, 1);
       expect(results.hits.first.id, 'doc-1');

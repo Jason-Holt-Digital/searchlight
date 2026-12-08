@@ -135,11 +135,8 @@ You can also rebuild an existing database with a different algorithm:
 final pt15Db = db.reindex(algorithm: SearchAlgorithm.pt15);
 ```
 
-PT15 is intentionally more constrained than BM25:
-
-- no `tolerance`
-- no `exact`
-- no string-property `where` filters
+PT15 is intentionally more constrained than BM25: it has no string-property
+`where` filters.
 
 If you need the least surprising search feature surface, use BM25 first.
 
@@ -182,8 +179,9 @@ final class SearchRepository {
   final Searchlight _db;
 
   SearchResult search(String query) {
+    // Query.parse('') matches nothing; a null query lists every document.
     return _db.search(
-      term: query,
+      query: query.trim().isEmpty ? null : Query.parse(query),
       properties: const ['title', 'content'],
       limit: 10,
     );
@@ -196,8 +194,8 @@ records to persisted snapshots later.
 
 ## Render Search Results
 
-Searchlight returns `SearchHit` objects with the external ID, score, and
-document.
+Searchlight returns `SearchHit` objects with the external ID, score,
+document, and `matches`: the matched words as UTF-16 ranges by field.
 
 ```dart
 final result = repository.search('ember');

@@ -29,18 +29,6 @@ final class GeoPoint {
   String toString() => 'GeoPoint(lat: $lat, lon: $lon)';
 }
 
-/// How the search engine combines query terms.
-enum SearchMode {
-  /// All terms must match.
-  matchAll,
-
-  /// Any term may match.
-  matchAny,
-
-  /// Prefix matching on the last term.
-  prefix,
-}
-
 /// Sort direction.
 enum SortOrder {
   /// Ascending (smallest first).
@@ -205,6 +193,7 @@ final class SearchHit {
     required this.id,
     required this.score,
     required this.document,
+    this.matches = const {},
   });
 
   /// The external string document ID.
@@ -215,6 +204,13 @@ final class SearchHit {
 
   /// The matched document.
   final Document document;
+
+  /// The words the query matched, by field path, as UTF-16 ranges into
+  /// that field's text. Sorted by start, without duplicates. Only fields
+  /// that satisfy the whole query appear, and only when [document] holds
+  /// the indexed text at that path: a field a property resolver reads from
+  /// elsewhere has no ranges. Empty when the search had no query.
+  final Map<String, List<({int start, int end})>> matches;
 }
 
 /// Elapsed search timing payload.
@@ -263,6 +259,8 @@ final class SearchResult {
     required this.elapsed,
     this.facets,
     this.groups,
+    this.countsByBook = const {},
+    this.countsByKind = const {},
   });
 
   /// The matching hits (page of results).
@@ -286,4 +284,14 @@ final class SearchResult {
   ///
   /// Each entry maps a group value to its list of hits.
   final List<GroupResult>? groups;
+
+  /// The number of results for each value of their top-level `bookId`
+  /// string field, over the same results as [count]. Documents without one
+  /// are not counted.
+  final Map<String, int> countsByBook;
+
+  /// The number of results for each value of their top-level `kind`
+  /// string field, over the same results as [count]. Documents without one
+  /// are not counted.
+  final Map<String, int> countsByKind;
 }

@@ -2,8 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:searchlight/src/text/fuzzy.dart';
-
 /// Result of a radix tree find operation.
 ///
 /// Maps words to the list of internal document IDs associated with each word.
@@ -74,12 +72,10 @@ class RadixNode {
   /// DFS collecting all end-of-word nodes in the subtree rooted at this node.
   ///
   /// If [exact] is true, only collects the node whose [word] equals [term].
-  /// If [tolerance] is provided, filters by Levenshtein distance.
   FindResult findAllWords(
     FindResult output,
     String term, {
     bool exact = false,
-    int? tolerance,
   }) {
     final stack = <RadixNode>[this];
     while (stack.isNotEmpty) {
@@ -93,21 +89,8 @@ class RadixNode {
           continue;
         }
 
-        if (!output.containsKey(w)) {
-          if (tolerance != null && tolerance > 0) {
-            final difference = (term.length - w.length).abs();
-            if (difference <= tolerance &&
-                boundedLevenshtein(term, w, tolerance).isBounded) {
-              output[w] = [];
-            } else {
-              continue;
-            }
-          } else {
-            output[w] = [];
-          }
-        }
-
-        if (output.containsKey(w) && docIDs.isNotEmpty) {
+        output.putIfAbsent(w, () => []);
+        if (docIDs.isNotEmpty) {
           final docs = output[w]!;
           for (final docId in docIDs) {
             if (!docs.contains(docId)) {
@@ -210,135 +193,47 @@ class RadixNode {
     node.addDocument(docId);
   }
 
-  /// Fuzzy search using Levenshtein distance traversal.
-  void _findLevenshtein(
-    String term,
-    int index,
-    int tolerance,
-    int originalTolerance,
-    FindResult output,
-  ) {
-    final stack = <({RadixNode node, int index, int tolerance})>[
-      (node: this, index: index, tolerance: tolerance),
-    ];
-
-    while (stack.isNotEmpty) {
-      final (:node, :index, :tolerance) = stack.removeLast();
-
-      if (node.word.startsWith(term)) {
-        node.findAllWords(output, term);
-        continue;
-      }
-
-      if (tolerance < 0) {
-        continue;
-      }
-
-      if (node.isEnd) {
-        final w = node.word;
-        final docIDs = node.documentIds;
-        if (w.isNotEmpty) {
-          if (boundedLevenshtein(term, w, originalTolerance).isBounded) {
-            output[w] = [];
-          }
-          if (output.containsKey(w) && docIDs.isNotEmpty) {
-            final docs = output[w]!.toSet();
-            docIDs.forEach(docs.add);
-            output[w] = docs.toList();
-          }
-        }
-      }
-
-      if (index >= term.length) {
-        continue;
-      }
-
-      final currentChar = term[index];
-
-      // 1. If node has child matching term[index], push match.
-      if (node.children.containsKey(currentChar)) {
-        final childNode = node.children[currentChar]!;
-        stack.add(
-          (node: childNode, index: index + 1, tolerance: tolerance),
-        );
-      }
-
-      // 2. Delete operation.
-      stack.add(
-        (node: node, index: index + 1, tolerance: tolerance - 1),
-      );
-
-      // 3. For each child: insert and substitute operations.
-      for (final entry in node.children.entries) {
-        final character = entry.key;
-        final childNode = entry.value;
-
-        // a) Insert operation.
-        stack.add(
-          (node: childNode, index: index, tolerance: tolerance - 1),
-        );
-
-        // b) Substitute operation.
-        if (character != currentChar) {
-          stack.add(
-            (node: childNode, index: index + 1, tolerance: tolerance - 1),
-          );
-        }
-      }
-    }
-  }
-
   /// Finds words matching the given [term].
   ///
   /// If [exact] is true, only returns an exact word match.
-  /// If [tolerance] is provided, performs fuzzy matching via Levenshtein.
   FindResult find({
     required String term,
     bool exact = false,
-    int? tolerance,
   }) {
-    if (tolerance != null && tolerance > 0 && !exact) {
-      final output = <String, List<int>>{};
-      _findLevenshtein(term, 0, tolerance, tolerance, output);
-      return output;
-    } else {
-      var node = this;
-      var i = 0;
-      final termLength = term.length;
+    var node = this;
+    var i = 0;
+    final termLength = term.length;
 
-      while (i < termLength) {
-        final character = term[i];
-        final childNode = node.children[character];
+    while (i < termLength) {
+      final character = term[i];
+      final childNode = node.children[character];
 
-        if (childNode != null) {
-          final edgeLabel = childNode.subword;
-          final edgeLabelLength = edgeLabel.length;
-          var j = 0;
+      if (childNode != null) {
+        final edgeLabel = childNode.subword;
+        final edgeLabelLength = edgeLabel.length;
+        var j = 0;
 
-          // Compare edge label with the term starting from position i.
-          while (j < edgeLabelLength &&
-              i + j < termLength &&
-              edgeLabel[j] == term[i + j]) {
-            j++;
-          }
+        // Compare edge label with the term starting from position i.
+        while (j < edgeLabelLength &&
+            i + j < termLength &&
+            edgeLabel[j] == term[i + j]) {
+          j++;
+        }
 
-          if (j == edgeLabelLength) {
-            // Full match of edge label; proceed to the child node.
-            node = childNode;
-            i += j;
-          } else if (i + j == termLength) {
-            // The term ends in the middle of the edge label.
-            if (j == termLength - i) {
-              // Term is a prefix of the edge label.
-              if (exact) {
-                return {};
-              } else {
-                final output = <String, List<int>>{};
-                childNode.findAllWords(output, term, exact: exact);
-                return output;
-              }
-            } else {
+        if (j == edgeLabelLength) {
+          // Full match of edge label; proceed to the child node.
+          node = childNode;
+          i += j;
+        } else if (i + j == termLength) {
+          // The term ends in the middle of the edge label.
+          if (j == termLength - i) {
+            // Term is a prefix of the edge label.
+            if (exact) {
               return {};
+            } else {
+              final output = <String, List<int>>{};
+              childNode.findAllWords(output, term, exact: exact);
+              return output;
             }
           } else {
             return {};
@@ -346,13 +241,15 @@ class RadixNode {
         } else {
           return {};
         }
+      } else {
+        return {};
       }
-
-      // Term fully matched; collect words starting from this node.
-      final output = <String, List<int>>{};
-      node.findAllWords(output, term, exact: exact);
-      return output;
     }
+
+    // Term fully matched; collect words starting from this node.
+    final output = <String, List<int>>{};
+    node.findAllWords(output, term, exact: exact);
+    return output;
   }
 
   /// Returns `true` if [term] exists as a prefix in the tree.

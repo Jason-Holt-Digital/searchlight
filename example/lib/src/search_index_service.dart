@@ -88,7 +88,7 @@ class SearchIndexService {
     }
 
     final result = source.db.search(
-      term: trimmed,
+      query: Query.parse(trimmed),
       properties: const ['title', 'content'],
       limit: source.records.length,
     );

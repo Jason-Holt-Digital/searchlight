@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:searchlight/searchlight.dart';
 import 'package:snowball_stemmer/snowball_stemmer.dart';
 import 'package:yaml/yaml.dart';
 
@@ -147,20 +149,89 @@ String? hitTextFailure(Page page, List<String> words, String query) {
   if (!_hasAll(words, readerGroups(query), _loose)) {
     return 'query words not on page';
   }
-  return hitOffsetFailure(page, query);
+  return null;
 }
 
-/// Offset round-trip check for a hit's match ranges. Searchlight 0.2.3 hits
-/// carry no ranges, so there is nothing to check until hits do.
-String? hitOffsetFailure(Page page, String query) => null;
+typedef Ranges = Map<String, List<({int start, int end})>>;
+
+final _analyzer = Tokenizer(stemming: true);
+
+/// Why a hit's match [ranges] on [page] do not mark words [query] matched,
+/// or null. Null [ranges] means the engine reports none.
+///
+/// Each range must lie inside its field and cover exactly one analyzed
+/// word: a query word, or a longer word that begins with a clause's prefix
+/// word. A range shifted by one character fails.
+String? hitOffsetFailure(Page page, Ranges? ranges, Query query) {
+  if (ranges == null) return null;
+  if (ranges.isEmpty) return 'no match ranges';
+  for (final MapEntry(key: field, value: list) in ranges.entries) {
+    final text = _field(page, field);
+    if (text == null) return 'range in unknown field $field';
+    final words = _analyzer.analyze(text, keepStopWords: true);
+    for (final r in list) {
+      if (r.start < 0 || r.end > text.length || r.start >= r.end) {
+        return '$field range ${r.start}-${r.end} is outside the text';
+      }
+      final whole = words.where((t) => t.start == r.start && t.end == r.end);
+      if (!whole.any((t) => _accepts(query, t.term))) {
+        return '$field range ${r.start}-${r.end} marks '
+            '"${text.substring(r.start, r.end)}", not a query word';
+      }
+    }
+  }
+  return null;
+}
+
+String? _field(Page page, String field) => switch (field) {
+      'text' => page.text,
+      'alt' => page.alt,
+      _ => null,
+    };
+
+bool _accepts(Query query, String term) => query.clauses.any(
+      (clause) => clause.tokens.indexed.any(
+        (e) =>
+            term == e.$2.term ||
+            (clause.prefix &&
+                e.$1 == clause.tokens.length - 1 &&
+                term.startsWith(e.$2.term)),
+      ),
+    );
+
+/// The text around the first marked word of [ranges] on [page], with
+/// every marked word in brackets.
+String excerpt(Page page, Ranges ranges) {
+  final field = ranges.keys.first;
+  final text = _field(page, field)!;
+  final marks = ranges[field]!;
+  final from = math.max(0, marks.first.start - 40);
+  final to = math.min(text.length, marks.first.end + 40);
+  final out = StringBuffer(from > 0 ? '…' : '');
+  var at = from;
+  for (final r in marks) {
+    if (r.start < at || r.end > to) continue;
+    out
+      ..write(text.substring(at, r.start))
+      ..write('[${text.substring(r.start, r.end)}]');
+    at = r.end;
+  }
+  out
+    ..write(text.substring(at, to))
+    ..write(to < text.length ? '…' : '');
+  return '$field: ${out.toString().replaceAll(RegExp(r'\s+'), ' ')}';
+}
 
 /// One engine's result for one case.
 final class EngineOutcome {
-  EngineOutcome(this.returned, this.missed, this.wrong);
+  EngineOutcome(this.returned, this.missed, this.wrong, [this.excerpt]);
 
   final int returned;
   final List<String> missed;
   final List<String> wrong;
+
+  /// The first hit's marked words in context, for engines that mark them.
+  final String? excerpt;
 
   bool get ok => missed.isEmpty && wrong.isEmpty;
 
@@ -170,11 +241,12 @@ final class EngineOutcome {
         'wrong': wrong.length,
         if (missed.isNotEmpty) 'missedSample': missed.take(5).toList(),
         if (wrong.isNotEmpty) 'wrongSample': wrong.take(5).toList(),
+        if (excerpt != null) 'excerpt': excerpt,
       };
 }
 
 /// The current engine whose status the golden file records.
-const statusEngine = 'searchlight+query';
+const statusEngine = 'searchlight';
 
 final class CaseResult {
   CaseResult(this.golden, this.expected, this.outcomes, this.failure);
@@ -215,17 +287,24 @@ List<CaseResult> check({
   final results = <CaseResult>[];
   for (final golden in cases.where((c) => c.corpus == corpusName)) {
     final expected = scan(words, golden.query);
+    final query = Query.parse(golden.query);
     final outcomes = <String, EngineOutcome>{};
     for (final engine in engines) {
       final returned = engine.matches(golden.query);
-      final returnedSet = returned.toSet();
+      final returnedSet = {for (final hit in returned) hit.id};
       final wrong = <String>[];
-      for (final id in returned) {
-        final page = pages[id];
+      String? firstExcerpt;
+      for (final (i, hit) in returned.indexed) {
+        final page = pages[hit.id];
         final why = page == null
             ? 'not in corpus'
-            : hitTextFailure(page, words[id]!, golden.query);
-        if (why != null) wrong.add('$id: $why');
+            : hitTextFailure(page, words[hit.id]!, golden.query) ??
+                hitOffsetFailure(page, hit.ranges, query);
+        if (why != null) {
+          wrong.add('${hit.id}: $why');
+        } else if (i == 0 && hit.ranges != null) {
+          firstExcerpt = excerpt(page!, hit.ranges!);
+        }
       }
       outcomes[engine.name] = EngineOutcome(
         returned.length,
@@ -234,6 +313,7 @@ List<CaseResult> check({
             if (!returnedSet.contains(id)) id,
         ],
         wrong,
+        firstExcerpt,
       );
     }
     results.add(

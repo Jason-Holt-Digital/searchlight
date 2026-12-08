@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:searchlight/src/indexing/index_manager.dart' show TokenScore;
 import 'package:searchlight/src/text/tokenizer.dart';
 
 /// Maximum number of position buckets in the PT15 algorithm.
@@ -67,7 +66,7 @@ void insertString({
   }
 }
 
-/// Searches positional storage for a term and returns a map of
+/// Searches positional storage for [tokens] and returns a map of
 /// document IDs to positional scores.
 ///
 /// Score accumulation: for each token found in bucket `i`, the score
@@ -76,13 +75,11 @@ void insertString({
 ///
 /// Matches Orama's `searchString` from `plugin-pt15/algorithm.ts:165-199`.
 Map<int, double> searchString({
-  required Tokenizer tokenizer,
-  required String term,
+  required List<String> tokens,
   required PositionsStorage positionsStorage,
   required double boostPerProp,
   Set<int>? whereFiltersIDs,
 }) {
-  final tokens = tokenizer.tokenize(term);
   final ret = <int, double>{};
 
   for (final token in tokens) {
@@ -135,65 +132,4 @@ void removeString({
       }
     }
   }
-}
-
-/// Searches across multiple properties, merging scores from the largest
-/// result set (by number of matched documents).
-///
-/// Matches the multi-property search logic in Orama's
-/// `plugin-pt15/index.ts:147-208`.
-///
-/// For a single property, returns results directly. For multiple properties,
-/// finds the map with the most entries (largest result set) and merges all
-/// other maps into it by summing scores.
-List<TokenScore> searchProperties({
-  required Tokenizer tokenizer,
-  required String term,
-  required Map<String, PositionsStorage> propertyStorages,
-  required Map<String, double> boost,
-  Set<int>? whereFiltersIDs,
-}) {
-  final maps = <Map<int, double>>[];
-  var maxSize = -1;
-  var maxIndex = -1;
-
-  var i = 0;
-  for (final entry in propertyStorages.entries) {
-    final property = entry.key;
-    final storage = entry.value;
-    final boostPerProp = boost[property] ?? 1.0;
-
-    final map = searchString(
-      tokenizer: tokenizer,
-      term: term,
-      positionsStorage: storage,
-      boostPerProp: boostPerProp,
-      whereFiltersIDs: whereFiltersIDs,
-    );
-
-    if (map.length > maxSize) {
-      maxSize = map.length;
-      maxIndex = i;
-    }
-    maps.add(map);
-    i++;
-  }
-
-  if (maps.isEmpty) return [];
-
-  if (maps.length == 1) {
-    return maps[0].entries.map<TokenScore>((e) => (e.key, e.value)).toList();
-  }
-
-  // Merge all maps into the largest one
-  final base = maps[maxIndex];
-  for (var j = 0; j < maps.length; j++) {
-    if (j == maxIndex) continue;
-    final map = maps[j];
-    for (final entry in map.entries) {
-      base[entry.key] = (base[entry.key] ?? 0) + entry.value;
-    }
-  }
-
-  return base.entries.map<TokenScore>((e) => (e.key, e.value)).toList();
 }

@@ -25,8 +25,8 @@ import 'engines.dart';
 }
 
 Map<String, Object?> _overlap(String q, Engine searchlight, Engine other) {
-  final sa = searchlight.matches(q).toSet();
-  final sb = other.matches(q).toSet();
+  final sa = {for (final hit in searchlight.matches(q)) hit.id};
+  final sb = {for (final hit in other.matches(q)) hit.id};
   final both = sa.intersection(sb).length;
   final union = sa.union(sb).length;
   final only = 'only${other.name[0].toUpperCase()}${other.name.substring(1)}';

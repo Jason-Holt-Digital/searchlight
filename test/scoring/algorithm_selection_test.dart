@@ -15,7 +15,7 @@ void main() {
         }),
       )..insert({'id': 'doc1', 'title': 'hello world', 'body': 'foo bar'});
 
-      final result = db.search(term: 'hello');
+      final result = db.search(query: Query.parse('hello'));
       expect(result.count, 1);
       expect(result.hits.first.id, 'doc1');
       expect(result.hits.first.score, greaterThan(0));
@@ -42,7 +42,7 @@ void main() {
         });
 
       // Basic search must work with QPS
-      final result = db.search(term: 'quick brown');
+      final result = db.search(query: Query.parse('quick brown'));
       expect(result.count, greaterThanOrEqualTo(1));
       expect(result.hits.first.id, 'doc1');
       expect(result.hits.first.score, greaterThan(0));
@@ -70,7 +70,7 @@ void main() {
           'body': 'The brown bear sleeps. A fox runs through the forest.',
         });
 
-      final result = db.search(term: 'brown fox');
+      final result = db.search(query: Query.parse('brown fox'));
       expect(result.count, 2);
       // The doc with both terms in the same sentence should score higher
       // due to QPS proximity bonus
@@ -90,7 +90,7 @@ void main() {
         ..insert({'id': 'doc1', 'title': 'hello world', 'body': 'foo bar'})
         ..insert({'id': 'doc2', 'title': 'goodbye moon', 'body': 'baz qux'});
 
-      final result = db.search(term: 'hello');
+      final result = db.search(query: Query.parse('hello'));
       expect(result.count, 1);
       expect(result.hits.first.id, 'doc1');
       expect(result.hits.first.score, greaterThan(0));
@@ -118,7 +118,7 @@ void main() {
               'this is a document with many words to fill up space hello world',
         });
 
-      final result = db.search(term: 'hello');
+      final result = db.search(query: Query.parse('hello'));
       expect(result.count, 2);
       // PT15 scores based on position: terms at the start get higher buckets
       expect(result.hits.first.id, 'start');
@@ -136,7 +136,7 @@ void main() {
         ..insert({'id': 'doc2', 'title': 'goodbye moon'});
 
       // PT15 stores all prefixes, so "hel" should find "hello"
-      final result = db.search(term: 'hel');
+      final result = db.search(query: Query.parse('hel'));
       expect(result.count, 1);
       expect(result.hits.first.id, 'doc1');
     });
@@ -222,7 +222,7 @@ void main() {
       expect(qps.indexAlgorithm, SearchAlgorithm.qps);
       expect(qps.count, 2);
 
-      final result = qps.search(term: 'hello');
+      final result = qps.search(query: Query.parse('hello'));
       expect(result.count, 1);
       expect(result.hits.first.id, 'doc1');
       expect(result.hits.first.score, greaterThan(0));
@@ -244,7 +244,7 @@ void main() {
       expect(pt15.indexAlgorithm, SearchAlgorithm.pt15);
       expect(pt15.count, 2);
 
-      final result = pt15.search(term: 'hello');
+      final result = pt15.search(query: Query.parse('hello'));
       expect(result.count, 1);
       expect(result.hits.first.id, 'doc1');
       expect(result.hits.first.score, greaterThan(0));
@@ -307,7 +307,7 @@ void main() {
 
       final reindexed = db.reindex(algorithm: SearchAlgorithm.qps);
       final result = reindexed.search(
-        term: 'study',
+        query: Query.parse('study'),
         properties: const ['title'],
       );
 
@@ -321,24 +321,17 @@ void main() {
           'title': const TypedField(SchemaType.string),
         }),
         useDefaultStopWords: true,
-      )..insert({
-          'id': 'doc1',
-          'title': 'the cat is here',
-        });
+      )
+        ..insert({'id': 'doc1', 'title': 'the cat is here'})
+        ..insert({'id': 'doc2', 'title': 'cat nap'});
 
       final reindexed = db.reindex(algorithm: SearchAlgorithm.qps);
-      final stopWordResult = reindexed.search(
-        term: 'the',
-        properties: const ['title'],
-      );
-      final contentResult = reindexed.search(
-        term: 'cat',
+      final result = reindexed.search(
+        query: Query.parse('the cat'),
         properties: const ['title'],
       );
 
-      expect(stopWordResult.count, 0);
-      expect(contentResult.count, 1);
-      expect(contentResult.hits.first.id, 'doc1');
+      expect(result.hits.map((h) => h.id).toSet(), {'doc1', 'doc2'});
     });
 
     test('reindex: rejects injected custom tokenizer instances', () {
@@ -368,36 +361,6 @@ void main() {
       expect(
         () => db.reindex(algorithm: SearchAlgorithm.qps),
         throwsA(isA<StateError>()),
-      );
-    });
-  });
-
-  group('PT15 parameter validation (Phase 6 audit F1/F2)', () {
-    test('PT15 search with tolerance > 0 throws QueryException', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.pt15,
-      )..insert({'id': 'doc1', 'title': 'hello world'});
-
-      expect(
-        () => db.search(term: 'hello', tolerance: 2),
-        throwsA(isA<QueryException>()),
-      );
-    });
-
-    test('PT15 search with exact: true throws QueryException', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.pt15,
-      )..insert({'id': 'doc1', 'title': 'hello world'});
-
-      expect(
-        () => db.search(term: 'hello', exact: true),
-        throwsA(isA<QueryException>()),
       );
     });
   });

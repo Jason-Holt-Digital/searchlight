@@ -94,35 +94,6 @@ void main() {
       expect(tree.find(term: 'toast', exact: true), isEmpty);
     });
 
-    test('find with tolerance=1 returns fuzzy matches', () {
-      final tree = RadixTree()
-        ..insert('hello', 1)
-        ..insert('hallo', 2)
-        ..insert('world', 3);
-      // 'helo' is 1 edit away from 'hello'.
-      final result = tree.find(term: 'helo', tolerance: 1);
-      expect(result.containsKey('hello'), isTrue);
-      expect(result['hello'], [1]);
-      // 'hallo' is 1 edit from 'hello' but 2 from 'helo'.
-      // So 'hallo' should NOT appear for tolerance=1 from 'helo'.
-      // 'world' is far away, should not appear.
-      expect(result.containsKey('world'), isFalse);
-    });
-
-    test('find with tolerance=0 returns only exact prefix matches', () {
-      final tree = RadixTree()
-        ..insert('hello', 1)
-        ..insert('hallo', 2);
-      // tolerance=0 means no fuzzy matching; behaves like prefix search.
-      final result = tree.find(term: 'hello', tolerance: 0);
-      expect(result, {
-        'hello': [1],
-      });
-      // tolerance=0 for 'helo' should return nothing (no prefix match).
-      final result2 = tree.find(term: 'helo', tolerance: 0);
-      expect(result2, isEmpty);
-    });
-
     test('contains returns true for existing prefix', () {
       final tree = RadixTree()
         ..insert('hello', 1)

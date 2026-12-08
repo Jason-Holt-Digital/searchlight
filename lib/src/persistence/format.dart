@@ -12,7 +12,11 @@
 /// parts plus the joined word, and folds diacritics before stemming. Version
 /// 1 snapshots hold terms from the old analyzer and must be rebuilt from the
 /// source records.
-const int currentFormatVersion = 2;
+///
+/// Version 3: the index stores the word positions of every string field,
+/// which `Query` matching needs. Version 2 snapshots have none and must be
+/// rebuilt.
+const int currentFormatVersion = 3;
 
 /// The encoding format used for `Searchlight.persist` and
 /// `Searchlight.restore`.

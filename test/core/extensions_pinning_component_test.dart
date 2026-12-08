@@ -125,7 +125,7 @@ void main() {
       );
 
       final results = db.search(
-        term: 'shirt',
+        query: Query.parse('shirt'),
         properties: const ['title'],
         limit: 1,
         facets: {
@@ -174,7 +174,7 @@ void main() {
       );
 
       final results = db.search(
-        term: 'guide',
+        query: Query.parse('guide'),
         properties: const ['title'],
         sortBy: const SortBy(field: 'title', order: SortOrder.asc),
       );
@@ -235,7 +235,7 @@ void main() {
       expect(restored.getPin('pin-shirt'), isNotNull);
 
       final results = restored.search(
-        term: 'shirt',
+        query: Query.parse('shirt'),
         properties: const ['title'],
       );
 

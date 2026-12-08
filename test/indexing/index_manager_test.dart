@@ -2,7 +2,7 @@ import 'package:searchlight/src/core/database.dart' show SearchAlgorithm;
 import 'package:searchlight/src/core/exceptions.dart';
 import 'package:searchlight/src/core/schema.dart';
 import 'package:searchlight/src/indexing/index_manager.dart';
-import 'package:searchlight/src/scoring/bm25.dart';
+import 'package:searchlight/src/search/query.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
 import 'package:searchlight/src/trees/avl_tree.dart';
 import 'package:searchlight/src/trees/bool_node.dart';
@@ -239,10 +239,8 @@ void main() {
           );
 
           final results = index.search(
-            term: 'hel',
-            tokenizer: tokenizer,
+            query: Query.parse('hel', tokenizer: tokenizer),
             propertiesToSearch: ['tags'],
-            relevance: const BM25Params(),
           );
 
           expect(results.map((result) => result.$1), contains(1));
@@ -396,10 +394,8 @@ void main() {
 
       test('returns scored results for matching term', () {
         final results = index.search(
-          term: 'hello',
-          tokenizer: tokenizer,
+          query: Query.parse('hello', tokenizer: tokenizer),
           propertiesToSearch: ['title'],
-          relevance: const BM25Params(),
         );
 
         // Should match docs 1 and 3 (both have 'hello' in title)
@@ -415,18 +411,14 @@ void main() {
       test('with boost multiplies score for boosted property', () {
         // Search without boost
         final unboosted = index.search(
-          term: 'hello',
-          tokenizer: tokenizer,
+          query: Query.parse('hello', tokenizer: tokenizer),
           propertiesToSearch: ['title'],
-          relevance: const BM25Params(),
         );
 
         // Search with 2x boost on title
         final boosted = index.search(
-          term: 'hello',
-          tokenizer: tokenizer,
+          query: Query.parse('hello', tokenizer: tokenizer),
           propertiesToSearch: ['title'],
-          relevance: const BM25Params(),
           boost: {'title': 2.0},
         );
 
@@ -440,10 +432,8 @@ void main() {
 
       test('with whereFiltersIDs only scores filtered documents', () {
         final results = index.search(
-          term: 'hello',
-          tokenizer: tokenizer,
+          query: Query.parse('hello', tokenizer: tokenizer),
           propertiesToSearch: ['title'],
-          relevance: const BM25Params(),
           whereFiltersIDs: {1}, // Only allow doc 1
         );
 
@@ -455,10 +445,8 @@ void main() {
         // "hello world" has 2 tokens: hello, world
         // Doc 1 has both in title, doc 3 has only hello
         final results = index.search(
-          term: 'hello world',
-          tokenizer: tokenizer,
+          query: Query.parse('hello world', tokenizer: tokenizer),
           propertiesToSearch: ['title'],
-          relevance: const BM25Params(),
         );
 
         // Only doc 1 has both 'hello' and 'world' in title
@@ -468,30 +456,12 @@ void main() {
         expect(results[0].$1, 1);
       });
 
-      test('with threshold=1 returns any matching documents', () {
-        // "hello world" => tokens: hello, world
-        final results = index.search(
-          term: 'hello world',
-          tokenizer: tokenizer,
-          propertiesToSearch: ['title'],
-          relevance: const BM25Params(),
-          threshold: 1,
-        );
-
-        // All 3 docs match at least one term
-        expect(results, hasLength(3));
-        final docIds = results.map((r) => r.$1).toSet();
-        expect(docIds, containsAll([1, 2, 3]));
-      });
-
       // Item 12: Boost validation -- throw when boost <= 0
       test('throws when boost value is <= 0', () {
         expect(
           () => index.search(
-            term: 'hello',
-            tokenizer: tokenizer,
+            query: Query.parse('hello', tokenizer: tokenizer),
             propertiesToSearch: ['title'],
-            relevance: const BM25Params(),
             boost: {'title': 0},
           ),
           throwsA(isA<QueryException>()),
@@ -499,10 +469,8 @@ void main() {
 
         expect(
           () => index.search(
-            term: 'hello',
-            tokenizer: tokenizer,
+            query: Query.parse('hello', tokenizer: tokenizer),
             propertiesToSearch: ['title'],
-            relevance: const BM25Params(),
             boost: {'title': -1.5},
           ),
           throwsA(isA<QueryException>()),
@@ -525,10 +493,8 @@ void main() {
         );
         expect(
           () => idx.search(
-            term: 'hello',
-            tokenizer: tok,
+            query: Query.parse('hello', tokenizer: tok),
             propertiesToSearch: ['price'],
-            relevance: const BM25Params(),
           ),
           throwsA(isA<QueryException>()),
         );
@@ -578,10 +544,8 @@ void main() {
           expect(idx.tokenOccurrences['tags']!['echo'], 1);
 
           final results = idx.search(
-            term: 'echo',
-            tokenizer: tokenizer,
+            query: Query.parse('echo', tokenizer: tokenizer),
             propertiesToSearch: ['tags'],
-            relevance: const BM25Params(),
           );
 
           expect(results, hasLength(1));
@@ -631,16 +595,12 @@ void main() {
           );
 
         final afterRemove = idx.search(
-          term: 'orange',
-          tokenizer: tokenizer,
+          query: Query.parse('orange', tokenizer: tokenizer),
           propertiesToSearch: ['tags'],
-          relevance: const BM25Params(),
         );
         final freshResults = fresh.search(
-          term: 'orange',
-          tokenizer: tokenizer,
+          query: Query.parse('orange', tokenizer: tokenizer),
           propertiesToSearch: ['tags'],
-          relevance: const BM25Params(),
         );
 
         expect(afterRemove, hasLength(1));
@@ -704,10 +664,8 @@ void main() {
                   tokenizer: tok,
                 ))
               .search(
-            term: 'world',
-            tokenizer: tok,
+            query: Query.parse('world', tokenizer: tok),
             propertiesToSearch: ['title'],
-            relevance: const BM25Params(),
           );
 
           expect(idx.avgFieldLength['title'], 1.0);

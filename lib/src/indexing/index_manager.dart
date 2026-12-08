@@ -2,6 +2,8 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'dart:typed_data';
+
 import 'package:searchlight/src/core/exceptions.dart';
 import 'package:searchlight/src/core/schema.dart';
 import 'package:searchlight/src/core/search_algorithm.dart';
@@ -9,6 +11,7 @@ import 'package:searchlight/src/core/types.dart';
 import 'package:searchlight/src/scoring/bm25.dart';
 import 'package:searchlight/src/scoring/pt15.dart' as pt15;
 import 'package:searchlight/src/scoring/qps.dart';
+import 'package:searchlight/src/search/query.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
 import 'package:searchlight/src/trees/avl_tree.dart';
 import 'package:searchlight/src/trees/bkd_tree.dart';
@@ -71,6 +74,92 @@ final class IndexTree {
 /// Matches Orama's `FrequencyMap` from `index.ts`.
 typedef FrequencyMap = Map<String, Map<int, Map<String, double>>>;
 
+/// Word positions of one string field: for each term, the documents that
+/// hold it and the term's word positions in each, ascending.
+final class FieldPositions {
+  final Map<String, Map<int, Int32List>> _terms = {};
+
+  // The terms in order, for prefix lookups. Rebuilt on the next lookup
+  // after a term is added or removed.
+  List<String>? _sorted;
+
+  /// The documents that hold [term], with its positions in each.
+  Map<int, Int32List>? operator [](String term) => _terms[term];
+
+  /// Every term with its documents.
+  Iterable<MapEntry<String, Map<int, Int32List>>> get entries => _terms.entries;
+
+  /// Records that [term] sits at [positions] in document [doc].
+  void add(String term, int doc, Int32List positions) {
+    final docs = _terms[term];
+    if (docs != null) {
+      docs[doc] = positions;
+      return;
+    }
+    _terms[term] = {doc: positions};
+    _sorted = null;
+  }
+
+  /// Forgets [term] in document [doc].
+  void remove(String term, int doc) {
+    final docs = _terms[term];
+    if (docs == null || docs.remove(doc) == null || docs.isNotEmpty) return;
+    _terms.remove(term);
+    _sorted = null;
+  }
+
+  /// The terms that begin with [prefix], in order, with their documents.
+  List<MapEntry<String, Map<int, Int32List>>> withPrefix(String prefix) {
+    final sorted = _sorted ??= (_terms.keys.toList()..sort());
+    var low = 0;
+    var high = sorted.length;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if (sorted[mid].compareTo(prefix) < 0) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return [
+      for (var i = low; i < sorted.length && sorted[i].startsWith(prefix); i++)
+        MapEntry(sorted[i], _terms[sorted[i]]!),
+    ];
+  }
+}
+
+/// One analyzed word of a string field; see [fieldWords].
+typedef FieldWord = ({int element, Token token, int position});
+
+/// The analyzed words of string field [prop] in [value], a string or a list
+/// of strings, with each word's element index and its position across the
+/// whole field. Stop words are kept, flagged by [Token.stopWord].
+///
+/// Positions keep counting from one list element to the next, with one
+/// unused position between them, so a phrase cannot span two elements.
+List<FieldWord> fieldWords(Tokenizer tokenizer, String prop, Object value) {
+  final elements = value is List ? value : [value];
+  final words = <FieldWord>[];
+  var offset = 0;
+  for (final (element, text) in elements.indexed) {
+    if (text is! String) continue;
+    final List<Token> tokens;
+    if (tokenizer.tokenizeSkipProperties.contains(prop)) {
+      final term = tokenizer.normalizeToken(prop, text);
+      tokens = term.isEmpty ? const [] : [Token(term, 0, text.length, 0)];
+    } else {
+      tokens = tokenizer.analyze(text, property: prop, keepStopWords: true);
+    }
+    for (final token in tokens) {
+      words.add(
+        (element: element, token: token, position: offset + token.position),
+      );
+    }
+    if (tokens.isNotEmpty) offset += tokens.last.position + 2;
+  }
+  return words;
+}
+
 /// The search index managing per-field tree indexes and BM25 scoring data.
 ///
 /// Matches Orama's `Index` interface from `index.ts`.
@@ -85,6 +174,7 @@ final class SearchIndex {
     required this.avgFieldLength,
     required this.fieldLengths,
     required this.qpsStats,
+    required this.positions,
   });
 
   /// Creates a [SearchIndex] from a [Schema], mapping each field to the
@@ -128,6 +218,7 @@ final class SearchIndex {
       avgFieldLength: avgFieldLength,
       fieldLengths: fieldLengths,
       qpsStats: qpsStats,
+      positions: _emptyPositions(searchablePropertiesWithTypes),
     );
   }
 
@@ -187,24 +278,38 @@ final class SearchIndex {
       );
     }
 
+    final searchablePropertiesWithTypes = {
+      for (final entry in rawSearchablePropertiesWithTypes.entries)
+        entry.key as String: _schemaTypeFromJsonName(
+          entry.value as String,
+          property: entry.key as String,
+        ),
+    };
     return SearchIndex._(
       algorithm: algorithm,
       indexes: indexes,
       searchableProperties: rawSearchableProperties.cast<String>(),
-      searchablePropertiesWithTypes: {
-        for (final entry in rawSearchablePropertiesWithTypes.entries)
-          entry.key as String: _schemaTypeFromJsonName(
-            entry.value as String,
-            property: entry.key as String,
-          ),
-      },
+      searchablePropertiesWithTypes: searchablePropertiesWithTypes,
       frequencies: _deserializeFrequencyMap(json['frequencies']),
       tokenOccurrences: _deserializeTokenOccurrences(json['tokenOccurrences']),
       avgFieldLength: _deserializeAvgFieldLength(json['avgFieldLength']),
       fieldLengths: _deserializeFieldLengths(json['fieldLengths']),
       qpsStats: _deserializeQpsStats(json['qpsStats']),
+      positions: {
+        ..._emptyPositions(searchablePropertiesWithTypes),
+        ..._deserializePositions(json['positions']),
+      },
     );
   }
+
+  static Map<String, FieldPositions> _emptyPositions(
+    Map<String, SchemaType> types,
+  ) =>
+      {
+        for (final MapEntry(key: prop, value: type) in types.entries)
+          if (type == SchemaType.string || type == SchemaType.stringArray)
+            prop: FieldPositions(),
+      };
 
   /// The scoring algorithm used for string field indexing and search.
   final SearchAlgorithm algorithm;
@@ -232,6 +337,10 @@ final class SearchIndex {
 
   /// Per-property QPS statistics (only populated when algorithm is QPS).
   final Map<String, QPSStats> qpsStats;
+
+  /// Word positions of every string and string array field, whatever the
+  /// [algorithm], for [Query] matching and match ranges.
+  final Map<String, FieldPositions> positions;
 
   /// The number of documents currently indexed.
   int _docsCount = 0;
@@ -289,6 +398,16 @@ final class SearchIndex {
         'qpsStats': {
           for (final entry in qpsStats.entries) entry.key: entry.value.toJson(),
         },
+      'positions': {
+        for (final MapEntry(key: prop, value: terms) in positions.entries)
+          prop: {
+            for (final MapEntry(key: term, value: docs) in terms.entries)
+              term: {
+                for (final MapEntry(key: doc, value: at) in docs.entries)
+                  doc.toString(): List<int>.of(at),
+              },
+          },
+      },
     };
   }
 
@@ -319,27 +438,22 @@ final class SearchIndex {
 
       final indexTree = indexes[prop];
       if (indexTree == null) continue;
+      final words = positions.containsKey(prop)
+          ? fieldWords(tokenizer, prop, value)
+          : const <FieldWord>[];
+      _insertPositions(prop, docId, words);
+      if (algorithm == SearchAlgorithm.bm25 &&
+          indexTree.type == TreeType.radix) {
+        _insertBm25(prop, docId, words, indexTree, tokenizer);
+        continue;
+      }
 
       final isArray = indexTree.isArray;
-      final isBm25StringArray = algorithm == SearchAlgorithm.bm25 &&
-          isArray &&
-          indexTree.type == TreeType.radix &&
-          value is List;
       final isQpsStringArray = algorithm == SearchAlgorithm.qps &&
           isArray &&
           indexTree.type == TreeType.radix &&
           value is List;
 
-      if (isBm25StringArray) {
-        _insertBm25StringArray(
-          prop,
-          docId,
-          value.cast<Object>(),
-          indexTree,
-          tokenizer,
-        );
-        continue;
-      }
       if (isQpsStringArray) {
         _insertQpsStringArray(
           prop,
@@ -352,9 +466,6 @@ final class SearchIndex {
         continue;
       }
 
-      // Searchlight hardening: for BM25 string arrays we score the entire
-      // property once using the concatenated token stream, then index every
-      // element's tokens.
       if (isArray && value is List) {
         for (final element in value) {
           _insertScalar(
@@ -372,32 +483,66 @@ final class SearchIndex {
     }
   }
 
-  void _insertBm25StringArray(
+  void _insertPositions(String prop, int docId, List<FieldWord> words) {
+    final terms = positions[prop];
+    if (terms == null) return;
+    final byTerm = <String, List<int>>{};
+    for (final word in words) {
+      (byTerm[word.token.term] ??= []).add(word.position);
+    }
+    byTerm
+        .forEach((term, at) => terms.add(term, docId, Int32List.fromList(at)));
+  }
+
+  void _removePositions(
     String prop,
     int docId,
-    List<Object> values,
+    Object value,
+    Tokenizer tokenizer,
+  ) {
+    final terms = positions[prop];
+    if (terms == null) return;
+    for (final word in fieldWords(tokenizer, prop, value)) {
+      terms.remove(word.token.term, docId);
+    }
+  }
+
+  // BM25 indexes the terms [Tokenizer.tokenize] gives for each element:
+  // stop words dropped, and repeats within an element too unless the
+  // tokenizer allows duplicates. They come from the words already analyzed
+  // for positions, so each string is analyzed once.
+  void _insertBm25(
+    String prop,
+    int docId,
+    List<FieldWord> words,
     IndexTree indexTree,
     Tokenizer tokenizer,
   ) {
     final node = indexTree.node as RadixTree;
-    final allTokens = <String>[];
-
-    for (final value in values) {
-      final tokens = tokenizer.tokenize(
-        value as String,
-        property: prop,
-        withCache: false,
-      );
-      allTokens.addAll(tokens);
-      for (final token in tokens) {
-        node.insert(token, docId);
+    final tokens = <String>[];
+    var element = -1;
+    var seen = <String>{};
+    for (final word in words) {
+      if (word.token.stopWord) continue;
+      if (word.element != element) {
+        element = word.element;
+        seen = {};
+      }
+      if (seen.add(word.token.term) || tokenizer.allowDuplicates) {
+        tokens.add(word.token.term);
       }
     }
-
-    _insertDocumentScoreParameters(prop, docId, allTokens);
-    for (final token in allTokens.toSet()) {
-      _insertTokenScoreParameters(prop, docId, allTokens, token);
+    _insertDocumentScoreParameters(prop, docId, tokens);
+    final counts = <String, int>{};
+    for (final token in tokens) {
+      node.insert(token, docId);
+      counts.update(token, (n) => n + 1, ifAbsent: () => 1);
     }
+    counts.forEach((token, count) {
+      frequencies[prop]![docId]![token] = count / tokens.length;
+      tokenOccurrences[prop]![token] =
+          (tokenOccurrences[prop]![token] ?? 0) + 1;
+    });
   }
 
   void _insertQpsStringArray(
@@ -441,21 +586,8 @@ final class SearchIndex {
       case TreeType.radix:
         switch (algorithm) {
           case SearchAlgorithm.bm25:
-            final node = indexTree.node as RadixTree;
-            // Item 10: Orama passes withCache=false during insert tokenization
-            final tokens = tokenizer.tokenize(
-              value as String,
-              property: prop,
-              withCache: false,
-            );
-
-            _insertDocumentScoreParameters(prop, docId, tokens);
-            for (final token in tokens) {
-              node.insert(token, docId);
-            }
-            for (final token in tokens.toSet()) {
-              _insertTokenScoreParameters(prop, docId, tokens, token);
-            }
+            // insertDocument indexes BM25 strings with _insertBm25.
+            break;
           case SearchAlgorithm.qps:
             final node = indexTree.node as RadixTree;
             final stats = qpsStats[prop]!;
@@ -509,26 +641,6 @@ final class SearchIndex {
     frequencies[prop]![docId] = {};
   }
 
-  /// Counts token frequency in a document and computes TF.
-  ///
-  /// Matches Orama's `insertTokenScoreParameters` from `index.ts:93-119`.
-  void _insertTokenScoreParameters(
-    String prop,
-    int docId,
-    List<String> tokens,
-    String token,
-  ) {
-    var tokenFrequency = 0;
-    for (final t in tokens) {
-      if (t == token) tokenFrequency++;
-    }
-
-    final tf = tokenFrequency / tokens.length;
-    frequencies[prop]![docId]![token] = tf;
-
-    tokenOccurrences[prop]![token] = (tokenOccurrences[prop]![token] ?? 0) + 1;
-  }
-
   /// Removes a document from all applicable indexes.
   ///
   /// Matches Orama's `remove` function from `index.ts:359-406`.
@@ -547,6 +659,7 @@ final class SearchIndex {
 
       final indexTree = indexes[prop];
       if (indexTree == null) continue;
+      _removePositions(prop, docId, value, tokenizer);
 
       final isBm25StringArray = algorithm == SearchAlgorithm.bm25 &&
           indexTree.isArray &&
@@ -702,353 +815,145 @@ final class SearchIndex {
     }
   }
 
-  /// Searches the index for [term] across [propertiesToSearch] and returns
-  /// scored results.
+  /// The documents that match [query] in at least one of
+  /// [propertiesToSearch], with their scores, best first.
   ///
-  /// Matches Orama's `search` function from `index.ts:457-592`.
-  ///
-  /// Parameters:
-  /// - [term]: The search query string.
-  /// - [tokenizer]: Tokenizer for breaking the term into tokens.
-  /// - [propertiesToSearch]: Which string fields to search.
-  /// - [relevance]: BM25 tuning parameters.
-  /// - [exact]: If true, only exact word matches are returned.
-  /// - [tolerance]: Levenshtein distance for fuzzy matching.
-  /// - [boost]: Per-property score multipliers.
-  /// - [whereFiltersIDs]: If provided, only score these document IDs.
-  /// - [threshold]: 0 = all terms required, 1 = any term, between = percentage.
+  /// A document matches in a field when that field satisfies every clause
+  /// of [query]; see [Query.parse]. Only the fields it matches in add to its
+  /// score, each multiplied by its [boost]. [whereFiltersIDs] limits the
+  /// documents considered. An empty query matches nothing.
   List<TokenScore> search({
-    required String term,
-    required Tokenizer tokenizer,
+    required Query query,
     required List<String> propertiesToSearch,
-    required BM25Params relevance,
-    bool exact = false,
-    int tolerance = 0,
+    BM25Params relevance = const BM25Params(),
     Map<String, double> boost = const {},
     Set<int>? whereFiltersIDs,
-    double threshold = 0,
-    String? language,
   }) {
-    // PT15 does not support tolerance or exact matching (matching Orama).
-    if (algorithm == SearchAlgorithm.pt15) {
-      if (tolerance != 0) {
-        throw const QueryException(
-          'Tolerance is not supported with the PT15 algorithm',
-        );
-      }
-      if (exact) {
-        throw const QueryException(
-          'Exact matching is not supported with the PT15 algorithm',
-        );
-      }
-    }
-
-    switch (algorithm) {
-      case SearchAlgorithm.bm25:
-        return _searchBM25(
-          term: term,
-          tokenizer: tokenizer,
-          propertiesToSearch: propertiesToSearch,
-          relevance: relevance,
-          exact: exact,
-          tolerance: tolerance,
-          boost: boost,
-          whereFiltersIDs: whereFiltersIDs,
-          threshold: threshold,
-          language: language,
-        );
-      case SearchAlgorithm.qps:
-        return _searchQPS(
-          term: term,
-          tokenizer: tokenizer,
-          propertiesToSearch: propertiesToSearch,
-          exact: exact,
-          tolerance: tolerance,
-          boost: boost,
-          whereFiltersIDs: whereFiltersIDs,
-          language: language,
-        );
-      case SearchAlgorithm.pt15:
-        return _searchPT15(
-          term: term,
-          tokenizer: tokenizer,
-          propertiesToSearch: propertiesToSearch,
-          boost: boost,
-          whereFiltersIDs: whereFiltersIDs,
-        );
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // BM25 search (original implementation)
-  // ---------------------------------------------------------------------------
-
-  List<TokenScore> _searchBM25({
-    required String term,
-    required Tokenizer tokenizer,
-    required List<String> propertiesToSearch,
-    required BM25Params relevance,
-    bool exact = false,
-    int tolerance = 0,
-    Map<String, double> boost = const {},
-    Set<int>? whereFiltersIDs,
-    double threshold = 0,
-    String? language,
-  }) {
-    final tokens = tokenizer.tokenize(term);
-    final keywordsCount = tokens.isEmpty ? 1 : tokens.length;
-
-    // Track keyword matches per document and property
-    final keywordMatchesMap = <int, Map<String, int>>{};
-    // Track which tokens were found in the search
-    final tokenFoundMap = <String, bool>{};
-    final resultsMap = <int, double>{};
-
+    final scores = <int, double>{};
+    // For QPS and PT15, which score whole terms after matching.
+    final matchedDocs = <String, Set<int>>{};
+    final matchedTerms = <String, Set<String>>{};
     for (final prop in propertiesToSearch) {
-      if (!indexes.containsKey(prop)) continue;
-
-      final tree = indexes[prop]!;
-      // Item 13: Orama throws WRONG_SEARCH_PROPERTY_TYPE for non-Radix
-      if (tree.type != TreeType.radix) {
+      final tree = indexes[prop];
+      if (tree == null) continue;
+      if (tree.type != TreeType.radix && tree.type != TreeType.position) {
         throw QueryException(
           "Property '$prop' is not a searchable string field "
           '(type: ${tree.type})',
         );
       }
-
       final boostPerProperty = boost[prop] ?? 1.0;
-      // Item 12: Orama throws INVALID_BOOST_VALUE for boost <= 0
       if (boostPerProperty <= 0) {
         throw QueryException(
           'Invalid boost value: $boostPerProperty. '
           'Boost must be greater than 0.',
         );
       }
-      final node = tree.node as RadixTree;
-
-      // If the tokenizer returns an empty list, search for empty string
-      if (tokens.isEmpty && term.isEmpty) {
-        tokens.add('');
-      }
-
-      for (final token in tokens) {
-        final searchResult = node.find(
-          term: token,
-          exact: exact,
-          tolerance: tolerance > 0 ? tolerance : null,
-        );
-
-        final termsFound = searchResult.keys.toList();
-        if (termsFound.isNotEmpty) {
-          tokenFoundMap[token] = true;
+      final field = _resolve(query, prop);
+      if (field == null) continue;
+      for (final doc in field.candidates()) {
+        if (whereFiltersIDs != null && !whereFiltersIDs.contains(doc)) {
+          continue;
         }
-
-        for (final word in termsFound) {
-          final ids = searchResult[word]!;
-          _calculateResultScores(
-            prop,
-            word,
-            ids,
-            relevance,
-            resultsMap,
-            boostPerProperty,
-            whereFiltersIDs,
-            keywordMatchesMap,
+        if (!field.matches(doc)) continue;
+        final terms = field.termsIn(doc);
+        if (algorithm == SearchAlgorithm.bm25) {
+          var score = 0.0;
+          for (final term in terms) {
+            score += _bm25(prop, term, doc, relevance);
+          }
+          scores[doc] = (scores[doc] ?? 0) + score * boostPerProperty;
+        } else {
+          scores[doc] ??= 0;
+          (matchedDocs[prop] ??= {}).add(doc);
+          (matchedTerms[prop] ??= {}).addAll(terms);
+        }
+      }
+    }
+    final queryTerms = [
+      for (final clause in query.clauses)
+        for (final token in clause.tokens) token.term,
+    ];
+    switch (algorithm) {
+      case SearchAlgorithm.bm25:
+        break;
+      case SearchAlgorithm.qps:
+        final resultMap = <int, (double, int)>{};
+        matchedDocs.forEach((prop, docs) {
+          qpsSearchString(
+            tokens: matchedTerms[prop]!.toList(),
+            exactTerms: queryTerms,
+            radixNode: indexes[prop]!.node as RadixTree,
+            stats: qpsStats[prop]!,
+            boostPerProp: boost[prop] ?? 1.0,
+            resultMap: resultMap,
+            whereFiltersIDs: docs,
           );
-        }
-      }
+        });
+        resultMap.forEach((doc, score) => scores[doc] = score.$1);
+      case SearchAlgorithm.pt15:
+        // PT15 stores every prefix of each word, so the query's own terms
+        // already reach the longer words a prefix matched.
+        matchedDocs.forEach((prop, docs) {
+          pt15
+              .searchString(
+                tokens: queryTerms,
+                positionsStorage: indexes[prop]!.node as pt15.PositionsStorage,
+                boostPerProp: boost[prop] ?? 1.0,
+                whereFiltersIDs: docs,
+              )
+              .forEach((doc, score) => scores[doc] = scores[doc]! + score);
+        });
     }
-
-    // Convert to list and sort by score descending
-    final results = resultsMap.entries
-        .map<TokenScore>((e) => (e.key, e.value))
-        .toList()
-      ..sort((a, b) => b.$2.compareTo(a.$2));
-
-    if (results.isEmpty) return [];
-
-    // threshold = 1: return all results
-    if (threshold == 1) return results;
-
-    // threshold = 0: require all keywords
-    if (threshold == 0) {
-      if (keywordsCount == 1) return results;
-
-      // Verify all tokens were found
-      for (final token in tokens) {
-        if (tokenFoundMap[token] != true) return [];
-      }
-
-      // Filter to documents matching all keywords in at least one property
-      return results.where((r) {
-        final propertyMatches = keywordMatchesMap[r.$1];
-        if (propertyMatches == null) return false;
-        return propertyMatches.values.any((m) => m == keywordsCount);
-      }).toList();
-    }
-
-    // Partial threshold: full matches + percentage of partial matches
-    final fullMatches = results.where((r) {
-      final propertyMatches = keywordMatchesMap[r.$1];
-      if (propertyMatches == null) return false;
-      return propertyMatches.values.any((m) => m == keywordsCount);
-    }).toList();
-
-    if (fullMatches.isNotEmpty) {
-      final fullMatchIds = fullMatches.map((r) => r.$1).toSet();
-      final remaining =
-          results.where((r) => !fullMatchIds.contains(r.$1)).toList();
-      final additionalCount = (remaining.length * threshold).ceil();
-      return [...fullMatches, ...remaining.take(additionalCount)];
-    }
-
-    return results;
+    final byDoc = scores.entries.map<TokenScore>((e) => (e.key, e.value));
+    return byDoc.toList()
+      ..sort((a, b) {
+        final byScore = b.$2.compareTo(a.$2);
+        return byScore != 0 ? byScore : a.$1.compareTo(b.$1);
+      });
   }
 
-  // ---------------------------------------------------------------------------
-  // QPS search
-  // ---------------------------------------------------------------------------
-
-  List<TokenScore> _searchQPS({
-    required String term,
-    required Tokenizer tokenizer,
-    required List<String> propertiesToSearch,
-    bool exact = false,
-    int tolerance = 0,
-    Map<String, double> boost = const {},
-    Set<int>? whereFiltersIDs,
-    String? language,
-  }) {
-    final tokens = tokenizer.tokenize(term);
-    final resultMap = <int, (double, int)>{};
-
-    for (final prop in propertiesToSearch) {
-      if (!indexes.containsKey(prop)) continue;
-
-      final tree = indexes[prop]!;
-      if (tree.type != TreeType.radix) {
-        throw QueryException(
-          "Property '$prop' is not a searchable string field "
-          '(type: ${tree.type})',
-        );
-      }
-
-      final boostPerProp = boost[prop] ?? 1.0;
-      if (boostPerProp <= 0) {
-        throw QueryException(
-          'Invalid boost value: $boostPerProp. '
-          'Boost must be greater than 0.',
-        );
-      }
-
-      final stats = qpsStats[prop]!;
-      final node = tree.node as RadixTree;
-
-      qpsSearchString(
-        tokens: tokens,
-        radixNode: node,
-        exact: exact,
-        tolerance: tolerance,
-        stats: stats,
-        boostPerProp: boostPerProp,
-        resultMap: resultMap,
-        whereFiltersIDs: whereFiltersIDs,
-      );
-    }
-
-    // Extract score (first element of tuple) and sort descending
-    final results = resultMap.entries
-        .map<TokenScore>((e) => (e.key, e.value.$1))
-        .toList()
-      ..sort((a, b) => b.$2.compareTo(a.$2));
-
-    return results;
-  }
-
-  // ---------------------------------------------------------------------------
-  // PT15 search
-  // ---------------------------------------------------------------------------
-
-  List<TokenScore> _searchPT15({
-    required String term,
-    required Tokenizer tokenizer,
-    required List<String> propertiesToSearch,
-    Map<String, double> boost = const {},
-    Set<int>? whereFiltersIDs,
-  }) {
-    final propertyStorages = <String, pt15.PositionsStorage>{};
-
-    for (final prop in propertiesToSearch) {
-      if (!indexes.containsKey(prop)) continue;
-
-      final tree = indexes[prop]!;
-      if (tree.type != TreeType.position) {
-        throw QueryException(
-          "Property '$prop' is not a searchable string field "
-          '(type: ${tree.type})',
-        );
-      }
-
-      propertyStorages[prop] = tree.node as pt15.PositionsStorage;
-    }
-
-    final results = pt15.searchProperties(
-      tokenizer: tokenizer,
-      term: term,
-      propertyStorages: propertyStorages,
-      boost: boost,
-      whereFiltersIDs: whereFiltersIDs,
-    );
-
-    // Sort by score descending
-    return results..sort((a, b) => b.$2.compareTo(a.$2));
-  }
-
-  /// Calculates BM25 scores for matching documents.
-  ///
-  /// Matches Orama's `calculateResultScores` from `index.ts:408-455`.
-  void _calculateResultScores(
-    String prop,
-    String term,
-    List<int> ids,
-    BM25Params relevance,
-    Map<int, double> resultsMap,
-    double boostPerProperty,
-    Set<int>? whereFiltersIDs,
-    Map<int, Map<String, int>> keywordMatchesMap,
+  /// The words of document [docId] that [query] matched, by field, as
+  /// (position, term) pairs; see [fieldWords] for positions. Fields of
+  /// [propertiesToSearch] that do not satisfy the whole query are left out.
+  Map<String, Set<(int, String)>> matchedWords(
+    Query query,
+    int docId,
+    List<String> propertiesToSearch,
   ) {
-    final avgFL = avgFieldLength[prop] ?? 0;
-    final fLengths = fieldLengths[prop] ?? {};
-    final occurrences = tokenOccurrences[prop] ?? {};
-    final freqs = frequencies[prop] ?? {};
-
-    final termOccurrences = occurrences[term] ?? 0;
-
-    for (final internalId in ids) {
-      if (whereFiltersIDs != null && !whereFiltersIDs.contains(internalId)) {
-        continue;
-      }
-
-      // Track keyword matches per property
-      keywordMatchesMap.putIfAbsent(internalId, () => {});
-      final propertyMatches = keywordMatchesMap[internalId]!;
-      propertyMatches[prop] = (propertyMatches[prop] ?? 0) + 1;
-
-      final tf = freqs[internalId]?[term] ?? 0;
-      final fieldLen = fLengths[internalId] ?? 0;
-
-      final score = bm25(
-        tf: tf,
-        matchingCount: termOccurrences,
-        docsCount: _docsCount,
-        fieldLength: fieldLen,
-        averageFieldLength: avgFL,
-        params: relevance,
-      );
-
-      final boostedScore = score * boostPerProperty;
-      resultsMap[internalId] = (resultsMap[internalId] ?? 0) + boostedScore;
+    final matched = <String, Set<(int, String)>>{};
+    for (final prop in propertiesToSearch) {
+      final field = _resolve(query, prop);
+      final words = <(int, String)>{};
+      if (field != null && field.matches(docId, words)) matched[prop] = words;
     }
+    return matched;
+  }
+
+  _FieldQuery? _resolve(Query query, String prop) {
+    if (query.isEmpty ||
+        !query.tokenizer.tokenizeSkipProperties.contains(prop)) {
+      return _FieldQuery.resolve(query, positions[prop]);
+    }
+    return _FieldQuery.whole(
+      query.tokenizer.normalizeToken(prop, query.unquotedInput),
+      positions[prop],
+      prefix: query.clauses.last.prefix,
+    );
+  }
+
+  double _bm25(String prop, String term, int doc, BM25Params relevance) {
+    final tf = frequencies[prop]?[doc]?[term] ?? 0;
+    // Stop words match through positions but are not counted for BM25.
+    if (tf == 0) return 0;
+    return bm25(
+      tf: tf,
+      matchingCount: tokenOccurrences[prop]?[term] ?? 0,
+      docsCount: _docsCount,
+      fieldLength: fieldLengths[prop]?[doc] ?? 0,
+      averageFieldLength: avgFieldLength[prop] ?? 0,
+      params: relevance,
+    );
   }
 
   /// Resolves a dot-separated path in a nested map.
@@ -1284,6 +1189,35 @@ final class SearchIndex {
     };
   }
 
+  static Map<String, FieldPositions> _deserializePositions(Object? raw) {
+    if (raw == null) {
+      throw const SerializationException(
+        'Missing "index.positions". Rebuild the index from the source records.',
+      );
+    }
+    final rawMap = _asMap(raw, 'Invalid "index.positions" payload');
+    final positions = <String, FieldPositions>{};
+    for (final MapEntry(key: prop, value: terms) in rawMap.entries) {
+      final field =
+          positions[_asString(prop, 'Invalid property in positions')] =
+              FieldPositions();
+      for (final MapEntry(key: term, value: docs)
+          in _asMap(terms, 'Invalid positions for "$prop"').entries) {
+        for (final MapEntry(key: doc, value: at)
+            in _asMap(docs, 'Invalid postings for "$prop"').entries) {
+          field.add(
+            _asString(term, 'Invalid term in positions for "$prop"'),
+            int.parse(_asString(doc, 'Invalid document in "$prop" positions')),
+            Int32List.fromList(
+              _asList(at, 'Invalid positions in "$prop"').cast<int>(),
+            ),
+          );
+        }
+      }
+    }
+    return positions;
+  }
+
   static Map<String, Map<String, int>> _deserializeTokenOccurrences(
     Object? raw,
   ) {
@@ -1442,5 +1376,187 @@ final class SearchIndex {
       throw SerializationException(message);
     }
     return raw;
+  }
+}
+
+// A query word in one field: its distance in words from its clause's first
+// word, and the terms it accepts with their postings, read by document.
+final class _Word {
+  _Word(this.offset, List<MapEntry<String, Map<int, Int32List>>> terms)
+      : _term = terms.length == 1 ? terms.single.key : null,
+        _postings = terms.length == 1 ? terms.single.value : null,
+        _grouped = terms.length == 1 ? null : _group(terms);
+
+  final int offset;
+
+  // A word with one term reads that term's postings directly.
+  final String? _term;
+  final Map<int, Int32List>? _postings;
+
+  // A word with several terms groups them by document once, so a short
+  // prefix costs one pass over its postings instead of one per candidate.
+  final Map<int, List<_Posting>>? _grouped;
+
+  static Map<int, List<_Posting>> _group(
+    List<MapEntry<String, Map<int, Int32List>>> terms,
+  ) {
+    final grouped = <int, List<_Posting>>{};
+    for (final MapEntry(key: term, value: postings) in terms) {
+      postings.forEach((doc, at) => (grouped[doc] ??= []).add((term, at)));
+    }
+    return grouped;
+  }
+
+  Iterable<int> get docs => _postings?.keys ?? _grouped!.keys;
+
+  int get docCount => _postings?.length ?? _grouped!.length;
+
+  bool holds(int doc) =>
+      _postings?.containsKey(doc) ?? _grouped!.containsKey(doc);
+
+  // The word's terms in [doc], with their positions there.
+  List<_Posting> postingsIn(int doc) {
+    if (_postings case final postings?) {
+      final at = postings[doc];
+      return at == null ? const [] : [(_term!, at)];
+    }
+    return _grouped![doc] ?? const [];
+  }
+}
+
+// A term and its word positions in one document.
+typedef _Posting = (String term, Int32List at);
+
+// A query resolved against one string field's positions.
+final class _FieldQuery {
+  _FieldQuery(this._clauses);
+
+  // Null when the query is empty or some word has no term in the field.
+  static _FieldQuery? resolve(Query query, FieldPositions? positions) {
+    if (positions == null || query.isEmpty) return null;
+    final clauses = <List<_Word>>[];
+    for (final clause in query.clauses) {
+      final first = clause.tokens.first.position;
+      final last = clause.tokens.length - 1;
+      final words = <_Word>[];
+      for (final (i, token) in clause.tokens.indexed) {
+        final word = _word(
+          positions,
+          token.term,
+          prefix: clause.prefix && i == last,
+          offset: token.position - first,
+        );
+        if (word == null) return null;
+        words.add(word);
+      }
+      clauses.add(words);
+    }
+    return _FieldQuery(clauses);
+  }
+
+  // A field that holds each value as one term: [term] must equal a value's
+  // term, or begin it when [prefix] is set.
+  static _FieldQuery? whole(
+    String term,
+    FieldPositions? positions, {
+    required bool prefix,
+  }) {
+    if (positions == null || term.isEmpty) return null;
+    final word = _word(positions, term, prefix: prefix, offset: 0);
+    return word == null
+        ? null
+        : _FieldQuery([
+            [word],
+          ]);
+  }
+
+  static _Word? _word(
+    FieldPositions positions,
+    String term, {
+    required bool prefix,
+    required int offset,
+  }) {
+    final terms = prefix
+        ? positions.withPrefix(term)
+        : [
+            if (positions[term] case final docs?) MapEntry(term, docs),
+          ];
+    return terms.isEmpty ? null : _Word(offset, terms);
+  }
+
+  final List<List<_Word>> _clauses;
+
+  // Documents that hold a term of every word, in no particular order.
+  Iterable<int> candidates() {
+    final words = [for (final clause in _clauses) ...clause]
+      ..sort((a, b) => a.docCount - b.docCount);
+    final rest = words.skip(1).toList();
+    return words.first.docs.where((doc) => rest.every((w) => w.holds(doc)));
+  }
+
+  /// Whether [doc] satisfies every clause, adding each matched
+  /// (position, term) to [collect] when given.
+  bool matches(int doc, [Set<(int, String)>? collect]) =>
+      _clauses.every((clause) => _clause(clause, doc, collect));
+
+  // The terms of every word that [doc] holds.
+  Set<String> termsIn(int doc) => {
+        for (final clause in _clauses)
+          for (final word in clause)
+            for (final (term, _) in word.postingsIn(doc)) term,
+      };
+
+  static bool _clause(
+    List<_Word> words,
+    int doc,
+    Set<(int, String)>? collect,
+  ) {
+    var found = false;
+    for (final (term, at) in words.first.postingsIn(doc)) {
+      for (final start in at) {
+        if (!words.skip(1).every((w) => _at(w, doc, start + w.offset))) {
+          continue;
+        }
+        if (collect == null) return true;
+        found = true;
+        collect.add((start, term));
+        for (final w in words.skip(1)) {
+          _at(w, doc, start + w.offset, collect);
+        }
+      }
+    }
+    return found;
+  }
+
+  // Whether a term of [word] sits at [position] in [doc], adding each such
+  // (position, term) to [collect] when given.
+  static bool _at(
+    _Word word,
+    int doc,
+    int position, [
+    Set<(int, String)>? collect,
+  ]) {
+    var found = false;
+    for (final (term, at) in word.postingsIn(doc)) {
+      if (!_contains(at, position)) continue;
+      if (collect == null) return true;
+      found = true;
+      collect.add((position, term));
+    }
+    return found;
+  }
+
+  static bool _contains(Int32List sorted, int value) {
+    var low = 0;
+    var high = sorted.length;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if (sorted[mid] < value) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    return low < sorted.length && sorted[low] == value;
   }
 }
