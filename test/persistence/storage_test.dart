@@ -15,7 +15,7 @@ SearchlightIndexComponent _testIndexComponent(String id) {
       required schema,
       required algorithm,
     }) =>
-        SearchIndex.create(schema: schema, algorithm: algorithm),
+        IndexManager.create(schema: schema, algorithm: algorithm),
   );
 }
 

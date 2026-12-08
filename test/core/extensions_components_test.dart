@@ -42,7 +42,7 @@ void main() {
           required schema,
           required algorithm,
         }) =>
-            SearchIndex.create(schema: schema, algorithm: algorithm),
+            IndexManager.create(schema: schema, algorithm: algorithm),
       );
 
       final resolved = resolveExtensions(
@@ -191,7 +191,7 @@ void main() {
           required schema,
           required algorithm,
         }) =>
-            SearchIndex.create(schema: schema, algorithm: algorithm),
+            IndexManager.create(schema: schema, algorithm: algorithm),
       );
       final pluginIndex = SearchlightIndexComponent(
         id: 'test.index.plugin',
@@ -199,7 +199,7 @@ void main() {
           required schema,
           required algorithm,
         }) =>
-            SearchIndex.create(schema: schema, algorithm: algorithm),
+            IndexManager.create(schema: schema, algorithm: algorithm),
       );
 
       expect(
@@ -231,7 +231,7 @@ void main() {
           required schema,
           required algorithm,
         }) =>
-            SearchIndex.create(schema: schema, algorithm: algorithm),
+            IndexManager.create(schema: schema, algorithm: algorithm),
       );
       final secondIndex = SearchlightIndexComponent(
         id: 'test.index.second',
@@ -239,7 +239,7 @@ void main() {
           required schema,
           required algorithm,
         }) =>
-            SearchIndex.create(schema: schema, algorithm: algorithm),
+            IndexManager.create(schema: schema, algorithm: algorithm),
       );
 
       expect(
@@ -281,7 +281,7 @@ void main() {
         }) {
           indexCreateCalls++;
           capturedAlgorithm = algorithm;
-          return SearchIndex.create(schema: schema, algorithm: algorithm);
+          return IndexManager.create(schema: schema, algorithm: algorithm);
         },
       );
       final sorterComponent = SearchlightSorterComponent(
@@ -323,7 +323,7 @@ void main() {
           required algorithm,
         }) {
           indexCreateCalls++;
-          return SearchIndex.create(schema: schema, algorithm: algorithm);
+          return IndexManager.create(schema: schema, algorithm: algorithm);
         },
       );
       final sorterComponent = SearchlightSorterComponent(

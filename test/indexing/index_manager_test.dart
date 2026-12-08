@@ -11,7 +11,7 @@ import 'package:searchlight/src/trees/radix_tree.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('SearchIndex', () {
+  group('IndexManager', () {
     group('create', () {
       test('builds correct tree types from schema', () {
         final schema = Schema({
@@ -21,7 +21,7 @@ void main() {
           'category': const TypedField(SchemaType.enumType),
         });
 
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
 
         expect(index.treeTypeAt('title'), TreeType.radix);
         expect(index.treeTypeAt('price'), TreeType.avl);
@@ -34,7 +34,7 @@ void main() {
         final schema = Schema({
           'price': const TypedField(SchemaType.number),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tree = index.indexes['price']!.node as AVLTree<num, int>;
         // Orama: new AVLTree<number, InternalDocumentID>(0, [])
         expect(tree.root, isNotNull);
@@ -47,7 +47,7 @@ void main() {
         final schema = Schema({
           'scores': const TypedField(SchemaType.numberArray),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tree = index.indexes['scores']!.node as AVLTree<num, int>;
         expect(tree.root, isNotNull);
         expect(tree.root!.key, 0);
@@ -60,7 +60,7 @@ void main() {
         final schema = Schema({
           'title': const TypedField(SchemaType.string),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tokenizer = Tokenizer(allowDuplicates: true);
 
         index.insertDocument(
@@ -80,7 +80,7 @@ void main() {
         final schema = Schema({
           'price': const TypedField(SchemaType.number),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tokenizer = Tokenizer(allowDuplicates: true);
 
         index.insertDocument(
@@ -97,7 +97,7 @@ void main() {
         final schema = Schema({
           'active': const TypedField(SchemaType.boolean),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tokenizer = Tokenizer(allowDuplicates: true);
 
         index
@@ -121,7 +121,7 @@ void main() {
         final schema = Schema({
           'title': const TypedField(SchemaType.string),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tokenizer = Tokenizer(allowDuplicates: true);
 
         // Doc 1: "hello world" => 2 tokens
@@ -162,7 +162,7 @@ void main() {
           final schema = Schema({
             'title': const TypedField(SchemaType.string),
           });
-          final index = SearchIndex.create(schema: schema);
+          final index = IndexManager.create(schema: schema);
           final tokenizer = Tokenizer(allowDuplicates: true);
 
           index.insertDocument(
@@ -179,7 +179,7 @@ void main() {
         final schema = Schema({
           'category': const TypedField(SchemaType.enumType),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tokenizer = Tokenizer(allowDuplicates: true);
 
         index.insertDocument(
@@ -197,7 +197,7 @@ void main() {
         final schema = Schema({
           'tags': const TypedField(SchemaType.stringArray),
         });
-        final index = SearchIndex.create(
+        final index = IndexManager.create(
           schema: schema,
           algorithm: SearchAlgorithm.qps,
         );
@@ -224,7 +224,7 @@ void main() {
           final schema = Schema({
             'tags': const TypedField(SchemaType.stringArray),
           });
-          final index = SearchIndex.create(
+          final index = IndexManager.create(
             schema: schema,
             algorithm: SearchAlgorithm.qps,
           );
@@ -255,7 +255,7 @@ void main() {
           'price': const TypedField(SchemaType.number),
           'active': const TypedField(SchemaType.boolean),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tokenizer = Tokenizer(allowDuplicates: true);
 
         index.insertDocument(
@@ -286,7 +286,7 @@ void main() {
         final schema = Schema({
           'title': const TypedField(SchemaType.string),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tokenizer = Tokenizer(
           allowDuplicates: true,
           useDefaultStopWords: false,
@@ -322,7 +322,7 @@ void main() {
         final schema = Schema({
           'tags': const TypedField(SchemaType.stringArray),
         });
-        final index = SearchIndex.create(schema: schema);
+        final index = IndexManager.create(schema: schema);
         final tokenizer = Tokenizer(
           allowDuplicates: true,
           useDefaultStopWords: false,
@@ -360,7 +360,7 @@ void main() {
     });
 
     group('search', () {
-      late SearchIndex index;
+      late IndexManager index;
       late Tokenizer tokenizer;
 
       setUp(() {
@@ -368,7 +368,7 @@ void main() {
           'title': const TypedField(SchemaType.string),
           'body': const TypedField(SchemaType.string),
         });
-        index = SearchIndex.create(schema: schema);
+        index = IndexManager.create(schema: schema);
         tokenizer = Tokenizer(allowDuplicates: true);
 
         index
@@ -484,7 +484,7 @@ void main() {
           'title': const TypedField(SchemaType.string),
           'price': const TypedField(SchemaType.number),
         });
-        final idx = SearchIndex.create(schema: schema);
+        final idx = IndexManager.create(schema: schema);
         final tok = Tokenizer(allowDuplicates: true);
         idx.insertDocument(
           docId: 1,
@@ -507,7 +507,7 @@ void main() {
         final schema = Schema({
           'tags': const TypedField(SchemaType.stringArray),
         });
-        final idx = SearchIndex.create(schema: schema);
+        final idx = IndexManager.create(schema: schema);
         final tok = Tokenizer(allowDuplicates: true);
 
         idx.insertDocument(
@@ -527,7 +527,7 @@ void main() {
           final schema = Schema({
             'tags': const TypedField(SchemaType.stringArray),
           });
-          final idx = SearchIndex.create(schema: schema);
+          final idx = IndexManager.create(schema: schema);
           final tokenizer = Tokenizer(
             allowDuplicates: true,
             useDefaultStopWords: false,
@@ -562,7 +562,7 @@ void main() {
           useDefaultStopWords: false,
         );
 
-        final idx = SearchIndex.create(schema: schema)
+        final idx = IndexManager.create(schema: schema)
           ..insertDocument(
             docId: 1,
             data: {
@@ -585,7 +585,7 @@ void main() {
             tokenizer: tokenizer,
           );
 
-        final fresh = SearchIndex.create(schema: schema)
+        final fresh = IndexManager.create(schema: schema)
           ..insertDocument(
             docId: 2,
             data: {
@@ -621,7 +621,7 @@ void main() {
         final schema = Schema({
           'title': const TypedField(SchemaType.string),
         });
-        final idx = SearchIndex.create(schema: schema);
+        final idx = IndexManager.create(schema: schema);
         final tok = Tokenizer(allowDuplicates: true);
 
         // Insert should work correctly even with same token in different props
@@ -641,7 +641,7 @@ void main() {
           final schema = Schema({
             'title': const TypedField(SchemaType.string),
           });
-          final idx = SearchIndex.create(schema: schema);
+          final idx = IndexManager.create(schema: schema);
           final tok = Tokenizer(allowDuplicates: true);
 
           idx.insertDocument(

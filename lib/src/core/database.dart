@@ -65,7 +65,7 @@ final class Searchlight {
     required SearchlightHookRuntime hookRuntime,
     required bool hasCustomStemmer,
     required bool hasInjectedTokenizer,
-    required SearchIndex index,
+    required IndexManager index,
     required Tokenizer tokenizer,
     required SearchlightDocumentsStore documentsStore,
     required SearchlightPinningStore pinningStore,
@@ -370,7 +370,7 @@ final class Searchlight {
       language: tokenizerLanguage,
     );
     final index = hasSerializedIndex
-        ? SearchIndex.fromJson(
+        ? IndexManager.fromJson(
             _asObjectMap(json['index'], 'Missing or invalid "index" in JSON'),
             algorithm: createdIndex.algorithm,
           )
@@ -439,9 +439,9 @@ final class Searchlight {
   final SearchlightHookRuntime _hookRuntime;
 
   /// The search index managing per-field trees and scoring data.
-  final SearchIndex _index;
+  final IndexManager _index;
 
-  /// The algorithm the underlying [SearchIndex] was created with.
+  /// The algorithm the underlying [IndexManager] was created with.
   ///
   /// Exposed for testing/verification. Should match [algorithm].
   SearchAlgorithm get indexAlgorithm => _index.algorithm;
@@ -1129,7 +1129,7 @@ final class Searchlight {
 
     return {
       for (final path in propertyList)
-        path: SearchIndex.resolveValue(data, path),
+        path: IndexManager.resolveValue(data, path),
     };
   }
 
@@ -1260,7 +1260,7 @@ final class Searchlight {
 
       final value = resolvedProperties != null
           ? resolvedProperties[prop]
-          : SearchIndex.resolveValue(data, prop);
+          : IndexManager.resolveValue(data, prop);
       if (value == null) continue;
 
       _sortIndex.insert(property: prop, docId: docId, value: value);
@@ -1856,7 +1856,7 @@ final class Searchlight {
       // Ranges address the hit's document, so a field whose indexed text a
       // property resolver took from elsewhere gets none.
       if (value == null ||
-          !_sameText(value, SearchIndex.resolveValue(data, prop))) {
+          !_sameText(value, IndexManager.resolveValue(data, prop))) {
         return;
       }
       for (final word in fieldWords(_tokenizer, prop, value)) {

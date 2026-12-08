@@ -279,7 +279,7 @@ Filter not(Map<String, Filter> filter) => NotFilter(filter);
 /// - Properties are ANDed (intersection across all property filters).
 /// - Logical operators (and/or/not) compose recursively.
 Set<int> searchByWhereClause(
-  SearchIndex index,
+  IndexManager index,
   Map<String, Filter> filters, {
   required Set<int> existingDocIds,
   Tokenizer? tokenizer,

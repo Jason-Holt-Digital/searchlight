@@ -24,7 +24,7 @@ final defaultSearchlightIndexComponent = SearchlightIndexComponent(
     required schema,
     required algorithm,
   }) =>
-      SearchIndex.create(schema: schema, algorithm: algorithm),
+      IndexManager.create(schema: schema, algorithm: algorithm),
 );
 
 /// Built-in sorter component descriptor.

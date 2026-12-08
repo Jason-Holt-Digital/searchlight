@@ -163,8 +163,8 @@ List<FieldWord> fieldWords(Tokenizer tokenizer, String prop, Object value) {
 /// The search index managing per-field tree indexes and BM25 scoring data.
 ///
 /// Matches Orama's `Index` interface from `index.ts`.
-final class SearchIndex {
-  SearchIndex._({
+final class IndexManager {
+  IndexManager._({
     required this.algorithm,
     required this.indexes,
     required this.searchableProperties,
@@ -177,11 +177,11 @@ final class SearchIndex {
     required this.positions,
   });
 
-  /// Creates a [SearchIndex] from a [Schema], mapping each field to the
+  /// Creates a [IndexManager] from a [Schema], mapping each field to the
   /// appropriate tree type.
   ///
   /// Matches Orama's `create` function from `index.ts:138-212`.
-  factory SearchIndex.create({
+  factory IndexManager.create({
     required Schema schema,
     SearchAlgorithm algorithm = SearchAlgorithm.bm25,
   }) {
@@ -208,7 +208,7 @@ final class SearchIndex {
       qpsStats: qpsStats,
     );
 
-    return SearchIndex._(
+    return IndexManager._(
       algorithm: algorithm,
       indexes: indexes,
       searchableProperties: searchableProperties,
@@ -222,8 +222,8 @@ final class SearchIndex {
     );
   }
 
-  /// Restores a [SearchIndex] from serialized component state.
-  factory SearchIndex.fromJson(
+  /// Restores a [IndexManager] from serialized component state.
+  factory IndexManager.fromJson(
     Map<String, Object?> json, {
     required SearchAlgorithm algorithm,
   }) {
@@ -285,7 +285,7 @@ final class SearchIndex {
           property: entry.key as String,
         ),
     };
-    return SearchIndex._(
+    return IndexManager._(
       algorithm: algorithm,
       indexes: indexes,
       searchableProperties: rawSearchableProperties.cast<String>(),
