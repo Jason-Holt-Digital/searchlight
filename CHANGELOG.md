@@ -4,6 +4,31 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `Query.parse` and `Query.matches`: one matching rule for every search
+  surface. Every word is required, quoted text is a phrase, the last word also
+  matches as a prefix, punctuation is ignored (`d12+` searches `d12`), and a
+  query of only stop words searches them as plain words.
+- `Tokenizer.analyze`, which returns each word as a `Token` with its start
+  and end offsets and its word position.
+
+### Changed
+
+- **Breaking:** the tokenizer splits words the same way for every language:
+  runs of Unicode letters, combining marks, and digits. Apostrophes and
+  underscores now split words (`don't` is `don` and `t`).
+- **Breaking:** a hyphenated word is indexed as its parts and the joined word,
+  so `grid-based` yields `grid`, `based`, and `gridbased`.
+- **Breaking:** diacritics are removed before stemming, and letters outside
+  Latin-1 and Latin Extended-A also lose combining accents. `Jérémie` and
+  `jeremie` now produce the same term. `ß` folds to `ss` (Orama's table
+  folds it to `s`), so `Straße` and `strasse` match.
+- **Breaking:** `currentFormatVersion` is now 2. Restoring a version 1
+  snapshot (any index persisted by 0.2.x, whose terms come from the old
+  tokenizer) throws `SerializationException`. Rebuild the index from the
+  source records after upgrading.
+
 ### Fixed
 
 - The built-in English stop-word list now includes `a`. With

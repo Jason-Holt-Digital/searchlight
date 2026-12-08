@@ -21,12 +21,12 @@ void main() {
     golden = loadGolden('tool/searchbench/golden.yaml');
   });
 
-  List<String?> failures(List<GoldenCase> cases) => [
+  List<String?> failures(List<GoldenCase> cases, {List<Engine>? using}) => [
         for (final r in check(
           books: books,
           cases: cases,
           corpusName: 'public',
-          engines: engines,
+          engines: using ?? engines,
         ))
           if (r.failure != null) '${r.golden.id}: ${r.failure}',
       ];
@@ -47,7 +47,8 @@ void main() {
       );
 
   test('unchanged pass and known-fail cases hold', () {
-    final unchanged = golden.where((c) => c.id == 'fireball' || c.id == 'the');
+    final unchanged =
+        golden.where((c) => c.id == 'fireball' || c.id == 'dragon');
     expect(failures(unchanged.toList()), isEmpty);
   });
 
@@ -87,7 +88,7 @@ void main() {
   test('a pass case the engine fails fails the check', () {
     final the = golden.singleWhere((c) => c.id == 'the');
     expect(
-      failures([copy(the, knownFail: false)]),
+      failures([the], using: [_NoHits()]),
       [contains('missed 581 and returned 0 wrong pages')],
     );
   });
@@ -99,4 +100,27 @@ void main() {
       [matches(RegExp(r'missed 0 and returned [1-9]\d* wrong pages'))],
     );
   });
+}
+
+final class _NoHits implements Engine {
+  @override
+  String get name => statusEngine;
+
+  @override
+  List<String> matches(String query) => const [];
+
+  @override
+  void addBook(Book book) {}
+
+  @override
+  void removeBook(String bookId) {}
+
+  @override
+  void query(String query, List<String> bookIds) {}
+
+  @override
+  Future<void> save() async {}
+
+  @override
+  Future<void> close() async {}
 }

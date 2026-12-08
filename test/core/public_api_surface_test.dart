@@ -1,9 +1,16 @@
 import 'dart:io';
 
+import 'package:searchlight/searchlight.dart';
 import 'package:test/test.dart';
 
 void main() {
   group('public API surface', () {
+    test('searchlight barrel exports Query, Token and Tokenizer.analyze', () {
+      final query = Query.parse('"magic missile"');
+      expect(query.clauses.first.tokens.first.start, 1);
+      expect(Tokenizer().analyze('x'), [const Token('x', 0, 1, 0)]);
+    });
+
     test('searchlight barrel no longer exports built-in highlight types',
         () async {
       final barrel = File('${Directory.current.path}/lib/searchlight.dart');

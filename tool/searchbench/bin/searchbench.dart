@@ -89,8 +89,7 @@ Future<void> main(List<String> args) async {
       report
         ..addAll(_corpusSize(books))
         ..['queries'] = [
-          for (final q in queries)
-            _overlap(q, searchlight.matches(q), fts5.matches(q)),
+          for (final q in queries) _overlap(q, searchlight, fts5),
         ];
     case 'perf':
       final baseline = options['baseline'];
@@ -155,15 +154,15 @@ Map<String, Object?> _corpusSize(List<Book> books) => {
       'pages': books.fold<int>(0, (n, b) => n + b.pages.length),
     };
 
-Map<String, Object?> _overlap(String q, List<String> a, List<String> b) {
-  final sa = a.toSet();
-  final sb = b.toSet();
+Map<String, Object?> _overlap(String q, Engine searchlight, Engine fts5) {
+  final sa = searchlight.matches(q).toSet();
+  final sb = fts5.matches(q).toSet();
   final both = sa.intersection(sb).length;
   final union = sa.union(sb).length;
   return {
     'query': q,
-    'searchlight': sa.length,
-    'fts5': sb.length,
+    searchlight.name: sa.length,
+    fts5.name: sb.length,
     'both': both,
     'onlySearchlight': sa.length - both,
     'onlyFts5': sb.length - both,

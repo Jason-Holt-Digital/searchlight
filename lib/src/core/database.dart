@@ -210,14 +210,17 @@ final class Searchlight {
     SearchlightComponents? components,
   }) {
     // 1. Check format version.
-    // E2 fix: reject future versions but accept current and past versions.
-    // When a future version bump adds structural changes, add migration logic
-    // here (e.g., `if (version == 1) json = _migrateFromV1(json);`).
     final version = json['formatVersion'];
     if (version is! int || version > currentFormatVersion) {
       throw SerializationException(
         'Incompatible format version: $version '
         '(max supported: $currentFormatVersion)',
+      );
+    }
+    if (version < currentFormatVersion) {
+      throw SerializationException(
+        'Format version $version holds terms from an older analyzer. '
+        'Rebuild the index from the source records.',
       );
     }
 

@@ -1,12 +1,76 @@
+import 'package:meta/meta.dart';
 import 'package:searchlight/src/text/diacritics.dart';
 import 'package:searchlight/src/text/languages.dart';
 import 'package:searchlight/src/text/stemmer.dart';
 import 'package:searchlight/src/text/stop_words.dart';
 
-/// Tokenizer matching Orama's DefaultTokenizer pipeline.
+/// One word of analyzed text, with where it came from.
+@immutable
+final class Token {
+  /// Creates a token.
+  const Token(
+    this.term,
+    this.start,
+    this.end,
+    this.position, {
+    this.joined = false,
+  });
+
+  /// The normalized word: lowercased, diacritics removed, and stemmed when
+  /// the tokenizer stems.
+  final String term;
+
+  /// UTF-16 offset of the word's first code unit in the analyzed text.
+  final int start;
+
+  /// UTF-16 offset just past the word's last code unit.
+  final int end;
+
+  /// The word's ordinal in the text. Dropped stop words still count, so the
+  /// distance between two positions is the distance between the words.
+  final int position;
+
+  /// Whether this token is a hyphenated word with its parts rejoined, such
+  /// as `gridbased` for `grid-based`. It spans the whole hyphenated word and
+  /// shares its position with the first part.
+  final bool joined;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Token &&
+      other.term == term &&
+      other.start == start &&
+      other.end == end &&
+      other.position == position &&
+      other.joined == joined;
+
+  @override
+  int get hashCode => Object.hash(term, start, end, position, joined);
+
+  @override
+  String toString() =>
+      'Token($term, $start, $end, $position${joined ? ', joined' : ''})';
+}
+
+// A word is a run of letters, combining marks, and digits. A hyphen between
+// two letters joins two runs into one hyphenated word.
+final _word = RegExp(
+  r'[\p{L}\p{N}][\p{L}\p{M}\p{N}]*'
+  r'(?:(?<=\p{L})[\-\u2010\u2011](?=\p{L})[\p{L}\p{M}\p{N}]+)*',
+  unicode: true,
+);
+final _hyphen = RegExp('[\\-\u2010\u2011]');
+
+/// The analyzer every Searchlight index and `Query` shares.
 ///
-/// Pipeline: lowercase -> split on language regex -> normalizeToken each ->
-/// filter empty -> trim leading/trailing empty -> optionally deduplicate.
+/// [analyze] splits text into words with their offsets and positions, folds
+/// case and diacritics, drops stop words, and stems. [tokenize] returns only
+/// the terms, for indexing.
+///
+/// A word is a run of Unicode letters, combining marks, and digits, in every
+/// language. Apostrophes and other punctuation split words. A hyphenated word
+/// such as `grid-based` yields its parts (`grid`, `based`) and the joined
+/// word (`gridbased`).
 ///
 /// **Stop words:** By default, NO stop word filtering is applied (matching
 /// Orama's tokenizer default). To opt in:
@@ -25,15 +89,10 @@ import 'package:searchlight/src/text/stop_words.dart';
 /// Built-in stop word lists for 28 languages are available via
 /// [stopWordsForLanguage]. Japanese and Chinese lists are available as
 /// [japaneseStopWords] and [chineseStopWords] constants (not auto-resolved
-/// because the tokenizer has no splitter for those languages).
+/// because the tokenizer does not segment those languages).
 ///
-/// **Searchlight enhancement (Item 8/20):** Orama only has a built-in English
-/// stemmer and throws `MISSING_STEMMER` for non-English languages without a
-/// custom stemmer. Searchlight provides broader stemmer coverage via the
-/// `snowball_stemmer` package, supporting 29 languages out of the box. This
-/// means Searchlight can produce stemmed tokens for non-English languages
-/// where Orama would error. This is an intentional enhancement, not a
-/// divergence.
+/// **Stemming:** Searchlight provides Snowball stemmers for 29 languages
+/// through the `snowball_stemmer` package, where Orama ships only English.
 final class Tokenizer {
   /// Creates a tokenizer with the given configuration.
   ///
@@ -64,7 +123,7 @@ final class Tokenizer {
           language,
         );
 
-  /// The language used for splitting text into tokens.
+  /// The language of the stemmer and the built-in stop words.
   final String language;
 
   /// The resolved stemmer function (null if stemming is disabled).
@@ -85,7 +144,7 @@ final class Tokenizer {
   bool get usesDefaultStopWords => _usesDefaultStopWords;
 
   static String _validateLanguage(String language) {
-    if (!splitters.containsKey(language)) {
+    if (!supportedLanguages.contains(language)) {
       throw ArgumentError.value(
         language,
         'language',
@@ -120,17 +179,69 @@ final class Tokenizer {
   /// Property names to skip tokenization for.
   ///
   /// When a property is listed here, [tokenize] bypasses the normal
-  /// lowercasing and splitter pipeline and instead forwards the raw input
-  /// through [normalizeToken] as a single token. This matches Orama's current
+  /// lowercasing and splitting and instead forwards the raw input through
+  /// [normalizeToken] as a single token. This matches Orama's current
   /// behavior for `tokenizeSkipProperties`.
   final Set<String> tokenizeSkipProperties;
 
   /// Property names to skip stemming for.
   final Set<String> stemmerSkipProperties;
 
-  final Map<String, String> _normalizationCache = {};
+  // Query.matches analyzes whole pages through one long-lived tokenizer, so
+  // the caches are cleared at this size instead of growing with every new
+  // word.
+  static const _maxCacheEntries = 50000;
+  final Map<String, String> _foldCache = {};
+  final Map<String, String> _stemCache = {};
 
-  /// Tokenizes [input] into a list of normalized tokens.
+  /// Splits [input] into words and normalizes each one.
+  ///
+  /// Each [Token] records its offsets in [input] and its word position.
+  /// Stop words are dropped unless [keepStopWords] is true; their positions
+  /// stay counted. Stemming is skipped when [property] is in
+  /// [stemmerSkipProperties].
+  List<Token> analyze(
+    String input, {
+    String? property,
+    bool keepStopWords = false,
+    bool withCache = true,
+  }) {
+    final stem = property == null || !stemmerSkipProperties.contains(property);
+    final stopWords = keepStopWords ? null : _stopWords;
+    final tokens = <Token>[];
+    var position = 0;
+
+    void add(String word, int start, int end, int at, {bool joined = false}) {
+      final lower = word.toLowerCase();
+      if (stopWords != null && stopWords.contains(lower)) return;
+      final term = _normalize(lower, stem: stem, withCache: withCache);
+      tokens.add(Token(term, start, end, at, joined: joined));
+    }
+
+    for (final match in _word.allMatches(input)) {
+      final word = match[0]!;
+      if (!word.contains(_hyphen)) {
+        add(word, match.start, match.end, position++);
+        continue;
+      }
+      add(
+        word.replaceAll(_hyphen, ''),
+        match.start,
+        match.end,
+        position,
+        joined: true,
+      );
+      var partStart = match.start;
+      for (final part in word.split(_hyphen)) {
+        add(part, partStart, partStart + part.length, position++);
+        partStart += part.length + 1;
+      }
+    }
+    return tokens;
+  }
+
+  /// Tokenizes [input] into a list of normalized terms: the terms of
+  /// [analyze], deduplicated unless [allowDuplicates] is set.
   ///
   /// When [property] is in [tokenizeSkipProperties], returns the raw input as
   /// a single normalized token instead of splitting and lowercasing first.
@@ -148,76 +259,57 @@ final class Tokenizer {
       );
     }
 
-    final prop = property ?? '';
-
-    List<String> tokens;
+    final List<String> tokens;
     if (property != null && tokenizeSkipProperties.contains(property)) {
-      tokens = [normalizeToken(prop, input, withCache: withCache)];
+      final token = normalizeToken(property, input, withCache: withCache);
+      tokens = token.isEmpty ? [] : [token];
     } else {
-      final splitRule = splitters[this.language]!;
-      tokens = input
-          .toLowerCase()
-          .split(splitRule)
-          .map((t) => normalizeToken(prop, t, withCache: withCache))
-          .where((t) => t.isNotEmpty)
-          .toList();
+      tokens = [
+        for (final token in analyze(
+          input,
+          property: property,
+          withCache: withCache,
+        ))
+          token.term,
+      ];
     }
 
-    tokens = _trim(tokens);
-
-    if (!allowDuplicates) {
-      return tokens.toSet().toList();
-    }
-
-    return tokens;
+    return allowDuplicates ? tokens : tokens.toSet().toList();
   }
 
-  /// Normalizes a single token: stop word check, optional stemming,
-  /// diacritics replacement.
+  /// Normalizes a single token: stop word check, diacritics removal, then
+  /// stemming unless [property] is in [stemmerSkipProperties]. Returns an
+  /// empty string for a stop word.
   String normalizeToken(
     String property,
     String token, {
     bool withCache = true,
   }) {
-    final key = '$language:$property:$token';
-
-    if (withCache && _normalizationCache.containsKey(key)) {
-      return _normalizationCache[key]!;
-    }
-
-    // Remove stop words
-    if (_stopWords != null && _stopWords.contains(token)) {
-      if (withCache) {
-        _normalizationCache[key] = '';
-      }
-      return '';
-    }
-
-    var result = token;
-
-    // Apply stemming if enabled and property not skipped
-    if (_stemmer != null && !stemmerSkipProperties.contains(property)) {
-      result = _stemmer(result);
-    }
-
-    result = replaceDiacritics(result);
-
-    if (withCache) {
-      _normalizationCache[key] = result;
-    }
-    return result;
+    if (_stopWords != null && _stopWords.contains(token)) return '';
+    return _normalize(
+      token,
+      stem: !stemmerSkipProperties.contains(property),
+      withCache: withCache,
+    );
   }
 
-  static List<String> _trim(List<String> tokens) {
-    var start = 0;
-    var end = tokens.length;
-    while (end > start && tokens[end - 1].isEmpty) {
-      end--;
+  // Folding comes first, so `Jérémie` and `jeremie` always stem alike.
+  String _normalize(
+    String word, {
+    required bool stem,
+    required bool withCache,
+  }) {
+    final stemmer = stem ? _stemmer : null;
+    String apply() {
+      final folded = replaceDiacritics(word);
+      return stemmer == null ? folded : stemmer(folded);
     }
-    while (start < end && tokens[start].isEmpty) {
-      start++;
-    }
-    if (start == 0 && end == tokens.length) return tokens;
-    return tokens.sublist(start, end);
+
+    if (!withCache) return apply();
+    final cache = stemmer == null ? _foldCache : _stemCache;
+    final cached = cache[word];
+    if (cached != null) return cached;
+    if (cache.length >= _maxCacheEntries) cache.clear();
+    return cache[word] = apply();
   }
 }

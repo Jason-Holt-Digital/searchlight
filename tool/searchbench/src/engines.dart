@@ -26,9 +26,15 @@ abstract interface class Engine {
   Future<void> close();
 }
 
-/// Searchlight's public API, queried the way Tome Keeper's Help search does
-/// (lib/help/data/help_search_index.dart): an exact pass on the whole query
-/// plus a half-weight prefix pass on the last word.
+/// Searchlight 0.3 search plus a [Query.matches] filter: one prefix search
+/// per query word finds the pages that hold them all, and [Query.matches]
+/// keeps the ones that satisfy whole words, phrases, and the last-word
+/// prefix. Stop words are indexed, so a query of only stop words can find
+/// them.
+///
+/// This is a stand-in until Searchlight has `search(Query)` (SL-2, issue
+/// #9). `Searchlight.search` alone has no phrase or adjacency rules, so
+/// results here credit the library with matching it does not do yet.
 final class SearchlightEngine implements Engine {
   SearchlightEngine._(this._db, this._file);
 
@@ -36,7 +42,6 @@ final class SearchlightEngine implements Engine {
   factory SearchlightEngine.create([String? file]) => SearchlightEngine._(
         Searchlight.create(
           stemming: true,
-          stopWords: stopWordsForLanguage('english').toList(),
           schema: Schema({
             // An enum, because string fields filter by token, not by value.
             'bookId': const TypedField(SchemaType.enumType),
@@ -54,9 +59,8 @@ final class SearchlightEngine implements Engine {
         file,
       );
 
-  // Same settings as the index. Help injects its tokenizer instead, but an
-  // index with an injected tokenizer cannot be saved.
-  static final _tokenizer = Tokenizer(
+  // The index's analyzer plus English stop words, which drop out of queries.
+  static final _queryTokenizer = Tokenizer(
     stemming: true,
     stopWords: stopWordsForLanguage('english').toList(),
   );
@@ -65,7 +69,7 @@ final class SearchlightEngine implements Engine {
   final String? _file;
 
   @override
-  String get name => 'searchlight';
+  String get name => 'searchlight+query';
 
   @override
   void addBook(Book book) {
@@ -91,31 +95,39 @@ final class SearchlightEngine implements Engine {
 
   @override
   List<String> matches(String query) {
-    final terms = _tokenizer.tokenize(query);
-    if (terms.isEmpty) return const [];
-    final lastWord = query.trim().split(RegExp(r'\s+')).last;
-    final scores = <String, double>{};
-    void add(String term, {required bool exact}) {
-      final result = _db.search(
-        term: term,
-        exact: exact,
-        properties: const ['text', 'alt'],
-        limit: _db.count,
-      );
-      final weight = exact ? 1.0 : 0.5;
-      for (final hit in result.hits) {
-        scores.update(
-          hit.id,
-          (score) => score + hit.score * weight,
-          ifAbsent: () => hit.score * weight,
-        );
-      }
+    final parsed = Query.parse(query, tokenizer: _queryTokenizer);
+    if (parsed.isEmpty) return const [];
+    final words = [
+      for (final clause in parsed.clauses)
+        for (final token in clause.tokens)
+          parsed.input.substring(token.start, token.end),
+    ];
+    // One search per word: with threshold 0, a page with more prefix
+    // matches than query words is dropped.
+    Map<String, double>? scores;
+    var documents = <String, Document>{};
+    for (final word in words) {
+      final hits = _db
+          .search(
+            term: word,
+            properties: const ['text', 'alt'],
+            limit: _db.count,
+          )
+          .hits;
+      final previous = scores;
+      scores = {
+        for (final hit in hits)
+          if (previous == null || previous.containsKey(hit.id))
+            hit.id: (previous?[hit.id] ?? 0) + hit.score,
+      };
+      documents = {for (final hit in hits) hit.id: hit.document};
     }
-
-    add(query, exact: true);
-    if (_tokenizer.tokenize(lastWord).isNotEmpty) add(lastWord, exact: false);
-    return scores.keys.toList()
-      ..sort((a, b) => scores[b]!.compareTo(scores[a]!));
+    final ids = scores!.keys.where((id) {
+      final page = documents[id]!;
+      return parsed.matches(page.getString('text')) ||
+          parsed.matches(page.getString('alt'));
+    }).toList();
+    return ids..sort((a, b) => scores![b]!.compareTo(scores[a]!));
   }
 
   @override

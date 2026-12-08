@@ -76,6 +76,11 @@ dart run tool/searchbench/bin/searchbench.dart diff --corpus tool/searchbench/co
 For each golden query, the pages Searchlight and FTS5 return, their overlap,
 and samples of pages only one engine returns.
 
+Both commands name the Searchlight engine `searchlight+query`: it runs
+Searchlight's per-word prefix search and then filters with `Query.matches`,
+which adds the phrase and adjacency rules `Searchlight.search` does not have
+yet. It stands in until Searchlight has `search(Query)`.
+
 ### perf
 
 ```bash
@@ -92,6 +97,25 @@ report has per-round numbers, medians with min and max, peak RSS, and the
 the core count. `--baseline` adds the ratio of each median to the same
 median in an earlier report. Run it from a compiled executable: that is
 what apps ship, and `dart run` adds JIT warm-up to every step.
+
+### tokenize_perf
+
+```bash
+git worktree add /tmp/sl1-base af8bd5f
+cp tool/searchbench/bin/tokenize_perf.dart /tmp/sl1-base/tool/searchbench/bin/
+(cd /tmp/sl1-base && dart pub get &&
+  dart compile exe tool/searchbench/bin/tokenize_perf.dart -o /tmp/tp-base)
+dart compile exe tool/searchbench/bin/tokenize_perf.dart -o /tmp/tp-branch
+/tmp/tp-base /path/to/corpus; /tmp/tp-branch /path/to/corpus
+```
+
+Times `Tokenizer.tokenize` the way indexing calls it (property name, cache
+off), configured like the searchbench Searchlight engine (stemming, stop
+words indexed), over the text and `alt` of every page: three runs after one
+warm-up. The report gives `pages`, `strings` (two per page) and `ms`. The
+base checkout lacks the file, so copy it in as above, then run the two
+executables in alternation and compare medians.
+
 ## Public and Private Validation Data
 
 Committed public-safe data:

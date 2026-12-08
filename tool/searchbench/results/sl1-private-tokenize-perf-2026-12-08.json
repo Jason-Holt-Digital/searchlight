@@ -1,0 +1,80 @@
+{
+  "command": "tokenize_perf compiled executables, base and branch alternating, 3 rounds x 3 passes",
+  "date": "2026-12-08",
+  "machine": "mac-mini, 10 cores",
+  "corpus": "private",
+  "pages": 10619,
+  "strings": 21238,
+  "base": "af8bd5f (0.2.3 tokenizer plus the a stop word), tokenize_perf.dart copied in",
+  "branch": "a0292ed",
+  "call": "tokenize(value, property: prop, withCache: false), English, stemming, stop words indexed",
+  "rounds": [
+    {
+      "round": 1,
+      "variant": "base",
+      "loadBefore": "{ 26.16 12.65 10.46 }",
+      "ms": [
+        203380.699,
+        156671.519,
+        128655.253
+      ]
+    },
+    {
+      "round": 1,
+      "variant": "branch",
+      "loadBefore": "{ 6.08 13.53 19.46 }",
+      "ms": [
+        128334.301,
+        112143.278,
+        120895.235
+      ]
+    },
+    {
+      "round": 2,
+      "variant": "branch",
+      "loadBefore": "{ 11.53 8.04 13.77 }",
+      "ms": [
+        162584.429,
+        120039.16,
+        152282.671
+      ]
+    },
+    {
+      "round": 2,
+      "variant": "base",
+      "loadBefore": "{ 9.56 36.17 48.03 }",
+      "ms": [
+        131780.903,
+        302964.22,
+        180609.586
+      ]
+    },
+    {
+      "round": 3,
+      "variant": "base",
+      "loadBefore": "{ 11.91 34.84 42.65 }",
+      "ms": [
+        131894.661,
+        128521.998,
+        136329.085
+      ]
+    },
+    {
+      "round": 3,
+      "variant": "branch",
+      "loadBefore": "{ 5.57 11.03 25.51 }",
+      "ms": [
+        119063.464,
+        133735.74,
+        118498.799
+      ]
+    }
+  ],
+  "medianMs": {
+    "base": 136329.085,
+    "branch": 120895.235
+  },
+  "ratio": 0.887,
+  "gate": "branch median under 2x base median",
+  "verdict": "PASS"
+}

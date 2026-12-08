@@ -75,6 +75,11 @@ intentional divergence or an unresolved gap.
   for the supported options, but shapes such as `stopWords: false` or
   stop-word callback hooks are intentionally represented differently.
 - the English stop-word list adds `a`, which Orama's `en.js` list leaves out.
+- the 0.3 analyzer splits words one way for every language instead of
+  Orama's per-language splitter regexes, splits on apostrophes and
+  underscores, indexes a hyphenated word as its parts plus the joined word,
+  removes diacritics before stemming, and folds `ß` to `ss` (Orama's table
+  folds it to `s`). Tokens also carry their offsets in the original text.
 - some BM25 bookkeeping for repeated tokens and `string[]` fields is hardened
   relative to Orama to avoid corrupted stats after deletes.
 - locale-aware string collation uses targeted rules for Norwegian, Danish,
