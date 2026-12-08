@@ -8,6 +8,14 @@ export 'src/core/exceptions.dart';
 export 'src/core/schema.dart';
 export 'src/core/search_algorithm.dart';
 export 'src/core/types.dart';
+export 'src/disk/disk_collection.dart'
+    show
+        DiskCollection,
+        DiskCursor,
+        DiskGroup,
+        DiskHit,
+        DiskPage,
+        DiskSearchResult;
 export 'src/extensions/components.dart';
 export 'src/extensions/hook_types.dart';
 export 'src/extensions/plugin.dart';
