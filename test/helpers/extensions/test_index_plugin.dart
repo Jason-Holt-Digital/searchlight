@@ -11,7 +11,7 @@ SearchlightIndexComponent testIndexComponent({
       required algorithm,
     }) {
       final _ = algorithm;
-      return SearchIndex.create(schema: schema, algorithm: forcedAlgorithm);
+      return IndexManager.create(schema: schema, algorithm: forcedAlgorithm);
     },
   );
 }

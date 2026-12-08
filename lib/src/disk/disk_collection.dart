@@ -50,10 +50,14 @@ final class DiskGroup {
 /// A page that matched a query.
 @immutable
 final class DiskHit {
-  const DiskHit._(this.group, this.page, this.score, this.matches);
+  const DiskHit._(this.group, this.page, this.tier, this.score, this.matches);
 
   /// The group the page belongs to.
   final String group;
+
+  /// The index of the first of the search's `tiers` that holds [group], or
+  /// the number of tiers when none does.
+  final int tier;
 
   /// The page number.
   final int page;
@@ -67,7 +71,7 @@ final class DiskHit {
   final Map<String, List<({int start, int end})>> matches;
 
   @override
-  String toString() => 'DiskHit($group, $page, $score, $matches)';
+  String toString() => 'DiskHit($group, $page, $tier, $score, $matches)';
 }
 
 /// Where a [DiskSearchResult] page ended. Pass it to
@@ -78,8 +82,15 @@ final class DiskHit {
 /// [StateError] for it; search again from the first page.
 @immutable
 final class DiskCursor {
-  const DiskCursor._(this._score, this._group, this._page, this._generation);
+  const DiskCursor._(
+    this._tier,
+    this._score,
+    this._group,
+    this._page,
+    this._generation,
+  );
 
+  final int _tier;
   final double _score;
   final String _group;
   final int _page;
@@ -94,12 +105,13 @@ final class DiskSearchResult {
     this.total,
     this.countsByGroup,
     this.next,
+    this._generation,
   );
 
-  static const _empty = DiskSearchResult._([], 0, {}, null);
+  static const _empty = DiskSearchResult._([], 0, {}, null, 0);
 
-  /// The hits on this page, best first: by score, then group, then page.
-  /// Unmodifiable.
+  /// The hits on this page, best first: by tier, then score, then group,
+  /// then page. Unmodifiable.
   final List<DiskHit> hits;
 
   /// The number of matching pages over every result page.
@@ -111,6 +123,17 @@ final class DiskSearchResult {
 
   /// The cursor for the next page, or null on the last page.
   final DiskCursor? next;
+
+  final int _generation;
+
+  /// A cursor that continues after [hit], which must be one of [hits], for
+  /// a caller that uses only part of this page.
+  DiskCursor cursorAfter(DiskHit hit) {
+    if (!hits.any((h) => identical(h, hit))) {
+      throw ArgumentError.value(hit, 'hit', 'is not on this page');
+    }
+    return DiskCursor._(hit.tier, hit.score, hit.group, hit.page, _generation);
+  }
 }
 
 /// The file writes a [DiskCollection] makes. Tests substitute an
@@ -521,8 +544,11 @@ final class DiskCollection {
   /// collection.
   ///
   /// [groups] limits the hits to those groups without changing scores.
-  /// [limit] caps the hits on this page; pass the previous result's
-  /// [DiskSearchResult.next] as [after] for the following page.
+  /// [tiers] ranks hits in a group of `tiers[0]` above hits in a group of
+  /// `tiers[1]`, and so on, above hits in groups no tier holds; BM25
+  /// orders hits within a tier. [limit] caps the hits on this page; pass
+  /// the previous result's [DiskSearchResult.next] as [after], with the
+  /// same query, [groups] and [tiers], for the following page.
   ///
   /// Blocks on file I/O. Throws [StateError] when [after] came from another
   /// state of the collection. Returns an empty result and sets
@@ -530,11 +556,12 @@ final class DiskCollection {
   DiskSearchResult search(
     Query query, {
     Set<String>? groups,
+    List<Set<String>> tiers = const [],
     int limit = 50,
     DiskCursor? after,
   }) {
     RangeError.checkNotNegative(limit, 'limit');
-    return _whileFilesMove(() => _search(query, groups, limit, after));
+    return _whileFilesMove(() => _search(query, groups, tiers, limit, after));
   }
 
   // A writer deletes the files its new manifest drops; a reader that still
@@ -561,6 +588,7 @@ final class DiskCollection {
   DiskSearchResult _search(
     Query query,
     Set<String>? groups,
+    List<Set<String>> tiers,
     int limit,
     DiskCursor? after,
   ) {
@@ -595,7 +623,11 @@ final class DiskCollection {
       }
       if ((groups == null || groups.contains(group)) &&
           ranges.every((r) => r.$2 > r.$1)) {
-        candidates.add(_Candidate(group, segment, ranges, terms));
+        var tier = 0;
+        while (tier < tiers.length && !tiers[tier].contains(group)) {
+          tier++;
+        }
+        candidates.add(_Candidate(group, tier, segment, ranges, terms));
       }
     }
     final avgdl = _tokenCount / _docCount;
@@ -648,6 +680,7 @@ final class DiskCollection {
         DiskHit._(
           m.candidate.group,
           m.candidate.segment.page(m.doc),
+          m.candidate.tier,
           m.score,
           Map.unmodifiable({
             for (final MapEntry(key: field, value: pairs) in ranges[m]!.entries)
@@ -668,12 +701,14 @@ final class DiskCollection {
       Map.unmodifiable(counts),
       end < matches.length && hits.isNotEmpty
           ? DiskCursor._(
+              hits.last.tier,
               hits.last.score,
               hits.last.group,
               hits.last.page,
               _manifest.generation,
             )
           : null,
+      _manifest.generation,
     );
   }
 
@@ -683,6 +718,8 @@ final class DiskCollection {
   double _idf(int df) => math.log(1 + (_docCount - df + 0.5) / (df + 0.5));
 
   static int _order(_Match a, _Match b) {
+    final byTier = a.candidate.tier - b.candidate.tier;
+    if (byTier != 0) return byTier;
     final byScore = b.score.compareTo(a.score);
     if (byScore != 0) return byScore;
     final byGroup = a.candidate.group.compareTo(b.candidate.group);
@@ -691,6 +728,8 @@ final class DiskCollection {
   }
 
   static int _afterCursor(_Match m, DiskCursor c) {
+    final byTier = m.candidate.tier - c._tier;
+    if (byTier != 0) return byTier;
     final byScore = c._score.compareTo(m.score);
     if (byScore != 0) return byScore;
     final byGroup = m.candidate.group.compareTo(c._group);
@@ -848,9 +887,10 @@ final class _Plan {
 }
 
 final class _Candidate {
-  _Candidate(this.group, this.segment, this.ranges, this.terms);
+  _Candidate(this.group, this.tier, this.segment, this.ranges, this.terms);
 
   final String group;
+  final int tier;
   final SegmentReader segment;
 
   // Per plan key, the term indexes it matches in this segment.

@@ -24,7 +24,7 @@ void main() {
 
     test('QPS: insert and search use QPS algorithm (not BM25)', () {
       // This test verifies QPS wiring by checking that QPS-specific
-      // scoring is used. We verify by checking the SearchIndex was
+      // scoring is used. We verify by checking the IndexManager was
       // created with the correct algorithm and that search still works.
       final db = Searchlight.create(
         schema: Schema({

@@ -316,7 +316,7 @@ Searchlight buildDatabase() {
     create: ({
       required schema,
       required algorithm,
-    }) => SearchIndex.create(schema: schema, algorithm: algorithm),
+    }) => IndexManager.create(schema: schema, algorithm: algorithm),
   );
   final sorter = SearchlightSorterComponent(
     id: 'test.sorter',

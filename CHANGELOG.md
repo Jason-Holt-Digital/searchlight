@@ -6,6 +6,24 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- `SearchIndex`: one search over a list of retrievers, ranked by where the
+  reader is. `Retriever.records(db)` searches a `Searchlight` database and
+  `Retriever.pages(collection)` a `DiskCollection` with one group per book.
+  `search(query, SearchContext(bookId:, setBookIds:))` ranks hits in the
+  context's book first, then the rest of its Set, then everything else, and
+  reports each hit's `ContextTier`. Within a tier each retriever keeps its
+  own order and the retrievers interleave by rank. `kinds` and `bookIds`
+  filter both collections; `countsByBook` and `countsByKind` cover every
+  tier; one `SearchIndexCursor` pages across tiers and retrievers. Records
+  are tiered and filtered by their `bookId` and `kind` enum fields, and
+  either field with another type is refused with `ArgumentError`; pages
+  have kind `page` and the id `page:<bookId>:<page>`. A cursor throws
+  `StateError` once the records or pages it paged through have changed. A
+  records database with pinning rules is refused with `StateError`.
+- `DiskCollection.search(tiers:)` ranks hits in the groups of each tier
+  above later tiers, in one pass, without changing scores or counts. Each
+  `DiskHit` reports its `tier`, and `DiskSearchResult.cursorAfter(hit)`
+  continues after any hit on the page.
 - `Query.parse` and `Query.matches`: one matching rule for every search
   surface. Every word is required, quoted text is a phrase, the last word also
   matches as a prefix unless quoted, punctuation is ignored (`d12+` searches
@@ -35,6 +53,11 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **Breaking:** the per-field index class that index components build is
+  renamed from `SearchIndex` to `IndexManager`, and `SearchIndex` now names
+  the context-ranked search. To migrate, replace `SearchIndex` with
+  `IndexManager` in `SearchlightComponents(index: ...)` factories and other
+  `SearchlightIndexFactory` code; its API is unchanged.
 - **Breaking:** `Searchlight.search` requires every query word, in one
   string field, and matches only the last unquoted word as a prefix. It used
   to match any word as a prefix. The query is read with the database's

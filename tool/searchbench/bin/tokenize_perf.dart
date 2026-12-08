@@ -1,5 +1,5 @@
 // Times the analyzer the way indexing runs it: `Tokenizer.tokenize` with a
-// property name and the cache off (`SearchIndex` insert), configured like the
+// property name and the cache off (`IndexManager` insert), configured like the
 // searchbench Searchlight engine (English, stemming, stop words indexed).
 //
 // origin/main does not have this file, so the base binary is built from a

@@ -9,7 +9,7 @@ import 'package:searchlight/src/storage/documents_store.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
 
 /// Factory for constructing a search index implementation.
-typedef SearchlightIndexFactory = SearchIndex Function({
+typedef SearchlightIndexFactory = IndexManager Function({
   required Schema schema,
   required SearchAlgorithm algorithm,
 });

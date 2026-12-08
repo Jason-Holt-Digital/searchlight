@@ -8,6 +8,10 @@ import 'engines.dart';
 /// step in a fresh process, rotating which engine goes first. With
 /// [addBook], each round also removes that book and adds it back in
 /// 32-page batches.
+///
+/// An engine written `name@EXE` runs in EXE, a searchbench executable
+/// compiled from another checkout, so one run interleaves two versions of
+/// the code.
 Future<Map<String, Object?>> perf({
   required String corpusDir,
   required List<String> queries,
@@ -69,6 +73,11 @@ Future<Map<String, Object?>> perf({
     if (summary['disk'] case final Map<String, Object?> disk?)
       if (summary['fts5'] case final Map<String, Object?> fts5?)
         'gates': _diskGates(disk, fts5),
+    'p50VsFirstEngineMs': {
+      for (final engine in engines)
+        engine: _num(summary[engine]!['query.p50OfQueryMediansMs']) -
+            _num(summary[engines.first]!['query.p50OfQueryMediansMs']),
+    },
     if (baseline != null) 'vsBaseline': _compare(summary, baseline),
     'runs': runs,
   };
@@ -90,17 +99,21 @@ Future<Map<String, Object?>> _child(
   List<String> queries,
   String? addBook,
 ) async {
+  final [name, ...other] = engine.split('@');
   final script = Platform.script.toFilePath();
-  final result = await Process.run(Platform.resolvedExecutable, [
-    if (script.endsWith('.dart')) script,
-    'perf-step',
-    engine,
-    step,
-    corpusDir,
-    dataDir,
-    jsonEncode(queries),
-    addBook ?? '',
-  ]);
+  final result = await Process.run(
+    other.isEmpty ? Platform.resolvedExecutable : other.single,
+    [
+      if (other.isEmpty && script.endsWith('.dart')) script,
+      'perf-step',
+      name,
+      step,
+      corpusDir,
+      if (other.isEmpty) dataDir else '$dataDir/other',
+      jsonEncode(queries),
+      addBook ?? '',
+    ],
+  );
   if (result.exitCode != 0) {
     throw StateError('perf-step $engine $step failed: ${result.stderr}');
   }
@@ -139,6 +152,11 @@ Future<void> perfStep(List<String> args) async {
         'searchlight' => SearchlightEngine.open(file),
         'fts5' => Fts5Engine(file),
         'disk' => DiskEngine(file),
+        'index' => IndexEngine(file),
+        _ when engineName.startsWith('index-book=') => IndexEngine(
+            file,
+            book: engineName.substring('index-book='.length),
+          ),
         _ => throw ArgumentError('unknown engine $engineName'),
       };
 

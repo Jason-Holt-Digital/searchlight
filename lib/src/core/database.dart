@@ -6,6 +6,7 @@ import 'dart:convert' show jsonDecode, jsonEncode, utf8;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
 import 'package:searchlight/src/core/doc_id.dart';
 import 'package:searchlight/src/core/document.dart';
 import 'package:searchlight/src/core/exceptions.dart';
@@ -65,7 +66,7 @@ final class Searchlight {
     required SearchlightHookRuntime hookRuntime,
     required bool hasCustomStemmer,
     required bool hasInjectedTokenizer,
-    required SearchIndex index,
+    required IndexManager index,
     required Tokenizer tokenizer,
     required SearchlightDocumentsStore documentsStore,
     required SearchlightPinningStore pinningStore,
@@ -370,7 +371,7 @@ final class Searchlight {
       language: tokenizerLanguage,
     );
     final index = hasSerializedIndex
-        ? SearchIndex.fromJson(
+        ? IndexManager.fromJson(
             _asObjectMap(json['index'], 'Missing or invalid "index" in JSON'),
             algorithm: createdIndex.algorithm,
           )
@@ -439,9 +440,9 @@ final class Searchlight {
   final SearchlightHookRuntime _hookRuntime;
 
   /// The search index managing per-field trees and scoring data.
-  final SearchIndex _index;
+  final IndexManager _index;
 
-  /// The algorithm the underlying [SearchIndex] was created with.
+  /// The algorithm the underlying [IndexManager] was created with.
   ///
   /// Exposed for testing/verification. Should match [algorithm].
   SearchAlgorithm get indexAlgorithm => _index.algorithm;
@@ -972,6 +973,12 @@ final class Searchlight {
   /// Total number of indexed documents.
   int get count => _documentsStore.count;
 
+  /// The number of document inserts and removals on this instance, so a
+  /// reader paging by offset can tell that results may have moved.
+  @internal
+  int get mutationCount => _mutationCount;
+  int _mutationCount = 0;
+
   /// Whether the database has no documents.
   bool get isEmpty => count == 0;
 
@@ -1058,6 +1065,7 @@ final class Searchlight {
       throw StorageException('Document store rejected document: $externalId');
     }
     _nextInternalId++;
+    _mutationCount++;
     _externalToInternal[externalId] = internalId;
     _internalToExternal[internalId] = externalId;
     final extractedProperties = _getDocumentProperties(
@@ -1129,7 +1137,7 @@ final class Searchlight {
 
     return {
       for (final path in propertyList)
-        path: SearchIndex.resolveValue(data, path),
+        path: IndexManager.resolveValue(data, path),
     };
   }
 
@@ -1260,7 +1268,7 @@ final class Searchlight {
 
       final value = resolvedProperties != null
           ? resolvedProperties[prop]
-          : SearchIndex.resolveValue(data, prop);
+          : IndexManager.resolveValue(data, prop);
       if (value == null) continue;
 
       _sortIndex.insert(property: prop, docId: docId, value: value);
@@ -1386,6 +1394,7 @@ final class Searchlight {
     _externalToInternal.remove(id);
     _internalToExternal.remove(internalId);
     _documentsStore.removeByExternalId(id);
+    _mutationCount++;
     _runSingleLifecycleHooks(
       _hookRuntime.afterRemove,
       id: id,
@@ -1856,7 +1865,7 @@ final class Searchlight {
       // Ranges address the hit's document, so a field whose indexed text a
       // property resolver took from elsewhere gets none.
       if (value == null ||
-          !_sameText(value, SearchIndex.resolveValue(data, prop))) {
+          !_sameText(value, IndexManager.resolveValue(data, prop))) {
         return;
       }
       for (final word in fieldWords(_tokenizer, prop, value)) {
