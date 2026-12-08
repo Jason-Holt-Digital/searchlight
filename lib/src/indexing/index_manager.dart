@@ -435,11 +435,9 @@ final class SearchIndex {
   ) {
     switch (indexTree.type) {
       case TreeType.bool:
-        final node = indexTree.node as BoolNode<int>;
-        node.insert(docId, flag: value as bool);
+        (indexTree.node as BoolNode<int>).insert(docId, flag: value as bool);
       case TreeType.avl:
-        final node = indexTree.node as AVLTree<num, int>;
-        node.insert(value as num, docId);
+        (indexTree.node as AVLTree<num, int>).insert(value as num, docId);
       case TreeType.radix:
         switch (algorithm) {
           case SearchAlgorithm.bm25:
@@ -476,8 +474,7 @@ final class SearchIndex {
             break;
         }
       case TreeType.flat:
-        final node = indexTree.node as FlatTree;
-        node.insert(value, docId);
+        (indexTree.node as FlatTree).insert(value, docId);
       case TreeType.bkd:
         final node = indexTree.node as BKDTree;
         final point = value as GeoPoint;
@@ -623,11 +620,10 @@ final class SearchIndex {
   ) {
     switch (indexTree.type) {
       case TreeType.bool:
-        final node = indexTree.node as BoolNode<int>;
-        node.delete(docId, flag: value as bool);
+        (indexTree.node as BoolNode<int>).delete(docId, flag: value as bool);
       case TreeType.avl:
-        final node = indexTree.node as AVLTree<num, int>;
-        node.removeDocument(value as num, docId);
+        (indexTree.node as AVLTree<num, int>)
+            .removeDocument(value as num, docId);
       case TreeType.radix:
         switch (algorithm) {
           case SearchAlgorithm.bm25:
@@ -660,8 +656,7 @@ final class SearchIndex {
             break;
         }
       case TreeType.flat:
-        final node = indexTree.node as FlatTree;
-        node.removeDocument(docId, value);
+        (indexTree.node as FlatTree).removeDocument(docId, value);
       case TreeType.bkd:
         final node = indexTree.node as BKDTree;
         final point = value as GeoPoint;
