@@ -1,13 +1,13 @@
 {
   "command": "check",
-  "date": "2026-12-08T12:23:32.306463Z",
+  "date": "2026-12-08T14:26:45.665300Z",
   "corpus": "private",
   "books": 229,
   "pages": 10619,
   "summary": {
     "cases": 26,
-    "pass": 10,
-    "knownFail": 16,
+    "pass": 5,
+    "knownFail": 21,
     "failures": 0
   },
   "cases": [
@@ -62,15 +62,29 @@
       "searchlight": {
         "returned": 374,
         "missed": 1,
-        "wrong": 0,
+        "wrong": 29,
         "missedSample": [
           "fabula-ultima-core-rulebook#159"
+        ],
+        "wrongSample": [
+          "fabula-ultima-core-rulebook#350: query words not on page",
+          "fabula-ultima-atlas-high-fantasy#113: query words not on page",
+          "tor-pregens#2: query words not on page",
+          "fabula-ultima-game-masters-toolkit#19: query words not on page",
+          "tor-ss2-pre-generated-player-heroes-2506#2: query words not on page"
         ]
       },
       "fts5": {
         "returned": 375,
         "missed": 0,
-        "wrong": 0
+        "wrong": 29,
+        "wrongSample": [
+          "fabula-ultima-core-rulebook#350: query words not on page",
+          "tor-pregens#2: query words not on page",
+          "tor-ss2-pre-generated-player-heroes-2506#2: query words not on page",
+          "fabula-ultima-atlas-high-fantasy#113: query words not on page",
+          "ironsworn-rulebook#189: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -83,7 +97,7 @@
       "searchlight": {
         "returned": 838,
         "missed": 0,
-        "wrong": 362,
+        "wrong": 318,
         "wrongSample": [
           "legend-in-the-mist-ttrpg-core-rules#168: query words not on page",
           "mythic-magazine-045#64: query words not on page",
@@ -95,7 +109,7 @@
       "fts5": {
         "returned": 839,
         "missed": 0,
-        "wrong": 363,
+        "wrong": 319,
         "wrongSample": [
           "mythic-magazine-063#8: query words not on page",
           "mythic-magazine-063#6: query words not on page",
@@ -139,7 +153,7 @@
       "searchlight": {
         "returned": 3132,
         "missed": 0,
-        "wrong": 2273,
+        "wrong": 2289,
         "wrongSample": [
           "mythicmagazine72#27: query words not on page",
           "fabula-ultima-core-rulebook#206: query words not on page",
@@ -151,24 +165,46 @@
       "fts5": {
         "returned": 856,
         "missed": 0,
-        "wrong": 0
+        "wrong": 6,
+        "wrongSample": [
+          "berserker-update-v0-1#7: query words not on page",
+          "daggerheart-quickstart-adventure#5: query words not on page",
+          "mythic-magazine-compilation-7#108: query words not on page",
+          "fate-core#110: query words not on page",
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#63: query words not on page"
+        ]
       },
       "result": "ok"
     },
     {
       "id": "private-stres",
       "query": "stres",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `stress`",
       "expected": 0,
       "searchlight": {
         "returned": 673,
         "missed": 0,
-        "wrong": 0
+        "wrong": 20,
+        "wrongSample": [
+          "mythic-game-master-emulator-second-edition#25: query words not on page",
+          "mythic-magazine-046#70: query words not on page",
+          "mythic-magazine-056#25: query words not on page",
+          "mythic-magazine-compilation-7#45: query words not on page",
+          "the-little-booklet-to-acquire-french#23: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 2081,
         "missed": 0,
-        "wrong": 0
+        "wrong": 1378,
+        "wrongSample": [
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#265: query words not on page",
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#268: query words not on page",
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#267: query words not on page",
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#39: query words not on page",
+          "mythic-magazine-066#43: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -181,15 +217,29 @@
       "searchlight": {
         "returned": 1410,
         "missed": 1,
-        "wrong": 0,
+        "wrong": 103,
         "missedSample": [
           "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#258"
+        ],
+        "wrongSample": [
+          "ironsworn-rulebook#253: query words not on page",
+          "tor-starter-set-war-gear-cards-2202#26: query words not on page",
+          "cyberdark-quickstart-the-halo#63: query words not on page",
+          "ironsworn-rulebook#166: query words not on page",
+          "cyberdark-quickstart-the-halo#62: query words not on page"
         ]
       },
       "fts5": {
         "returned": 1413,
         "missed": 0,
-        "wrong": 0
+        "wrong": 103,
+        "wrongSample": [
+          "cyberdark-quickstart-the-halo#64: query words not on page",
+          "ironsworn-rulebook#167: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#644: query words not on page",
+          "tor-starter-set-war-gear-cards-2202#26: query words not on page",
+          "ironsworn-rulebook#255: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -202,19 +252,23 @@
       "searchlight": {
         "returned": 485,
         "missed": 0,
-        "wrong": 28,
+        "wrong": 209,
         "wrongSample": [
+          "fabula-ultima-atlas-techno-fantasy#65: query words not on page",
           "fabula-ultima-atlas-techno-fantasy#106: query words not on page",
           "fabula-ultima-core-rulebook#22: query words not on page",
           "cyberdark-pregen-characters#1: query words not on page",
-          "mythic-magazine-061#36: query words not on page",
-          "fabula-ultima-core-rulebook#158: query words not on page"
+          "fate-core#115: query words not on page"
         ]
       },
       "fts5": {
         "returned": 278,
         "missed": 0,
-        "wrong": 0
+        "wrong": 2,
+        "wrongSample": [
+          "tor-starter-set-the-shire-2202#15: query words not on page",
+          "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#19: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -238,17 +292,32 @@
     {
       "id": "private-spells",
       "query": "spells",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `spellbook`",
       "expected": 822,
       "searchlight": {
         "returned": 1650,
         "missed": 0,
-        "wrong": 0
+        "wrong": 237,
+        "wrongSample": [
+          "heroes-2-0-3-pages#76: query words not on page",
+          "heroes-2-0-3-printer-friendly#76: query words not on page",
+          "fear-and-hope#46: query words not on page",
+          "daggerheart-core-set#295: query words not on page",
+          "grondar-revised-the-reasonably-impressive-warrior#207: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 1650,
         "missed": 0,
-        "wrong": 0
+        "wrong": 237,
+        "wrongSample": [
+          "daggerheart-errata#2: query words not on page",
+          "daggerheart-additional-sheets#6: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#284: query words not on page",
+          "daggerheart-core-set#295: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#466: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -294,7 +363,14 @@
       "fts5": {
         "returned": 9493,
         "missed": 0,
-        "wrong": 0
+        "wrong": 76,
+        "wrongSample": [
+          "daggerheart-core-set#56: query words not on page",
+          "legend-in-the-mist-ttrpg-core-rules#239: query words not on page",
+          "legend-in-the-mist-ttrpg-core-rules#238: query words not on page",
+          "fabula-ultima-core-rulebook#204: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#611: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -307,19 +383,33 @@
       "searchlight": {
         "returned": 484,
         "missed": 5,
-        "wrong": 0,
+        "wrong": 9,
         "missedSample": [
           "fear-and-hope#120",
           "gmg-2-0-3-pages#20",
           "gmg-2-0-3-printer-friendly#20",
           "gmg-2-0-3-spreads#11",
           "mythic-magazine-compilation-1#28"
+        ],
+        "wrongSample": [
+          "tor-starter-set-pre-generated-characters-2202#16: query words not on page",
+          "mythic-magazine-compilation-7#130: query words not on page",
+          "the-one-ring-core-rules-2401-third-printing#227: query words not on page",
+          "daggerheart-core-set#369: query words not on page",
+          "daggerheart-character-sheets-and-guides#2: query words not on page"
         ]
       },
       "fts5": {
         "returned": 491,
         "missed": 0,
-        "wrong": 0
+        "wrong": 9,
+        "wrongSample": [
+          "tor-starter-set-pre-generated-characters-2202#16: query words not on page",
+          "mythic-magazine-compilation-7#130: query words not on page",
+          "the-one-ring-core-rules-2401-third-printing#227: query words not on page",
+          "the-one-ring-core-rules-2401-third-printing#204: query words not on page",
+          "the-one-ring-core-rules-2401-third-printing#232: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -332,15 +422,29 @@
       "searchlight": {
         "returned": 382,
         "missed": 1,
-        "wrong": 0,
+        "wrong": 85,
         "missedSample": [
           "the-one-ring-core-rules-2401-third-printing#133"
+        ],
+        "wrongSample": [
+          "tor-pregens#5: query words not on page",
+          "tor-starter-set-war-gear-cards-2202#38: query words not on page",
+          "tor-starter-set-war-gear-cards-2202#36: query words not on page",
+          "the-one-ring-core-rules-2401-third-printing#47: query words not on page",
+          "tor-starter-set-war-gear-cards-2202#10: query words not on page"
         ]
       },
       "fts5": {
         "returned": 385,
         "missed": 0,
-        "wrong": 0
+        "wrong": 87,
+        "wrongSample": [
+          "the-one-ring-core-rules-2401-third-printing#169: query words not on page",
+          "mythic-magazine-051#9: query words not on page",
+          "mythic-magazine-compilation-9#196: query words not on page",
+          "the-one-ring-core-rules-2401-third-printing#170: query words not on page",
+          "the-one-ring-core-rules-2401-third-printing#164: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -353,15 +457,21 @@
       "searchlight": {
         "returned": 1693,
         "missed": 1,
-        "wrong": 0,
+        "wrong": 1,
         "missedSample": [
           "mythic-magazine-compilation-7#29"
+        ],
+        "wrongSample": [
+          "legend-in-the-mist-ttrpg-core-rules#474: query words not on page"
         ]
       },
       "fts5": {
         "returned": 1704,
         "missed": 0,
-        "wrong": 0
+        "wrong": 1,
+        "wrongSample": [
+          "legend-in-the-mist-ttrpg-core-rules#474: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -374,7 +484,7 @@
       "searchlight": {
         "returned": 944,
         "missed": 0,
-        "wrong": 561,
+        "wrong": 609,
         "wrongSample": [
           "mythic-game-master-emulator-second-edition#109: query words not on page",
           "TBE-RPG-Core-Rulebook-PDF-09-04-2026#253: query words not on page",
@@ -386,7 +496,14 @@
       "fts5": {
         "returned": 356,
         "missed": 0,
-        "wrong": 0
+        "wrong": 22,
+        "wrongSample": [
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#108: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#84: query words not on page",
+          "daggerheart-additional-sheets#10: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#53: query words not on page",
+          "tor-realms-of-the-three-rings-2501#136: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -399,7 +516,7 @@
       "searchlight": {
         "returned": 3004,
         "missed": 0,
-        "wrong": 1923,
+        "wrong": 1935,
         "wrongSample": [
           "ironsworn-rulebook#2: query words not on page",
           "ironsworn-rulebook#1: query words not on page",
@@ -411,41 +528,72 @@
       "fts5": {
         "returned": 972,
         "missed": 0,
-        "wrong": 0
+        "wrong": 6,
+        "wrongSample": [
+          "mythic-magazine-compilation-3#8: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#648: query words not on page",
+          "mythic-magazine-compilation-7#177: query words not on page",
+          "gmg-2-0-3-pages#91: query words not on page",
+          "gmg-2-0-3-printer-friendly#91: query words not on page"
+        ]
       },
       "result": "ok"
     },
     {
       "id": "private-gra",
       "query": "gra",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `grapple`",
       "expected": 1,
       "searchlight": {
         "returned": 2364,
         "missed": 0,
-        "wrong": 0
+        "wrong": 2362,
+        "wrongSample": [
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#640: query words not on page",
+          "the-little-booklet-to-acquire-french#22: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#634: query words not on page",
+          "the-little-booklet-to-acquire-french#23: query words not on page",
+          "core-rules-2-0-3-printer-friendly#53: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 2381,
         "missed": 0,
-        "wrong": 0
+        "wrong": 2379,
+        "wrongSample": [
+          "legend-in-the-mist-ttrpg-core-rules#318: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#169: query words not on page",
+          "gmg-2-0-3-printer-friendly#37: query words not on page",
+          "gmg-2-0-3-pages#37: query words not on page",
+          "gmg-2-0-3-spreads#19: query words not on page"
+        ]
       },
       "result": "ok"
     },
     {
       "id": "private-mythic",
       "query": "mythic",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `mythicist`",
       "expected": 2905,
       "searchlight": {
         "returned": 2920,
         "missed": 0,
-        "wrong": 0
+        "wrong": 2,
+        "wrongSample": [
+          "the-adventure-crafter#77: query words not on page",
+          "mythic-game-master-emulator-second-edition#229: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 2920,
         "missed": 0,
-        "wrong": 0
+        "wrong": 2,
+        "wrongSample": [
+          "mythic-game-master-emulator-second-edition#229: query words not on page",
+          "the-adventure-crafter#77: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -458,36 +606,50 @@
       "searchlight": {
         "returned": 162,
         "missed": 0,
-        "wrong": 86,
+        "wrong": 151,
         "wrongSample": [
           "grondar-revised-the-reasonably-impressive-warrior#109: query words not on page",
+          "legend-in-the-mist-learn-to-play-comic-book-adventure#14: query words not on page",
+          "legend-in-the-mist-ttrpg-core-rules#14: query words not on page",
           "iconkey#16: query words not on page",
-          "quickstart-reference-printer-friendly#4: query words not on page",
-          "core-rules-2-0-3-printer-friendly#35: query words not on page",
-          "core-rules-2-0-3-pages#35: query words not on page"
+          "quickstart-reference-printer-friendly#4: query words not on page"
         ]
       },
       "fts5": {
         "returned": 23,
         "missed": 0,
-        "wrong": 0
+        "wrong": 12,
+        "wrongSample": [
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#602: query words not on page",
+          "fabula-ultima-atlas-techno-fantasy#86: query words not on page",
+          "grondar-revised-the-reasonably-impressive-warrior#126: query words not on page",
+          "TBE-RPG-Core-Rulebook-PDF-09-04-2026#600: query words not on page",
+          "fate-core#110: query words not on page"
+        ]
       },
       "result": "ok"
     },
     {
       "id": "private-jeremie",
       "query": "jeremie",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `jeremiah`",
       "expected": 2,
       "searchlight": {
         "returned": 12,
         "missed": 0,
-        "wrong": 0
+        "wrong": 1,
+        "wrongSample": [
+          "ironsworn-assets-master-set#1: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 12,
         "missed": 0,
-        "wrong": 0
+        "wrong": 1,
+        "wrongSample": [
+          "ironsworn-assets-master-set#1: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -504,7 +666,10 @@
       "fts5": {
         "returned": 12,
         "missed": 0,
-        "wrong": 0
+        "wrong": 1,
+        "wrongSample": [
+          "ironsworn-assets-master-set#1: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -563,19 +728,33 @@
       "searchlight": {
         "returned": 1340,
         "missed": 84,
-        "wrong": 0,
+        "wrong": 77,
         "missedSample": [
           "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#56",
           "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#67",
           "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#121",
           "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#239",
           "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#261"
+        ],
+        "wrongSample": [
+          "mythic-magazine-compilation-2#179: query words not on page",
+          "mythic-magazine-compilation-4#238: query words not on page",
+          "mythic-magazine-compilation-2#148: query words not on page",
+          "mythic-variations-2#49: query words not on page",
+          "mythic-magazine-compilation-4#94: query words not on page"
         ]
       },
       "fts5": {
         "returned": 1424,
         "missed": 0,
-        "wrong": 0
+        "wrong": 77,
+        "wrongSample": [
+          "mythic-variations-2#39: query words not on page",
+          "mythic-magazine-compilation-4#78: query words not on page",
+          "mythic-magazine-compilation-2#142: query words not on page",
+          "mythic-variations-2#49: query words not on page",
+          "mythic-magazine-compilation-4#248: query words not on page"
+        ]
       },
       "result": "ok"
     }

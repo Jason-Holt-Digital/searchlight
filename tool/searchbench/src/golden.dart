@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:math' as math;
 
+import 'package:snowball_stemmer/snowball_stemmer.dart';
 import 'package:yaml/yaml.dart';
 
 import 'corpus.dart';
@@ -93,11 +93,32 @@ Set<String> scan(Map<String, List<String>> pageWords, String query) {
   };
 }
 
-/// Whether [word] on a page can stand for query word [q]: it starts with
-/// [q] less at most two final letters, keeping at least three, so
-/// `spells` accepts `spell` and `spellbook`.
-bool _loose(String word, String q) => word
-    .startsWith(q.substring(0, math.min(q.length, math.max(3, q.length - 2))));
+final _stemmer = SnowballStemmer(Algorithm.english);
+final _stems = <String, String>{};
+final _finalEOrY = RegExp(r'[ey]$');
+const _inflections = {'s', 'es', 'd', 'ed', 'ing', 'er', 'ers'};
+
+/// Whether [word] on a page can stand for query word [q].
+///
+/// The shorter of the two, less a final `e` or `y`, must begin the longer,
+/// and either the rest is an inflection suffix ([_inflections]) or the two
+/// share an English Snowball stem. So `spells` accepts `spell`, `d12`
+/// accepts `d12s`, `travel` accepts `travelled` and `use` accepts `using`,
+/// while `stress` rejects `street`, `the` rejects `there`, and `initiative`
+/// rejects `initial` although both stem to `initi`. A longer word that only
+/// starts with [q] (`spellbook`) is the engine's last-word prefix pass,
+/// which golden.yaml records as a known-fail reason, so it does not count.
+bool _loose(String word, String q) {
+  if (word == q) return true;
+  final (short, long) = word.length <= q.length ? (word, q) : (q, word);
+  if (!long.startsWith(short.replaceFirst(_finalEOrY, ''))) return false;
+  if (long.startsWith(short) &&
+      _inflections.contains(long.substring(short.length))) {
+    return true;
+  }
+  String stem(String w) => _stems[w] ??= _stemmer.stem(w);
+  return stem(word) == stem(q);
+}
 
 bool _hasAll(
   List<String> words,

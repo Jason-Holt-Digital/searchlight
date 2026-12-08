@@ -86,6 +86,17 @@ void main() {
 
   test('a pass case the engine fails fails the check', () {
     final the = golden.singleWhere((c) => c.id == 'the');
-    expect(failures([copy(the, knownFail: false)]), [contains('missed')]);
+    expect(
+      failures([copy(the, knownFail: false)]),
+      [contains('missed 581 and returned 0 wrong pages')],
+    );
+  });
+
+  test('a pass case whose engine returns wrong pages fails the check', () {
+    final fireBall = golden.singleWhere((c) => c.id == 'fire-ball');
+    expect(
+      failures([copy(fireBall, knownFail: false)]),
+      [matches(RegExp(r'missed 0 and returned [1-9]\d* wrong pages'))],
+    );
   });
 }

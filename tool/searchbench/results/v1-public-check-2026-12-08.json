@@ -1,13 +1,13 @@
 {
   "command": "check",
-  "date": "2026-12-08T12:23:32.306344Z",
+  "date": "2026-12-08T14:31:43.246125Z",
   "corpus": "public",
   "books": 2,
   "pages": 591,
   "summary": {
     "cases": 26,
-    "pass": 17,
-    "knownFail": 9,
+    "pass": 12,
+    "knownFail": 14,
     "failures": 0
   },
   "cases": [
@@ -56,17 +56,24 @@
     {
       "id": "dragon",
       "query": "dragon",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `dragonborn`",
       "expected": 50,
       "searchlight": {
         "returned": 60,
         "missed": 0,
-        "wrong": 0
+        "wrong": 1,
+        "wrongSample": [
+          "srd-5.1#174: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 60,
         "missed": 0,
-        "wrong": 0
+        "wrong": 1,
+        "wrongSample": [
+          "srd-5.1#174: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -79,7 +86,7 @@
       "searchlight": {
         "returned": 34,
         "missed": 0,
-        "wrong": 17,
+        "wrong": 16,
         "wrongSample": [
           "srd-5.1#51: query words not on page",
           "srd-5.1#57: query words not on page",
@@ -91,13 +98,13 @@
       "fts5": {
         "returned": 34,
         "missed": 0,
-        "wrong": 17,
+        "wrong": 16,
         "wrongSample": [
-          "srd-5.1#257: query words not on page",
           "srd-5.1#114: query words not on page",
           "srd-5.1#51: query words not on page",
           "fate-core-srd#101: query words not on page",
-          "fate-core-srd#187: query words not on page"
+          "fate-core-srd#187: query words not on page",
+          "fate-core-srd#44: query words not on page"
         ]
       },
       "result": "ok"
@@ -160,24 +167,40 @@
       "fts5": {
         "returned": 202,
         "missed": 0,
-        "wrong": 0
+        "wrong": 104,
+        "wrongSample": [
+          "srd-5.1#79: query words not on page",
+          "srd-5.1#85: query words not on page",
+          "srd-5.1#78: query words not on page",
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#118: query words not on page"
+        ]
       },
       "result": "ok"
     },
     {
       "id": "fear",
       "query": "fear",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `fearless`",
       "expected": 22,
       "searchlight": {
         "returned": 31,
         "missed": 0,
-        "wrong": 0
+        "wrong": 2,
+        "wrongSample": [
+          "srd-5.1#368: query words not on page",
+          "srd-5.1#379: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 32,
         "missed": 0,
-        "wrong": 0
+        "wrong": 2,
+        "wrongSample": [
+          "srd-5.1#368: query words not on page",
+          "srd-5.1#379: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -190,10 +213,13 @@
       "searchlight": {
         "returned": 12,
         "missed": 0,
-        "wrong": 2,
+        "wrong": 12,
         "wrongSample": [
           "srd-5.1#359: query words not on page",
-          "fate-core-srd#124: query words not on page"
+          "fate-core-srd#54: query words not on page",
+          "fate-core-srd#66: query words not on page",
+          "fate-core-srd#124: query words not on page",
+          "fate-core-srd#129: query words not on page"
         ]
       },
       "fts5": {
@@ -223,17 +249,32 @@
     {
       "id": "spells",
       "query": "spells",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `spellbook`",
       "expected": 160,
       "searchlight": {
         "returned": 281,
         "missed": 0,
-        "wrong": 0
+        "wrong": 6,
+        "wrongSample": [
+          "srd-5.1#69: query words not on page",
+          "srd-5.1#57: query words not on page",
+          "srd-5.1#332: query words not on page",
+          "srd-5.1#397: query words not on page",
+          "srd-5.1#71: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 281,
         "missed": 0,
-        "wrong": 0
+        "wrong": 6,
+        "wrongSample": [
+          "srd-5.1#57: query words not on page",
+          "srd-5.1#332: query words not on page",
+          "srd-5.1#397: query words not on page",
+          "srd-5.1#69: query words not on page",
+          "srd-5.1#255: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -299,17 +340,32 @@
     {
       "id": "elves",
       "query": "elves",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `elven`",
       "expected": 10,
       "searchlight": {
         "returned": 25,
         "missed": 0,
-        "wrong": 0
+        "wrong": 15,
+        "wrongSample": [
+          "srd-5.1#212: query words not on page",
+          "srd-5.1#214: query words not on page",
+          "srd-5.1#220: query words not on page",
+          "srd-5.1#340: query words not on page",
+          "srd-5.1#377: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 25,
         "missed": 0,
-        "wrong": 0
+        "wrong": 15,
+        "wrongSample": [
+          "srd-5.1#304: query words not on page",
+          "srd-5.1#340: query words not on page",
+          "srd-5.1#377: query words not on page",
+          "srd-5.1#344: query words not on page",
+          "srd-5.1#351: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -339,13 +395,13 @@
       "searchlight": {
         "returned": 58,
         "missed": 0,
-        "wrong": 41,
+        "wrong": 46,
         "wrongSample": [
           "fate-core-srd#18: query words not on page",
+          "srd-5.1#53: query words not on page",
           "fate-core-srd#4: query words not on page",
           "srd-5.1#236: query words not on page",
-          "fate-core-srd#124: query words not on page",
-          "srd-5.1#48: query words not on page"
+          "fate-core-srd#124: query words not on page"
         ]
       },
       "fts5": {
@@ -383,17 +439,32 @@
     {
       "id": "gra",
       "query": "gra",
-      "status": "pass",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `grapple`",
       "expected": 0,
       "searchlight": {
         "returned": 178,
         "missed": 0,
-        "wrong": 0
+        "wrong": 178,
+        "wrongSample": [
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#95: query words not on page",
+          "srd-5.1#132: query words not on page",
+          "srd-5.1#7: query words not on page",
+          "srd-5.1#358: query words not on page"
+        ]
       },
       "fts5": {
         "returned": 178,
         "missed": 0,
-        "wrong": 0
+        "wrong": 178,
+        "wrongSample": [
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#95: query words not on page",
+          "srd-5.1#342: query words not on page",
+          "srd-5.1#324: query words not on page",
+          "srd-5.1#358: query words not on page"
+        ]
       },
       "result": "ok"
     },
@@ -423,19 +494,23 @@
       "searchlight": {
         "returned": 21,
         "missed": 0,
-        "wrong": 9,
+        "wrong": 14,
         "wrongSample": [
+          "fate-core-srd#63: query words not on page",
+          "fate-core-srd#82: query words not on page",
           "srd-5.1#13: query words not on page",
           "srd-5.1#4: query words not on page",
-          "fate-core-srd#64: query words not on page",
-          "fate-core-srd#55: query words not on page",
-          "fate-core-srd#147: query words not on page"
+          "fate-core-srd#64: query words not on page"
         ]
       },
       "fts5": {
         "returned": 9,
         "missed": 0,
-        "wrong": 0
+        "wrong": 2,
+        "wrongSample": [
+          "fate-core-srd#82: query words not on page",
+          "fate-core-srd#63: query words not on page"
+        ]
       },
       "result": "ok"
     },

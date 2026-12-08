@@ -9,8 +9,11 @@
 # - pages (book: [page numbers]) or count freezes the scan. check fails when
 #   the corpus scan no longer equals it.
 # - An engine passes a case when it returns every expected page and each page
-#   it returns holds every query word, allowing longer words and up to two
-#   dropped final letters (src/golden.dart hitTextFailure).
+#   it returns holds every query word or an inflection of it: the shorter
+#   word, less a final e or y, begins the longer, and the rest is s, es, d,
+#   ed, ing, er or ers, or the two share a Snowball stem (src/golden.dart
+#   hitTextFailure). A word that only starts with the query word does not
+#   count.
 # - status records Searchlight's result today. check fails when a pass case
 #   fails or a known-fail case passes, so a fix must flip the status.
 #
@@ -35,7 +38,8 @@ cases:
     corpus: public
     pages:
       srd-5.1: [5, 6, 28, 38, 40, 44, 45, 71, 97, 102, 120, 143, 197, 209, 216, 219, 252, 253, 254, 255, 267, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 320, 321, 340, 356]
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `dragonborn`'
   - id: initiative
     query: 'initiative'
     corpus: public
@@ -65,7 +69,8 @@ cases:
     pages:
       fate-core-srd: [34, 62, 70, 72, 73, 77, 94]
       srd-5.1: [33, 45, 105, 110, 111, 112, 142, 152, 185, 199, 201, 235, 248, 278, 358]
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `fearless`'
   - id: chaos-factor
     query: 'chaos factor'
     corpus: public
@@ -82,7 +87,8 @@ cases:
     query: 'spells'
     corpus: public
     count: 160
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `spellbook`'
   - id: advantage
     query: 'advantage'
     corpus: public
@@ -105,7 +111,8 @@ cases:
     corpus: public
     pages:
       srd-5.1: [4, 6, 7, 58, 59, 138, 206, 252, 255, 379]
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `elven`'
   - id: travel
     query: 'travel'
     corpus: public
@@ -132,7 +139,8 @@ cases:
     query: 'gra'
     corpus: public
     count: 0
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `grapple`'
   - id: mythic
     query: 'mythic'
     corpus: public
@@ -215,7 +223,8 @@ cases:
     query: 'stres'
     corpus: private
     count: 0
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `stressors`'
   - id: private-fear
     query: 'fear'
     corpus: private
@@ -237,7 +246,8 @@ cases:
     query: 'spells'
     corpus: private
     count: 822
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `spellbook`'
   - id: private-advantage
     query: 'advantage'
     corpus: private
@@ -284,12 +294,14 @@ cases:
     query: 'gra'
     corpus: private
     count: 1
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `grapple`'
   - id: private-mythic
     query: 'mythic'
     corpus: private
     count: 2905
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `mythicist`'
   - id: private-fire-ball
     query: 'fire ball'
     corpus: private
@@ -300,7 +312,8 @@ cases:
     query: 'jeremie'
     corpus: private
     count: 2
-    status: pass
+    status: known-fail
+    reason: 'the last-word prefix pass matches longer words such as `jeremiah`'
   - id: private-jeremie-accented
     query: 'Jérémie'
     corpus: private
