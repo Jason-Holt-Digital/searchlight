@@ -179,8 +179,9 @@ final class SearchRepository {
   final Searchlight _db;
 
   SearchResult search(String query) {
+    // Query.parse('') matches nothing; a null query lists every document.
     return _db.search(
-      query: Query.parse(query),
+      query: query.trim().isEmpty ? null : Query.parse(query),
       properties: const ['title', 'content'],
       limit: 10,
     );

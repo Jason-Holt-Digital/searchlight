@@ -80,6 +80,30 @@ void main() {
       });
     });
 
+    test('a field a property resolver reads from elsewhere has no ranges', () {
+      final db = Searchlight.create(
+        schema: Schema({
+          'title': const TypedField(SchemaType.string),
+          'body': const TypedField(SchemaType.string),
+        }),
+        components: SearchlightComponents(
+          getDocumentProperties: (doc, paths) => {
+            for (final path in paths)
+              path: path == 'title'
+                  ? (doc['payload']! as Map<String, Object?>)['headline']
+                  : doc[path],
+          },
+        ),
+      )..insert({
+          'id': 'a',
+          'payload': {'headline': 'Ember Lance'},
+          'body': 'ember',
+        });
+      expect(_matches(db, 'ember', 'a'), {
+        'body': [(start: 0, end: 5)],
+      });
+    });
+
     test('every range covers a word the query matched', () {
       final db = _db();
       const bodies = [
@@ -169,6 +193,81 @@ void main() {
     test('a query with no words matches nothing', () {
       final db = _db()..insert({'id': 'a', 'body': 'anything'});
       expect(db.search(query: Query.parse('?!')).count, 0);
+    });
+
+    test('a tokenize-skip field matches its whole value or its start', () {
+      for (final algorithm in SearchAlgorithm.values) {
+        final db = Searchlight.create(
+          algorithm: algorithm,
+          tokenizeSkipProperties: {'title'},
+          schema: Schema({'title': const TypedField(SchemaType.string)}),
+        )..insert({'id': 'a', 'title': 'hello world'});
+        for (final input in ['hello world', '"hello world"', 'hello', 'hel']) {
+          expect(_ids(db, input), {'a'}, reason: '$input ${algorithm.name}');
+        }
+        expect(_matches(db, 'hello world', 'a'), {
+          'title': [(start: 0, end: 11)],
+        });
+        expect(_ids(db, 'world'), isEmpty, reason: algorithm.name);
+        expect(_ids(db, '"hello"'), isEmpty, reason: algorithm.name);
+      }
+    });
+  });
+
+  group('search(Query) scores', () {
+    double score(Searchlight db, String query, String id) => db
+        .search(query: Query.parse(query), limit: db.count)
+        .hits
+        .singleWhere((hit) => hit.id == id)
+        .score;
+
+    test('QPS gives the exact-match bonus only to the query word', () {
+      final db = _db(algorithm: SearchAlgorithm.qps)
+        ..insert({'id': 'longer', 'title': 'fireball'})
+        ..insert({'id': 'exact', 'title': 'fire'});
+      expect(
+        score(db, 'fire', 'exact'),
+        greaterThan(score(db, 'fire', 'longer')),
+      );
+    });
+
+    test('QPS scores a tokenize-skip value that holds punctuation', () {
+      final db = Searchlight.create(
+        algorithm: SearchAlgorithm.qps,
+        tokenizeSkipProperties: {'title'},
+        schema: Schema({'title': const TypedField(SchemaType.string)}),
+      )..insert({'id': 'a', 'title': 'red.blue'});
+      expect(score(db, 'red', 'a'), greaterThan(0));
+    });
+
+    test('PT15 scores only the fields a document matched in', () {
+      Searchlight build({required bool withOther}) {
+        final db = _db(algorithm: SearchAlgorithm.pt15)
+          ..insert({'id': 'a', 'title': 'fire ice', 'body': 'fire'});
+        if (withOther) db.insert({'id': 'b', 'body': 'fire ice'});
+        return db;
+      }
+
+      expect(
+        score(build(withOther: true), '"fire ice"', 'a'),
+        score(build(withOther: false), '"fire ice"', 'a'),
+      );
+    });
+
+    test('PT15 counts a longer word once for a prefix query', () {
+      final db = _db(algorithm: SearchAlgorithm.pt15)
+        ..insert({'id': 'a', 'title': 'fire fireball'})
+        ..insert({'id': 'b', 'title': 'fire'});
+      // Both words begin with "fire": positions 0 and 1 of two.
+      expect(score(db, 'fire', 'a'), 27);
+    });
+
+    test('BM25 gives a stop-word-only match a finite score', () {
+      final db = Searchlight.create(
+        stopWords: ['the'],
+        schema: Schema({'title': const TypedField(SchemaType.string)}),
+      )..insert({'id': 'a', 'title': 'the'});
+      expect(score(db, 'the', 'a'), 0);
     });
   });
 

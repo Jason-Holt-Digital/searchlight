@@ -135,6 +135,14 @@ final class Query {
 
   final Tokenizer _tokenizer;
 
+  /// The tokenizer that parsed the input.
+  @internal
+  Tokenizer get tokenizer => _tokenizer;
+
+  /// The input without its quote marks, trimmed.
+  @internal
+  String get unquotedInput => input.replaceAll(_quote, '').trim();
+
   /// Whether the input held no searchable words.
   bool get isEmpty => clauses.isEmpty;
 

@@ -207,8 +207,9 @@ final class SearchHit {
 
   /// The words the query matched, by field path, as UTF-16 ranges into
   /// that field's text. Sorted by start, without duplicates. Only fields
-  /// that satisfy the whole query appear. Empty when the search had no
-  /// query.
+  /// that satisfy the whole query appear, and only when [document] holds
+  /// the indexed text at that path: a field a property resolver reads from
+  /// elsewhere has no ranges. Empty when the search had no query.
   final Map<String, List<({int start, int end})>> matches;
 }
 
@@ -284,13 +285,13 @@ final class SearchResult {
   /// Each entry maps a group value to its list of hits.
   final List<GroupResult>? groups;
 
-  /// The number of matching documents for each value of their top-level
-  /// `bookId` string field, over every result page. Documents without one
+  /// The number of results for each value of their top-level `bookId`
+  /// string field, over the same results as [count]. Documents without one
   /// are not counted.
   final Map<String, int> countsByBook;
 
-  /// The number of matching documents for each value of their top-level
-  /// `kind` string field, over every result page. Documents without one
+  /// The number of results for each value of their top-level `kind`
+  /// string field, over the same results as [count]. Documents without one
   /// are not counted.
   final Map<String, int> countsByKind;
 }

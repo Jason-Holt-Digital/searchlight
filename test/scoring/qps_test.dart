@@ -170,6 +170,7 @@ void main() {
       final resultMap = <int, (double, int)>{};
       qpsSearchString(
         tokens: ['hello'],
+        exactTerms: ['hello'],
         radixNode: radixTree,
         stats: stats,
         boostPerProp: 1,
@@ -193,6 +194,7 @@ void main() {
       final resultMap = <int, (double, int)>{};
       qpsSearchString(
         tokens: ['quick', 'brown'],
+        exactTerms: ['quick', 'brown'],
         radixNode: radixTree,
         stats: stats,
         boostPerProp: 1,
@@ -216,6 +218,7 @@ void main() {
       final resultMap = <int, (double, int)>{};
       qpsSearchString(
         tokens: ['hello'],
+        exactTerms: ['hello'],
         radixNode: radixTree,
         stats: stats,
         boostPerProp: 1,
@@ -235,6 +238,7 @@ void main() {
       final resultMap1 = <int, (double, int)>{};
       qpsSearchString(
         tokens: ['hello'],
+        exactTerms: ['hello'],
         radixNode: radixTree,
         stats: stats,
         boostPerProp: 1,
@@ -245,6 +249,7 @@ void main() {
       final resultMap3 = <int, (double, int)>{};
       qpsSearchString(
         tokens: ['hello'],
+        exactTerms: ['hello'],
         radixNode: radixTree,
         stats: stats,
         boostPerProp: 3,

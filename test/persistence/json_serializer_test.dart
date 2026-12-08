@@ -513,7 +513,7 @@ void main() {
       );
     });
 
-    test('a version 2 snapshot round-trips', () {
+    test('a current snapshot round-trips', () {
       final db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
@@ -548,25 +548,27 @@ void main() {
       );
     });
 
-    test('a version 1 snapshot is rejected and must be rebuilt', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )..insert({'id': 'doc1', 'title': 'Hello'});
-      final json = db.toJson()..['formatVersion'] = 1;
+    for (final version in [1, 2]) {
+      test('a version $version snapshot is rejected and must be rebuilt', () {
+        final db = Searchlight.create(
+          schema: Schema({
+            'title': const TypedField(SchemaType.string),
+          }),
+        )..insert({'id': 'doc1', 'title': 'Hello'});
+        final json = db.toJson()..['formatVersion'] = version;
 
-      expect(
-        () => Searchlight.fromJson(json),
-        throwsA(
-          isA<SerializationException>().having(
-            (e) => e.message,
-            'message',
-            contains('Rebuild the index from the source records'),
+        expect(
+          () => Searchlight.fromJson(json),
+          throwsA(
+            isA<SerializationException>().having(
+              (e) => e.message,
+              'message',
+              contains('Rebuild the index from the source records'),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      });
+    }
 
     test('fromJson with corrupt/missing data throws SerializationException',
         () {

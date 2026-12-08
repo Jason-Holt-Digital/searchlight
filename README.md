@@ -281,9 +281,9 @@ text. Other field types support filtering, grouping, sorting, or geosearch.
 
 Searchlight supports full-text search with optional filters and result shaping.
 A search takes a `Query`, which matches the same way everywhere: every word
-is required, quoted text is a phrase, and the last word also matches longer
-words that begin with it. A document matches when one string field satisfies
-the whole query.
+is required, quoted text is a phrase, and the last word, unless it is quoted,
+also matches longer words that begin with it. A document matches when one
+string field satisfies the whole query.
 
 ```dart
 final result = db.search(

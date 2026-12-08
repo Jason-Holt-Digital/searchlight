@@ -8,8 +8,8 @@ All notable changes to this project will be documented in this file.
 
 - `Query.parse` and `Query.matches`: one matching rule for every search
   surface. Every word is required, quoted text is a phrase, the last word also
-  matches as a prefix, punctuation is ignored (`d12+` searches `d12`), and a
-  query of only stop words searches them as plain words.
+  matches as a prefix unless quoted, punctuation is ignored (`d12+` searches
+  `d12`), and a query of only stop words searches them as plain words.
 - `Tokenizer.analyze`, which returns each word as a `Token` with its start
   and end offsets and its word position.
 - `DiskCollection`: page text indexed in segment files on disk, for
@@ -30,7 +30,7 @@ All notable changes to this project will be documented in this file.
   using word positions the index now stores for every string field. Each
   `SearchHit` carries `matches`, the matched words as UTF-16 ranges by
   field, and `SearchResult` carries `countsByBook` and `countsByKind`,
-  counted over every matching document by its `bookId` and `kind` fields.
+  counted by `bookId` and `kind` over the same results as `count`.
 - `Token.stopWord`, set on stop words that `Tokenizer.analyze` keeps.
 
 ### Changed
@@ -38,9 +38,13 @@ All notable changes to this project will be documented in this file.
 - **Breaking:** `Searchlight.search` requires every query word, in one
   string field, and matches only the last unquoted word as a prefix. It used
   to match any word as a prefix. The query is read with the database's
-  tokenizer.
-- Indexing reads stems from the tokenizer's cache and analyzes each string
-  once: building 5,000 reader records takes about 0.2 s instead of 3 s.
+  tokenizer. A `tokenizeSkipProperties` field holds its value as one term,
+  so it matches when the whole query equals the value, or begins it when
+  the last word is a prefix.
+- Indexing reads stems from the tokenizer's cache, and BM25 indexing
+  analyzes each string once: building 5,000 reader records with BM25 takes
+  about 0.2 s instead of 3 s. QPS and PT15 still analyze each string again
+  for scoring.
 - English stemming uses code generated from Snowball's Dart backend instead
   of `snowball_stemmer`, which threw exceptions for control flow. Stems are
   unchanged, so stored indexes stay valid. Stemming the words of 5,000

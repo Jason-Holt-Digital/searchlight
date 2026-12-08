@@ -849,7 +849,7 @@ final class SearchIndex {
           'Boost must be greater than 0.',
         );
       }
-      final field = _FieldQuery.resolve(query, positions[prop]);
+      final field = _resolve(query, prop);
       if (field == null) continue;
       for (final doc in field.candidates()) {
         if (whereFiltersIDs != null && !whereFiltersIDs.contains(doc)) {
@@ -870,6 +870,10 @@ final class SearchIndex {
         }
       }
     }
+    final queryTerms = [
+      for (final clause in query.clauses)
+        for (final token in clause.tokens) token.term,
+    ];
     switch (algorithm) {
       case SearchAlgorithm.bm25:
         break;
@@ -878,6 +882,7 @@ final class SearchIndex {
         matchedDocs.forEach((prop, docs) {
           qpsSearchString(
             tokens: matchedTerms[prop]!.toList(),
+            exactTerms: queryTerms,
             radixNode: indexes[prop]!.node as RadixTree,
             stats: qpsStats[prop]!,
             boostPerProp: boost[prop] ?? 1.0,
@@ -887,18 +892,18 @@ final class SearchIndex {
         });
         resultMap.forEach((doc, score) => scores[doc] = score.$1);
       case SearchAlgorithm.pt15:
-        final ranked = pt15.searchProperties(
-          tokens: {for (final terms in matchedTerms.values) ...terms}.toList(),
-          propertyStorages: {
-            for (final prop in matchedDocs.keys)
-              prop: indexes[prop]!.node as pt15.PositionsStorage,
-          },
-          boost: boost,
-          whereFiltersIDs: scores.keys.toSet(),
-        );
-        for (final (doc, score) in ranked) {
-          scores[doc] = score;
-        }
+        // PT15 stores every prefix of each word, so the query's own terms
+        // already reach the longer words a prefix matched.
+        matchedDocs.forEach((prop, docs) {
+          pt15
+              .searchString(
+                tokens: queryTerms,
+                positionsStorage: indexes[prop]!.node as pt15.PositionsStorage,
+                boostPerProp: boost[prop] ?? 1.0,
+                whereFiltersIDs: docs,
+              )
+              .forEach((doc, score) => scores[doc] = scores[doc]! + score);
+        });
     }
     final byDoc = scores.entries.map<TokenScore>((e) => (e.key, e.value));
     return byDoc.toList()
@@ -918,21 +923,38 @@ final class SearchIndex {
   ) {
     final matched = <String, Set<(int, String)>>{};
     for (final prop in propertiesToSearch) {
-      final field = _FieldQuery.resolve(query, positions[prop]);
+      final field = _resolve(query, prop);
       final words = <(int, String)>{};
       if (field != null && field.matches(docId, words)) matched[prop] = words;
     }
     return matched;
   }
 
-  double _bm25(String prop, String term, int doc, BM25Params relevance) => bm25(
-        tf: frequencies[prop]?[doc]?[term] ?? 0,
-        matchingCount: tokenOccurrences[prop]?[term] ?? 0,
-        docsCount: _docsCount,
-        fieldLength: fieldLengths[prop]?[doc] ?? 0,
-        averageFieldLength: avgFieldLength[prop] ?? 0,
-        params: relevance,
-      );
+  _FieldQuery? _resolve(Query query, String prop) {
+    if (query.isEmpty ||
+        !query.tokenizer.tokenizeSkipProperties.contains(prop)) {
+      return _FieldQuery.resolve(query, positions[prop]);
+    }
+    return _FieldQuery.whole(
+      query.tokenizer.normalizeToken(prop, query.unquotedInput),
+      positions[prop],
+      prefix: query.clauses.last.prefix,
+    );
+  }
+
+  double _bm25(String prop, String term, int doc, BM25Params relevance) {
+    final tf = frequencies[prop]?[doc]?[term] ?? 0;
+    // Stop words match through positions but are not counted for BM25.
+    if (tf == 0) return 0;
+    return bm25(
+      tf: tf,
+      matchingCount: tokenOccurrences[prop]?[term] ?? 0,
+      docsCount: _docsCount,
+      fieldLength: fieldLengths[prop]?[doc] ?? 0,
+      averageFieldLength: avgFieldLength[prop] ?? 0,
+      params: relevance,
+    );
+  }
 
   /// Resolves a dot-separated path in a nested map.
   static Object? resolveValue(Map<String, Object?> data, String path) {
@@ -1358,11 +1380,52 @@ final class SearchIndex {
 }
 
 // A query word in one field: its distance in words from its clause's first
-// word, and the field's terms it accepts, with their postings.
-typedef _Word = ({
-  int offset,
-  List<MapEntry<String, Map<int, Int32List>>> terms
-});
+// word, and the terms it accepts with their postings, read by document.
+final class _Word {
+  _Word(this.offset, List<MapEntry<String, Map<int, Int32List>>> terms)
+      : _term = terms.length == 1 ? terms.single.key : null,
+        _postings = terms.length == 1 ? terms.single.value : null,
+        _grouped = terms.length == 1 ? null : _group(terms);
+
+  final int offset;
+
+  // A word with one term reads that term's postings directly.
+  final String? _term;
+  final Map<int, Int32List>? _postings;
+
+  // A word with several terms groups them by document once, so a short
+  // prefix costs one pass over its postings instead of one per candidate.
+  final Map<int, List<_Posting>>? _grouped;
+
+  static Map<int, List<_Posting>> _group(
+    List<MapEntry<String, Map<int, Int32List>>> terms,
+  ) {
+    final grouped = <int, List<_Posting>>{};
+    for (final MapEntry(key: term, value: postings) in terms) {
+      postings.forEach((doc, at) => (grouped[doc] ??= []).add((term, at)));
+    }
+    return grouped;
+  }
+
+  Iterable<int> get docs => _postings?.keys ?? _grouped!.keys;
+
+  int get docCount => _postings?.length ?? _grouped!.length;
+
+  bool holds(int doc) =>
+      _postings?.containsKey(doc) ?? _grouped!.containsKey(doc);
+
+  // The word's terms in [doc], with their positions there.
+  List<_Posting> postingsIn(int doc) {
+    if (_postings case final postings?) {
+      final at = postings[doc];
+      return at == null ? const [] : [(_term!, at)];
+    }
+    return _grouped![doc] ?? const [];
+  }
+}
+
+// A term and its word positions in one document.
+typedef _Posting = (String term, Int32List at);
 
 // A query resolved against one string field's positions.
 final class _FieldQuery {
@@ -1377,33 +1440,58 @@ final class _FieldQuery {
       final last = clause.tokens.length - 1;
       final words = <_Word>[];
       for (final (i, token) in clause.tokens.indexed) {
-        final terms = clause.prefix && i == last
-            ? positions.withPrefix(token.term)
-            : [
-                if (positions[token.term] case final docs?)
-                  MapEntry(token.term, docs),
-              ];
-        if (terms.isEmpty) return null;
-        words.add((offset: token.position - first, terms: terms));
+        final word = _word(
+          positions,
+          token.term,
+          prefix: clause.prefix && i == last,
+          offset: token.position - first,
+        );
+        if (word == null) return null;
+        words.add(word);
       }
       clauses.add(words);
     }
     return _FieldQuery(clauses);
   }
 
+  // A field that holds each value as one term: [term] must equal a value's
+  // term, or begin it when [prefix] is set.
+  static _FieldQuery? whole(
+    String term,
+    FieldPositions? positions, {
+    required bool prefix,
+  }) {
+    if (positions == null || term.isEmpty) return null;
+    final word = _word(positions, term, prefix: prefix, offset: 0);
+    return word == null
+        ? null
+        : _FieldQuery([
+            [word],
+          ]);
+  }
+
+  static _Word? _word(
+    FieldPositions positions,
+    String term, {
+    required bool prefix,
+    required int offset,
+  }) {
+    final terms = prefix
+        ? positions.withPrefix(term)
+        : [
+            if (positions[term] case final docs?) MapEntry(term, docs),
+          ];
+    return terms.isEmpty ? null : _Word(offset, terms);
+  }
+
   final List<List<_Word>> _clauses;
 
   // Documents that hold a term of every word, in no particular order.
   Iterable<int> candidates() {
-    int docCount(_Word w) => w.terms.fold(0, (n, t) => n + t.value.length);
     final words = [for (final clause in _clauses) ...clause]
-      ..sort((a, b) => docCount(a) - docCount(b));
+      ..sort((a, b) => a.docCount - b.docCount);
     final rest = words.skip(1).toList();
-    return {
-      for (final term in words.first.terms) ...term.value.keys,
-    }.where(
-      (doc) => rest.every((w) => w.terms.any((t) => t.value.containsKey(doc))),
-    );
+    return words.first.docs.where((doc) => rest.every((w) => w.holds(doc)));
   }
 
   /// Whether [doc] satisfies every clause, adding each matched
@@ -1415,8 +1503,7 @@ final class _FieldQuery {
   Set<String> termsIn(int doc) => {
         for (final clause in _clauses)
           for (final word in clause)
-            for (final term in word.terms)
-              if (term.value.containsKey(doc)) term.key,
+            for (final (term, _) in word.postingsIn(doc)) term,
       };
 
   static bool _clause(
@@ -1425,8 +1512,8 @@ final class _FieldQuery {
     Set<(int, String)>? collect,
   ) {
     var found = false;
-    for (final MapEntry(key: term, value: docs) in words.first.terms) {
-      for (final start in docs[doc] ?? Int32List(0)) {
+    for (final (term, at) in words.first.postingsIn(doc)) {
+      for (final start in at) {
         if (!words.skip(1).every((w) => _at(w, doc, start + w.offset))) {
           continue;
         }
@@ -1450,9 +1537,8 @@ final class _FieldQuery {
     Set<(int, String)>? collect,
   ]) {
     var found = false;
-    for (final MapEntry(key: term, value: docs) in word.terms) {
-      final at = docs[doc];
-      if (at == null || !_contains(at, position)) continue;
+    for (final (term, at) in word.postingsIn(doc)) {
+      if (!_contains(at, position)) continue;
       if (collect == null) return true;
       found = true;
       collect.add((position, term));

@@ -317,65 +317,6 @@ void main() {
       });
     });
 
-    group('searchProperties', () {
-      test('multi-property search merges scores from largest result set', () {
-        final tokenizer = Tokenizer(allowDuplicates: true);
-
-        // Create two properties with their own storage
-        final titleStorage = createPositionsStorage();
-        final bodyStorage = createPositionsStorage();
-
-        // Doc 1: title="hello", body="hello world"
-        insertString(
-          value: 'hello',
-          positionsStorage: titleStorage,
-          prop: 'title',
-          internalId: 1,
-          language: null,
-          tokenizer: tokenizer,
-        );
-        insertString(
-          value: 'hello world',
-          positionsStorage: bodyStorage,
-          prop: 'body',
-          internalId: 1,
-          language: null,
-          tokenizer: tokenizer,
-        );
-
-        // Doc 2: body="hello earth" only
-        insertString(
-          value: 'hello earth',
-          positionsStorage: bodyStorage,
-          prop: 'body',
-          internalId: 2,
-          language: null,
-          tokenizer: tokenizer,
-        );
-
-        // Search across both properties
-        final propertyStorages = {
-          'title': titleStorage,
-          'body': bodyStorage,
-        };
-        final boost = <String, double>{'title': 1.0, 'body': 1.0};
-
-        final results = searchProperties(
-          tokens: tokenizer.tokenize('hello'),
-          propertyStorages: propertyStorages,
-          boost: boost,
-        );
-
-        // Both docs should be in results
-        expect(results.length, greaterThanOrEqualTo(2));
-
-        // Doc 1 should score higher (matched in both title and body)
-        final doc1Score = results.firstWhere((r) => r.$1 == 1).$2;
-        final doc2Score = results.firstWhere((r) => r.$1 == 2).$2;
-        expect(doc1Score, greaterThan(doc2Score));
-      });
-    });
-
     group('component plugin', () {
       test('forced PT15 index preserves prefix matching through plugins', () {
         final db = Searchlight.create(

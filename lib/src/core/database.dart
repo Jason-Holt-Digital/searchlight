@@ -95,7 +95,9 @@ final class Searchlight {
   /// The optional [allowDuplicates] preserves duplicate query/index tokens in
   /// tokenizer output.
   /// The optional [tokenizeSkipProperties] disables normal splitting and
-  /// lowercasing for the named indexed string properties.
+  /// lowercasing for the named indexed string properties: each value is one
+  /// term, which a query matches when its whole text equals the value, or
+  /// begins it when the last word is a prefix.
   /// The optional [stemmerSkipProperties] disables stemming for the named
   /// indexed string properties. The optional [tokenizer] injects a custom
   /// tokenizer instance directly.
@@ -1846,11 +1848,17 @@ final class Searchlight {
     List<String> properties,
   ) {
     final matched = _index.matchedWords(query, docId, properties);
-    final values = _getDocumentProperties(doc.toMap(), matched.keys);
+    final data = doc.toMap();
+    final values = _getDocumentProperties(data, matched.keys);
     final ranges = <String, List<(int, int)>>{};
     matched.forEach((prop, words) {
       final value = values[prop];
-      if (value == null) return;
+      // Ranges address the hit's document, so a field whose indexed text a
+      // property resolver took from elsewhere gets none.
+      if (value == null ||
+          !_sameText(value, SearchIndex.resolveValue(data, prop))) {
+        return;
+      }
       for (final word in fieldWords(_tokenizer, prop, value)) {
         if (!words.contains((word.position, word.token.term))) continue;
         (ranges[prop] ??= []).add((word.token.start, word.token.end));
@@ -1860,6 +1868,15 @@ final class Searchlight {
       for (final MapEntry(key: field, value: pairs) in ranges.entries)
         field: sortedRanges(pairs),
     });
+  }
+
+  static bool _sameText(Object indexed, Object? stored) {
+    if (indexed is! List || stored is! List) return indexed == stored;
+    if (indexed.length != stored.length) return false;
+    for (var i = 0; i < indexed.length; i++) {
+      if (indexed[i] != stored[i]) return false;
+    }
+    return true;
   }
 
   List<TokenScore> _applyPinningRules(
