@@ -31,8 +31,8 @@ intentional divergence or an unresolved gap.
   non-reconstructible tokenizer/stemmer cases
 - locale-aware string sorting now includes explicit non-English ordering
   support for Norwegian, Danish, Swedish, and German-specific cases
-- the public barrel no longer exports Searchlight-only `DocumentAdapter`;
-  adapter-style extraction remains an internal concern for future extensions
+- Searchlight-only `DocumentAdapter` is gone; extraction contracts belong to
+  extension packages
 - create-time extension registration now exists for ordered plugins, named
   plugin metadata, lifecycle hooks, and `index` / `sorter` component
   replacement
