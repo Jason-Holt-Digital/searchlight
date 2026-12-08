@@ -1,0 +1,871 @@
+{
+  "command": "check",
+  "date": "2026-12-08T23:41:20.877685Z",
+  "corpus": "public",
+  "books": 2,
+  "pages": 591,
+  "summary": {
+    "cases": 26,
+    "pass": 19,
+    "knownFail": 7,
+    "failures": 0,
+    "contextCases": 5,
+    "contextFailures": 0
+  },
+  "cases": [
+    {
+      "id": "fireball",
+      "query": "fireball",
+      "status": "pass",
+      "expected": 21,
+      "searchlight": {
+        "returned": 21,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …el 7th Level Arcane Sword Delayed Blast [Fireball] Etherealness Finger of Death Forcecage …"
+      },
+      "fts5": {
+        "returned": 21,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 21,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …Counterspell Daylight Dispel Magic Fear [Fireball] Fly Gaseous Form Haste Hypnotic Pattern…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "magic-missile-phrase",
+      "query": "\"magic missile\"",
+      "status": "pass",
+      "expected": 20,
+      "searchlight": {
+        "returned": 20,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …expended charges daily at dawn. Wand of [Magic] [Missiles] Wand, uncommon This wand has 7…"
+      },
+      "fts5": {
+        "returned": 20,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 20,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …, with the lowly (but still impressive) [magic] [missile] at 1st level and the earth-‐‑sh…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "dragon",
+      "query": "dragon",
+      "status": "known-fail",
+      "reason": "the last word also matches as a prefix, so longer words such as `dragonborn` match",
+      "expected": 50,
+      "searchlight": {
+        "returned": 60,
+        "missed": 0,
+        "wrong": 1,
+        "wrongSample": [
+          "srd-5.1#174: query words not on page"
+        ],
+        "excerpt": "text: …M decides. Random Properties. An Orb of [Dragonkind] has the following random properties: • …"
+      },
+      "fts5": {
+        "returned": 60,
+        "missed": 0,
+        "wrong": 1,
+        "wrongSample": [
+          "srd-5.1#174: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 60,
+        "missed": 0,
+        "wrong": 1,
+        "wrongSample": [
+          "srd-5.1#174: query words not on page"
+        ],
+        "excerpt": "text: …M decides. Random Properties. An Orb of [Dragonkind] has the following random properties: • …"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "initiative",
+      "query": "initiative",
+      "status": "known-fail",
+      "reason": "the stemmer reduces initiative and initial to `initi`; FTS5 does the same",
+      "expected": 16,
+      "searchlight": {
+        "returned": 34,
+        "missed": 0,
+        "wrong": 16,
+        "wrongSample": [
+          "srd-5.1#51: query words not on page",
+          "srd-5.1#57: query words not on page",
+          "fate-core-srd#117: query words not on page",
+          "fate-core-srd#101: query words not on page",
+          "fate-core-srd#155: query words not on page"
+        ],
+        "excerpt": "text: …You take your first turn at your normal [initiative] and your second turn at your [initiative]…"
+      },
+      "fts5": {
+        "returned": 34,
+        "missed": 0,
+        "wrong": 16,
+        "wrongSample": [
+          "srd-5.1#114: query words not on page",
+          "srd-5.1#51: query words not on page",
+          "fate-core-srd#101: query words not on page",
+          "fate-core-srd#187: query words not on page",
+          "fate-core-srd#44: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 34,
+        "missed": 0,
+        "wrong": 16,
+        "wrongSample": [
+          "srd-5.1#114: query words not on page",
+          "srd-5.1#51: query words not on page",
+          "fate-core-srd#101: query words not on page",
+          "fate-core-srd#187: query words not on page",
+          "fate-core-srd#62: query words not on page"
+        ],
+        "excerpt": "text: …a combat encounter, when everyone rolls [initiative]. Once everyone has taken a turn, the fi…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "grid-based",
+      "query": "grid-based",
+      "status": "pass",
+      "expected": 0,
+      "searchlight": {
+        "returned": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 1,
+        "missed": 0,
+        "wrong": 1,
+        "wrongSample": [
+          "fate-core-srd#62: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "hit-points",
+      "query": "hit points",
+      "status": "pass",
+      "expected": 242,
+      "searchlight": {
+        "returned": 270,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …se, you can choose to inflict a 2-shift [hit] rather than take a boost. Balancing Stu…"
+      },
+      "fts5": {
+        "returned": 270,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 270,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …se, you can choose to inflict a 2-shift [hit] rather than take a boost. Balancing Stu…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "stres",
+      "query": "stres",
+      "status": "pass",
+      "expected": 0,
+      "searchlight": {
+        "returned": 47,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …pel-worthy. As with high concept, don't [stress] about getting this aspect dead-on. Afte…"
+      },
+      "fts5": {
+        "returned": 202,
+        "missed": 0,
+        "wrong": 104,
+        "wrongSample": [
+          "srd-5.1#79: query words not on page",
+          "srd-5.1#85: query words not on page",
+          "srd-5.1#78: query words not on page",
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#118: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 47,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …nd their ground and stay on their feet: [stress] and consequences. The Conflicts section…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "fear",
+      "query": "fear",
+      "status": "known-fail",
+      "reason": "the last word also matches as a prefix, so longer words such as `fearless` match",
+      "expected": 22,
+      "searchlight": {
+        "returned": 32,
+        "missed": 0,
+        "wrong": 2,
+        "wrongSample": [
+          "srd-5.1#368: query words not on page",
+          "srd-5.1#379: query words not on page"
+        ],
+        "excerpt": "text: … of refresh Brace Jovannich is the most [feared], most respected gunfighter the world of…"
+      },
+      "fts5": {
+        "returned": 32,
+        "missed": 0,
+        "wrong": 2,
+        "wrongSample": [
+          "srd-5.1#368: query words not on page",
+          "srd-5.1#379: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 32,
+        "missed": 0,
+        "wrong": 2,
+        "wrongSample": [
+          "srd-5.1#368: query words not on page",
+          "srd-5.1#379: query words not on page"
+        ],
+        "excerpt": "text: … of refresh Brace Jovannich is the most [feared], most respected gunfighter the world of…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "chaos-factor",
+      "query": "chaos factor",
+      "status": "pass",
+      "expected": 0,
+      "searchlight": {
+        "returned": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "d12",
+      "query": "d12",
+      "status": "pass",
+      "expected": 3,
+      "searchlight": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: … College feature +5 Bardic Inspiration ([d12]) +5 Ability Score Improvement +6 Song o…"
+      },
+      "fts5": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: … College feature +5 Bardic Inspiration ([d12]) +5 Ability Score Improvement +6 Song o…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "spells",
+      "query": "spells",
+      "status": "known-fail",
+      "reason": "the last word also matches as a prefix, so longer words such as `spellcasting` match",
+      "expected": 160,
+      "searchlight": {
+        "returned": 281,
+        "missed": 0,
+        "wrong": 6,
+        "wrongSample": [
+          "srd-5.1#69: query words not on page",
+          "srd-5.1#57: query words not on page",
+          "srd-5.1#332: query words not on page",
+          "srd-5.1#397: query words not on page",
+          "srd-5.1#71: query words not on page"
+        ],
+        "excerpt": "text: …il you are targeted by the remove curse [spell] or similar magic. Removing the shield f…"
+      },
+      "fts5": {
+        "returned": 281,
+        "missed": 0,
+        "wrong": 6,
+        "wrongSample": [
+          "srd-5.1#57: query words not on page",
+          "srd-5.1#332: query words not on page",
+          "srd-5.1#397: query words not on page",
+          "srd-5.1#69: query words not on page",
+          "srd-5.1#255: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 281,
+        "missed": 0,
+        "wrong": 6,
+        "wrongSample": [
+          "srd-5.1#69: query words not on page",
+          "srd-5.1#57: query words not on page",
+          "srd-5.1#332: query words not on page",
+          "srd-5.1#397: query words not on page",
+          "srd-5.1#255: query words not on page"
+        ],
+        "excerpt": "text: …il you are targeted by the remove curse [spell] or similar magic. Removing the shield f…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "advantage",
+      "query": "advantage",
+      "status": "pass",
+      "expected": 224,
+      "searchlight": {
+        "returned": 233,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …looking for when they roll to create an [advantage]. If they tie or succeed, just write dow…"
+      },
+      "fts5": {
+        "returned": 233,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 233,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …looking for when they roll to create an [advantage]. If they tie or succeed, just write dow…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "the",
+      "query": "the",
+      "status": "pass",
+      "expected": 581,
+      "searchlight": {
+        "returned": 581,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …013 Evil Hat Productions, LLC. Refer to [the] licensing pages at http://www.faterpg.c…"
+      },
+      "fts5": {
+        "returned": 581,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 581,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …ndix PH-B: Fantasy-Historical Pantheons [The] Egyptian Pantheon [The] Celtic, Egyptian,…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "ring",
+      "query": "ring",
+      "status": "pass",
+      "expected": 12,
+      "searchlight": {
+        "returned": 19,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …an earth elemental while attuned to the [ring], you gain access to the following addit…"
+      },
+      "fts5": {
+        "returned": 19,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 19,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …an earth elemental while attuned to the [ring], you gain access to the following addit…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "elves",
+      "query": "elves",
+      "status": "known-fail",
+      "reason": "`elves` stems to `elv`, and the last word also matches as a prefix, so `elven` and `elvish` match",
+      "expected": 10,
+      "searchlight": {
+        "returned": 25,
+        "missed": 0,
+        "wrong": 15,
+        "wrongSample": [
+          "srd-5.1#212: query words not on page",
+          "srd-5.1#214: query words not on page",
+          "srd-5.1#220: query words not on page",
+          "srd-5.1#340: query words not on page",
+          "srd-5.1#344: query words not on page"
+        ],
+        "excerpt": "text: …es, the result of thousands of years of [elven] refinement. Ability Score Increase. You…"
+      },
+      "fts5": {
+        "returned": 25,
+        "missed": 0,
+        "wrong": 15,
+        "wrongSample": [
+          "srd-5.1#304: query words not on page",
+          "srd-5.1#340: query words not on page",
+          "srd-5.1#377: query words not on page",
+          "srd-5.1#344: query words not on page",
+          "srd-5.1#351: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 25,
+        "missed": 0,
+        "wrong": 15,
+        "wrongSample": [
+          "srd-5.1#304: query words not on page",
+          "srd-5.1#212: query words not on page",
+          "srd-5.1#220: query words not on page",
+          "srd-5.1#214: query words not on page",
+          "srd-5.1#340: query words not on page"
+        ],
+        "excerpt": "text: …es, the result of thousands of years of [elven] refinement. Ability Score Increase. You…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "travel",
+      "query": "travel",
+      "status": "pass",
+      "expected": 30,
+      "searchlight": {
+        "returned": 48,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …lly, a plane shift spell can also carry [travelers] to a demiplane, but the proper frequenc…"
+      },
+      "fts5": {
+        "returned": 48,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 48,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: … without calculating exact distances or [travel] times: “You [travel] through the forest a…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "combat-rounds",
+      "query": "combat rounds",
+      "status": "pass",
+      "expected": 4,
+      "searchlight": {
+        "returned": 12,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …You can take two turns during the first [round] of any [combat]. You take your first turn…"
+      },
+      "fts5": {
+        "returned": 12,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 12,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: The Order of [Combat] A typical [combat] encounter is a clash b…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "random-table",
+      "query": "random table",
+      "status": "pass",
+      "expected": 7,
+      "searchlight": {
+        "returned": 11,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …C is going to punch through a glass-top [table] with a bare fist. Everyone likes the id…"
+      },
+      "fts5": {
+        "returned": 7,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 11,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: … the item's abilities or determine them [randomly]. To determine them [randomly], roll 4d6 f…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "gra",
+      "query": "gra",
+      "status": "known-fail",
+      "reason": "the last word also matches as a prefix, so longer words such as `grapple` match",
+      "expected": 0,
+      "searchlight": {
+        "returned": 178,
+        "missed": 0,
+        "wrong": 178,
+        "wrongSample": [
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#95: query words not on page",
+          "srd-5.1#132: query words not on page",
+          "srd-5.1#7: query words not on page",
+          "srd-5.1#358: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 178,
+        "missed": 0,
+        "wrong": 178,
+        "wrongSample": [
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#95: query words not on page",
+          "srd-5.1#342: query words not on page",
+          "srd-5.1#324: query words not on page",
+          "srd-5.1#358: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 178,
+        "missed": 0,
+        "wrong": 178,
+        "wrongSample": [
+          "fate-core-srd#188: query words not on page",
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#95: query words not on page",
+          "srd-5.1#358: query words not on page",
+          "srd-5.1#7: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "mythic",
+      "query": "mythic",
+      "status": "pass",
+      "expected": 2,
+      "searchlight": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: … superheroes, pandimensional creatures, [mythic] gods or other beyond-human characters, …"
+      },
+      "fts5": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: … superheroes, pandimensional creatures, [mythic] gods or other beyond-human characters, …"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "fire-ball",
+      "query": "fire ball",
+      "status": "known-fail",
+      "reason": "the last word also matches as a prefix, so longer words such as `ballista` match",
+      "expected": 7,
+      "searchlight": {
+        "returned": 9,
+        "missed": 0,
+        "wrong": 2,
+        "wrongSample": [
+          "fate-core-srd#63: query words not on page",
+          "fate-core-srd#82: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 9,
+        "missed": 0,
+        "wrong": 2,
+        "wrongSample": [
+          "fate-core-srd#82: query words not on page",
+          "fate-core-srd#63: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 9,
+        "missed": 0,
+        "wrong": 2,
+        "wrongSample": [
+          "fate-core-srd#82: query words not on page",
+          "fate-core-srd#63: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "jeremie",
+      "query": "jeremie",
+      "status": "pass",
+      "expected": 1,
+      "searchlight": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …dited by Leonard Balsera, Brian Engard, [Jeremy] Keller, Ryan Macklin, Mike Olson, Clark…"
+      },
+      "fts5": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …m Blinkinsop, bodhranist, McKay Bonham, [Jérémie] “Blacky” Bouillon, Brett Bowen, Michael…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "jeremie-accented",
+      "query": "Jérémie",
+      "status": "pass",
+      "expected": 1,
+      "searchlight": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …dited by Leonard Balsera, Brian Engard, [Jeremy] Keller, Ryan Macklin, Mike Olson, Clark…"
+      },
+      "fts5": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …m Blinkinsop, bodhranist, McKay Bonham, [Jérémie] “Blacky” Bouillon, Brett Bowen, Michael…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "d12-plus",
+      "query": "d12+",
+      "status": "pass",
+      "expected": 3,
+      "searchlight": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: … College feature +5 Bardic Inspiration ([d12]) +5 Ability Score Improvement +6 Song o…"
+      },
+      "fts5": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: … College feature +5 Bardic Inspiration ([d12]) +5 Ability Score Improvement +6 Song o…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "event-based",
+      "query": "event-based",
+      "status": "pass",
+      "expected": 6,
+      "searchlight": {
+        "returned": 6,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …acters, you're almost always looking at [event]-[based] compels rather than decision-base…"
+      },
+      "fts5": {
+        "returned": 11,
+        "missed": 0,
+        "wrong": 5,
+        "wrongSample": [
+          "fate-core-srd#187: query words not on page",
+          "fate-core-srd#181: query words not on page",
+          "fate-core-srd#168: query words not on page",
+          "fate-core-srd#160: query words not on page",
+          "srd-5.1#81: query words not on page"
+        ]
+      },
+      "disk": {
+        "returned": 6,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …help break any mental blocks. Events An [event]-[based] compel happens to the character i…"
+      },
+      "result": "ok"
+    },
+    {
+      "id": "based",
+      "query": "based",
+      "status": "pass",
+      "expected": 63,
+      "searchlight": {
+        "returned": 81,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …tail: To add something to the narrative [based] on one of your aspects, spend a fate po…"
+      },
+      "fts5": {
+        "returned": 81,
+        "missed": 0,
+        "wrong": 0
+      },
+      "disk": {
+        "returned": 81,
+        "missed": 0,
+        "wrong": 0,
+        "excerpt": "text: …reak any mental blocks. Events An event-[based] compel happens to the character in spit…"
+      },
+      "result": "ok"
+    }
+  ],
+  "contexts": [
+    {
+      "id": "fear-in-fate",
+      "query": "fear",
+      "book": "fate-core-srd",
+      "total": 58,
+      "tierCounts": {
+        "currentBook": 19,
+        "currentSet": 0,
+        "library": 39
+      },
+      "firstHits": [
+        "r1833",
+        "page:fate-core-srd:180",
+        "r1163",
+        "page:fate-core-srd:77",
+        "r2279"
+      ],
+      "result": "ok"
+    },
+    {
+      "id": "fear-in-fate-set",
+      "query": "fear",
+      "book": "fate-core-srd",
+      "setBooks": 2,
+      "total": 58,
+      "tierCounts": {
+        "currentBook": 19,
+        "currentSet": 39,
+        "library": 0
+      },
+      "firstHits": [
+        "r1833",
+        "page:fate-core-srd:180",
+        "r1163",
+        "page:fate-core-srd:77",
+        "r2279"
+      ],
+      "result": "ok"
+    },
+    {
+      "id": "fear-in-srd-set",
+      "query": "fear",
+      "setBooks": 1,
+      "total": 58,
+      "tierCounts": {
+        "currentBook": 0,
+        "currentSet": 39,
+        "library": 19
+      },
+      "firstHits": [
+        "r337",
+        "page:srd-5.1:368",
+        "r3359",
+        "page:srd-5.1:379",
+        "r2250"
+      ],
+      "result": "ok"
+    },
+    {
+      "id": "fear-in-library",
+      "query": "fear",
+      "total": 58,
+      "tierCounts": {
+        "currentBook": 0,
+        "currentSet": 0,
+        "library": 58
+      },
+      "firstHits": [
+        "r1833",
+        "page:fate-core-srd:180",
+        "r1163",
+        "page:srd-5.1:368",
+        "r337"
+      ],
+      "result": "ok"
+    },
+    {
+      "id": "travel-in-srd",
+      "query": "travel",
+      "book": "srd-5.1",
+      "total": 76,
+      "tierCounts": {
+        "currentBook": 71,
+        "currentSet": 0,
+        "library": 5
+      },
+      "firstHits": [
+        "r3726",
+        "page:srd-5.1:84",
+        "r108",
+        "page:srd-5.1:363",
+        "r750"
+      ],
+      "result": "ok"
+    }
+  ]
+}
