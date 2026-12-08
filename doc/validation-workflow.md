@@ -100,12 +100,14 @@ build step includes the loaded corpus text. Rounds alternate which engine goes f
 report has per-round numbers, medians with min and max, peak RSS, and the
 1-minute load before each run. It says `INCONCLUSIVE` when any load is above
 the core count. `--add-book ID` adds a step to each round that opens the
-index, removes that book, and adds it back in 32-page batches (the disk
-collection merges the batches at the end); its `maxRssMb` is the peak of
-the whole step. When the run includes `disk` and `fts5`, `gates` judges
-issue #10's limits: open median at most 100 ms, all-books query p50 at most
-FTS5's in the same run, memory after queries at most 60 MB, and peak memory
-while adding the book at most 80 MB (memory gates use the worst round). `--baseline` adds the ratio of each median to the same
+index, removes that book, and adds it back one 32-page batch at a time, each
+batch read and normalized when it is reached (the disk collection merges the
+batches at the end); its `maxRssMb` is the peak of the whole step. When the
+run includes `disk` and `fts5`, `gates` judges issue #10's limits: open
+plus the first query at most 100 ms (the disk collection reads its metadata
+on the first search), all-books query p50 at most FTS5's in the same run,
+memory after queries at most 60 MB, and peak memory while adding the book at
+most 80 MB. Times use the median round and memory the worst round. `--baseline` adds the ratio of each median to the same
 median in an earlier report. Run it from a compiled executable: that is
 what apps ship, and `dart run` adds JIT warm-up to every step.
 
