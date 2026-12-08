@@ -18,7 +18,8 @@ jobs:
       # example/ is a Flutter app; this job has only the Dart SDK.
       - run: dart pub get --no-example
       - run: dart analyze
-      - run: dart format --output=none --set-exit-if-changed .
+      # example/ needs its Flutter package config to pick its language version.
+      - run: dart format --output=none --set-exit-if-changed lib test tool
       - run: dart test
       - run: >-
           dart run tool/searchbench/bin/searchbench.dart check
