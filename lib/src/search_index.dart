@@ -52,7 +52,13 @@ sealed class Retriever {
   /// top-level `kind` field. Declare both as [SchemaType.enumType] to rank
   /// records by context and filter them by book and kind: without the
   /// field, every record ranks in [ContextTier.library], a book filter
-  /// finds no record, and a kind filter finds no record.
+  /// finds no record, and a kind filter finds no record. A record's page is
+  /// its numeric top-level `page` field.
+  ///
+  /// Records page by offset, so a record added or removed between pages
+  /// can make the next page skip or repeat one. A search throws
+  /// [StateError] while [db] has pinning rules, which would place pinned
+  /// records outside the filters and tiers.
   const factory Retriever.records(Searchlight db) = _Records;
 
   /// The pages in [pages], one group per book: a group's id is its book's
@@ -166,8 +172,9 @@ final class SearchIndex {
   /// [SearchIndexResult.next] as [after] for the following page.
   ///
   /// Blocks on file I/O when a retriever reads from disk. Throws
-  /// [StateError] when [after] came from a [DiskCollection] state that has
-  /// since changed.
+  /// [StateError] when [after] holds a position in a [DiskCollection] state
+  /// that has since changed; a retriever none of whose hits were shown yet
+  /// starts again from the new state.
   SearchIndexResult search(
     Query query,
     SearchContext context, {
@@ -229,7 +236,7 @@ final class SearchIndex {
       total,
       Map.unmodifiable(countsByBook),
       Map.unmodifiable(countsByKind),
-      more
+      more && limit > 0
           ? SearchIndexCursor._(
               List.unmodifiable([
                 for (final (i, f) in fetched.indexed) f.positionAfter(taken[i]),
@@ -300,6 +307,9 @@ final class _Records extends Retriever {
   @override
   _Fetched _fetch(Query query, _Scope scope, Object? position, int limit) {
     final start = position as int? ?? 0;
+    if (db.getAllPins().isNotEmpty) {
+      throw StateError('SearchIndex does not support pinning rules');
+    }
     final enums = db.schema.fieldPathsOfType(SchemaType.enumType);
     final hasBook = enums.contains('bookId');
     if ((scope.kinds != null && !enums.contains('kind')) ||
@@ -346,7 +356,10 @@ final class _Records extends Retriever {
                 final String b => b,
                 _ => null,
               },
-              page: (data['page'] as num?)?.toInt(),
+              page: switch (data['page']) {
+                final num n => n.toInt(),
+                _ => null
+              },
               tier: contextTier,
               score: hit.score,
               matches: hit.matches,

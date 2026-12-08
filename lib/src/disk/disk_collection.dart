@@ -547,8 +547,8 @@ final class DiskCollection {
   /// [tiers] ranks hits in a group of `tiers[0]` above hits in a group of
   /// `tiers[1]`, and so on, above hits in groups no tier holds; BM25
   /// orders hits within a tier. [limit] caps the hits on this page; pass
-  /// the previous result's [DiskSearchResult.next] as [after] for the
-  /// following page.
+  /// the previous result's [DiskSearchResult.next] as [after], with the
+  /// same query, [groups] and [tiers], for the following page.
   ///
   /// Blocks on file I/O. Throws [StateError] when [after] came from another
   /// state of the collection. Returns an empty result and sets

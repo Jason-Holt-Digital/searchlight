@@ -258,6 +258,45 @@ void main() {
     );
   });
 
+  test('a zero limit gives counts and no cursor', () {
+    final result = index.search(fear, SearchContext.library, limit: 0);
+    expect(result.hits, isEmpty);
+    expect(result.total, 9);
+    expect(result.next, isNull);
+  });
+
+  test('a page label that is not a number gives no page number', () {
+    final labelled = Searchlight.create(
+      schema: Schema({
+        'page': const TypedField(SchemaType.string),
+        'body': const TypedField(SchemaType.string),
+      }),
+    )..insert({'id': 'x', 'page': 'iv', 'body': 'fear'});
+    final hit = SearchIndex([Retriever.records(labelled)])
+        .search(fear, SearchContext.library)
+        .hits
+        .single;
+    expect(hit.page, isNull);
+  });
+
+  test('a database with pinning rules is refused', () {
+    records.insertPin(
+      const SearchlightPinRule(
+        id: 'pin',
+        conditions: [
+          SearchlightPinCondition.contains('fear'),
+        ],
+        consequence: SearchlightPinConsequence(
+          promote: [SearchlightPinPromotion(docId: 'board', position: 0)],
+        ),
+      ),
+    );
+    expect(
+      () => index.search(fear, SearchContext(bookId: 'a')),
+      throwsStateError,
+    );
+  });
+
   test('an empty query finds nothing', () {
     final result = index.search(Query.parse('?'), SearchContext.library);
     expect(result.hits, isEmpty);

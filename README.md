@@ -332,7 +332,9 @@ final result = index.search(Query.parse('fear'), context, limit: 50);
 for (final hit in result.hits) {
   print('${hit.tier.name} ${hit.kind} ${hit.bookId} ${hit.page}');
 }
-final more = index.search(Query.parse('fear'), context, after: result.next);
+if (result.next case final next?) {
+  final more = index.search(Query.parse('fear'), context, after: next);
+}
 ```
 
 - `SearchContext.library` ranks every book together.
