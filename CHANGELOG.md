@@ -10,6 +10,12 @@ All notable changes to this project will be documented in this file.
   `useDefaultStopWords: true`, a query containing `a` no longer prefix-matches
   almost every record.
 
+### Removed
+
+- `tool/memory_benchmark.dart`. `tool/searchbench` measures build, save,
+  open and peak memory on a page-text corpus, and checks results against
+  golden queries.
+
 ## [0.2.3] - 2026-04-04
 
 ### Added

@@ -1,0 +1,618 @@
+{
+  "command": "check",
+  "date": "2026-12-08T14:41:30.028157Z",
+  "corpus": "public",
+  "books": 2,
+  "pages": 591,
+  "summary": {
+    "cases": 26,
+    "pass": 12,
+    "knownFail": 14,
+    "failures": 0
+  },
+  "cases": [
+    {
+      "id": "fireball",
+      "query": "fireball",
+      "status": "pass",
+      "expected": 21,
+      "searchlight": {
+        "returned": 21,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 21,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "magic-missile-phrase",
+      "query": "\"magic missile\"",
+      "status": "known-fail",
+      "reason": "quotes are not parsed: the exact pass looks for `\"magic`, so only the prefix pass on `missile\"` matches",
+      "expected": 20,
+      "searchlight": {
+        "returned": 27,
+        "missed": 0,
+        "wrong": 7,
+        "wrongSample": [
+          "srd-5.1#313: query words not on page",
+          "fate-core-srd#54: query words not on page",
+          "fate-core-srd#67: query words not on page",
+          "srd-5.1#26: query words not on page",
+          "srd-5.1#27: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 20,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "dragon",
+      "query": "dragon",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `dragonborn`",
+      "expected": 50,
+      "searchlight": {
+        "returned": 60,
+        "missed": 0,
+        "wrong": 1,
+        "wrongSample": [
+          "srd-5.1#174: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 60,
+        "missed": 0,
+        "wrong": 1,
+        "wrongSample": [
+          "srd-5.1#174: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "initiative",
+      "query": "initiative",
+      "status": "known-fail",
+      "reason": "the stemmer reduces initiative and initial to `initi`; FTS5 does the same",
+      "expected": 16,
+      "searchlight": {
+        "returned": 34,
+        "missed": 0,
+        "wrong": 16,
+        "wrongSample": [
+          "srd-5.1#51: query words not on page",
+          "srd-5.1#57: query words not on page",
+          "fate-core-srd#117: query words not on page",
+          "fate-core-srd#101: query words not on page",
+          "fate-core-srd#135: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 34,
+        "missed": 0,
+        "wrong": 16,
+        "wrongSample": [
+          "srd-5.1#114: query words not on page",
+          "srd-5.1#51: query words not on page",
+          "fate-core-srd#101: query words not on page",
+          "fate-core-srd#187: query words not on page",
+          "fate-core-srd#44: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "grid-based",
+      "query": "grid-based",
+      "status": "pass",
+      "expected": 0,
+      "searchlight": {
+        "returned": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 1,
+        "missed": 0,
+        "wrong": 1,
+        "wrongSample": [
+          "fate-core-srd#62: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "hit-points",
+      "query": "hit points",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 242,
+      "searchlight": {
+        "returned": 382,
+        "missed": 0,
+        "wrong": 116,
+        "wrongSample": [
+          "srd-5.1#365: query words not on page",
+          "srd-5.1#194: query words not on page",
+          "srd-5.1#89: query words not on page",
+          "fate-core-srd#32: query words not on page",
+          "srd-5.1#249: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 270,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "stres",
+      "query": "stres",
+      "status": "pass",
+      "expected": 0,
+      "searchlight": {
+        "returned": 47,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 202,
+        "missed": 0,
+        "wrong": 104,
+        "wrongSample": [
+          "srd-5.1#79: query words not on page",
+          "srd-5.1#85: query words not on page",
+          "srd-5.1#78: query words not on page",
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#118: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "fear",
+      "query": "fear",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `fearless`",
+      "expected": 22,
+      "searchlight": {
+        "returned": 31,
+        "missed": 0,
+        "wrong": 2,
+        "wrongSample": [
+          "srd-5.1#368: query words not on page",
+          "srd-5.1#379: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 32,
+        "missed": 0,
+        "wrong": 2,
+        "wrongSample": [
+          "srd-5.1#368: query words not on page",
+          "srd-5.1#379: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "chaos-factor",
+      "query": "chaos factor",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 0,
+      "searchlight": {
+        "returned": 12,
+        "missed": 0,
+        "wrong": 12,
+        "wrongSample": [
+          "srd-5.1#359: query words not on page",
+          "fate-core-srd#54: query words not on page",
+          "fate-core-srd#66: query words not on page",
+          "fate-core-srd#124: query words not on page",
+          "fate-core-srd#129: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "d12",
+      "query": "d12",
+      "status": "pass",
+      "expected": 3,
+      "searchlight": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "spells",
+      "query": "spells",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `spellbook`",
+      "expected": 160,
+      "searchlight": {
+        "returned": 281,
+        "missed": 0,
+        "wrong": 6,
+        "wrongSample": [
+          "srd-5.1#69: query words not on page",
+          "srd-5.1#57: query words not on page",
+          "srd-5.1#332: query words not on page",
+          "srd-5.1#397: query words not on page",
+          "srd-5.1#71: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 281,
+        "missed": 0,
+        "wrong": 6,
+        "wrongSample": [
+          "srd-5.1#57: query words not on page",
+          "srd-5.1#332: query words not on page",
+          "srd-5.1#397: query words not on page",
+          "srd-5.1#69: query words not on page",
+          "srd-5.1#255: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "advantage",
+      "query": "advantage",
+      "status": "pass",
+      "expected": 224,
+      "searchlight": {
+        "returned": 233,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 233,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "the",
+      "query": "the",
+      "status": "known-fail",
+      "reason": "a query of only stop words returns nothing",
+      "expected": 581,
+      "searchlight": {
+        "returned": 0,
+        "missed": 581,
+        "wrong": 0,
+        "missedSample": [
+          "fate-core-srd#1",
+          "fate-core-srd#2",
+          "fate-core-srd#3",
+          "fate-core-srd#4",
+          "fate-core-srd#5"
+        ]
+      },
+      "fts5": {
+        "returned": 581,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "ring",
+      "query": "ring",
+      "status": "pass",
+      "expected": 12,
+      "searchlight": {
+        "returned": 19,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 19,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "elves",
+      "query": "elves",
+      "status": "known-fail",
+      "reason": "`elves` stems to `elv`, and the prefix pass then matches `elven` and `elvish`",
+      "expected": 10,
+      "searchlight": {
+        "returned": 25,
+        "missed": 0,
+        "wrong": 15,
+        "wrongSample": [
+          "srd-5.1#212: query words not on page",
+          "srd-5.1#214: query words not on page",
+          "srd-5.1#220: query words not on page",
+          "srd-5.1#340: query words not on page",
+          "srd-5.1#377: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 25,
+        "missed": 0,
+        "wrong": 15,
+        "wrongSample": [
+          "srd-5.1#304: query words not on page",
+          "srd-5.1#340: query words not on page",
+          "srd-5.1#377: query words not on page",
+          "srd-5.1#344: query words not on page",
+          "srd-5.1#351: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "travel",
+      "query": "travel",
+      "status": "pass",
+      "expected": 30,
+      "searchlight": {
+        "returned": 48,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 48,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "combat-rounds",
+      "query": "combat rounds",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 4,
+      "searchlight": {
+        "returned": 58,
+        "missed": 0,
+        "wrong": 46,
+        "wrongSample": [
+          "fate-core-srd#18: query words not on page",
+          "srd-5.1#53: query words not on page",
+          "fate-core-srd#4: query words not on page",
+          "srd-5.1#236: query words not on page",
+          "fate-core-srd#124: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 12,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "random-table",
+      "query": "random table",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 7,
+      "searchlight": {
+        "returned": 87,
+        "missed": 0,
+        "wrong": 76,
+        "wrongSample": [
+          "srd-5.1#249: query words not on page",
+          "srd-5.1#15: query words not on page",
+          "srd-5.1#52: query words not on page",
+          "fate-core-srd#86: query words not on page",
+          "fate-core-srd#38: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 7,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "gra",
+      "query": "gra",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass matches longer words such as `grapple`",
+      "expected": 0,
+      "searchlight": {
+        "returned": 178,
+        "missed": 0,
+        "wrong": 178,
+        "wrongSample": [
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#95: query words not on page",
+          "srd-5.1#132: query words not on page",
+          "srd-5.1#7: query words not on page",
+          "srd-5.1#358: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 178,
+        "missed": 0,
+        "wrong": 178,
+        "wrongSample": [
+          "srd-5.1#75: query words not on page",
+          "srd-5.1#95: query words not on page",
+          "srd-5.1#342: query words not on page",
+          "srd-5.1#324: query words not on page",
+          "srd-5.1#358: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "mythic",
+      "query": "mythic",
+      "status": "pass",
+      "expected": 2,
+      "searchlight": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "fire-ball",
+      "query": "fire ball",
+      "status": "known-fail",
+      "reason": "the last-word prefix pass is ORed with the exact pass, so pages with only the last word match",
+      "expected": 7,
+      "searchlight": {
+        "returned": 21,
+        "missed": 0,
+        "wrong": 14,
+        "wrongSample": [
+          "fate-core-srd#63: query words not on page",
+          "fate-core-srd#82: query words not on page",
+          "srd-5.1#13: query words not on page",
+          "srd-5.1#4: query words not on page",
+          "fate-core-srd#64: query words not on page"
+        ]
+      },
+      "fts5": {
+        "returned": 9,
+        "missed": 0,
+        "wrong": 2,
+        "wrongSample": [
+          "fate-core-srd#82: query words not on page",
+          "fate-core-srd#63: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "jeremie",
+      "query": "jeremie",
+      "status": "pass",
+      "expected": 1,
+      "searchlight": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "jeremie-accented",
+      "query": "Jérémie",
+      "status": "pass",
+      "expected": 1,
+      "searchlight": {
+        "returned": 1,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 2,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "d12-plus",
+      "query": "d12+",
+      "status": "pass",
+      "expected": 3,
+      "searchlight": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 3,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    },
+    {
+      "id": "event-based",
+      "query": "event-based",
+      "status": "pass",
+      "expected": 6,
+      "searchlight": {
+        "returned": 6,
+        "missed": 0,
+        "wrong": 0
+      },
+      "fts5": {
+        "returned": 11,
+        "missed": 0,
+        "wrong": 5,
+        "wrongSample": [
+          "fate-core-srd#187: query words not on page",
+          "fate-core-srd#181: query words not on page",
+          "fate-core-srd#168: query words not on page",
+          "fate-core-srd#160: query words not on page",
+          "srd-5.1#81: query words not on page"
+        ]
+      },
+      "result": "ok"
+    },
+    {
+      "id": "based",
+      "query": "based",
+      "status": "known-fail",
+      "reason": "`event-based` stays one token, so `based` misses it",
+      "expected": 63,
+      "searchlight": {
+        "returned": 70,
+        "missed": 11,
+        "wrong": 0,
+        "missedSample": [
+          "fate-core-srd#44",
+          "fate-core-srd#45",
+          "fate-core-srd#46",
+          "fate-core-srd#65",
+          "fate-core-srd#110"
+        ]
+      },
+      "fts5": {
+        "returned": 81,
+        "missed": 0,
+        "wrong": 0
+      },
+      "result": "ok"
+    }
+  ]
+}

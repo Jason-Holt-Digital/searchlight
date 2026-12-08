@@ -11,3 +11,5 @@ task_plan.md
 docs/
 reference/
 tools/
+tool/searchbench/
+test/tool/

@@ -1,0 +1,377 @@
+{
+  "command": "diff",
+  "date": "2026-12-08T12:23:32.306328Z",
+  "corpus": "private",
+  "books": 229,
+  "pages": 10619,
+  "queries": [
+    {
+      "query": "fireball",
+      "searchlight": 32,
+      "fts5": 32,
+      "both": 32,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "\"magic missile\"",
+      "searchlight": 92,
+      "fts5": 4,
+      "both": 4,
+      "onlySearchlight": 88,
+      "onlyFts5": 0,
+      "jaccard": 0.043478260869565216,
+      "onlySearchlightSample": [
+        "TBE-RPG-Core-Rulebook-PDF-09-04-2026#599",
+        "TBE-RPG-Core-Rulebook-PDF-09-04-2026#598",
+        "TBE-RPG-Core-Rulebook-PDF-09-04-2026#142"
+      ],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "dragon",
+      "searchlight": 374,
+      "fts5": 375,
+      "both": 374,
+      "onlySearchlight": 0,
+      "onlyFts5": 1,
+      "jaccard": 0.9973333333333333,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "fabula-ultima-core-rulebook#159"
+      ]
+    },
+    {
+      "query": "initiative",
+      "searchlight": 838,
+      "fts5": 839,
+      "both": 838,
+      "onlySearchlight": 0,
+      "onlyFts5": 1,
+      "jaccard": 0.99880810488677,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "grondar-revised-the-reasonably-impressive-warrior#95"
+      ]
+    },
+    {
+      "query": "grid-based",
+      "searchlight": 0,
+      "fts5": 8,
+      "both": 0,
+      "onlySearchlight": 0,
+      "onlyFts5": 8,
+      "jaccard": 0.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "cyberdark-quickstart-the-halo#26",
+        "fate-core#108",
+        "TBE-RPG-Core-Rulebook-PDF-09-04-2026#154"
+      ]
+    },
+    {
+      "query": "hit points",
+      "searchlight": 3132,
+      "fts5": 856,
+      "both": 849,
+      "onlySearchlight": 2283,
+      "onlyFts5": 7,
+      "jaccard": 0.2704683020070086,
+      "onlySearchlightSample": [
+        "mythicmagazine72#27",
+        "fabula-ultima-core-rulebook#206",
+        "the-adventure-crafter#25"
+      ],
+      "onlyFts5Sample": [
+        "fate-core#169",
+        "fate-core#168",
+        "TBE-RPG-Core-Rulebook-PDF-09-04-2026#185"
+      ]
+    },
+    {
+      "query": "stres",
+      "searchlight": 673,
+      "fts5": 2081,
+      "both": 673,
+      "onlySearchlight": 0,
+      "onlyFts5": 1408,
+      "jaccard": 0.3234022104757328,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#265",
+        "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#268",
+        "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#267"
+      ]
+    },
+    {
+      "query": "fear",
+      "searchlight": 1410,
+      "fts5": 1413,
+      "both": 1410,
+      "onlySearchlight": 0,
+      "onlyFts5": 3,
+      "jaccard": 0.9978768577494692,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "fate-core#183",
+        "tor-realms-of-the-three-rings-2501#77",
+        "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#258"
+      ]
+    },
+    {
+      "query": "chaos factor",
+      "searchlight": 485,
+      "fts5": 278,
+      "both": 278,
+      "onlySearchlight": 207,
+      "onlyFts5": 0,
+      "jaccard": 0.5731958762886598,
+      "onlySearchlightSample": [
+        "fabula-ultima-atlas-techno-fantasy#65",
+        "fabula-ultima-atlas-techno-fantasy#106",
+        "fabula-ultima-core-rulebook#22"
+      ],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "d12",
+      "searchlight": 262,
+      "fts5": 262,
+      "both": 262,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "spells",
+      "searchlight": 1650,
+      "fts5": 1650,
+      "both": 1650,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "advantage",
+      "searchlight": 1119,
+      "fts5": 1120,
+      "both": 1119,
+      "onlySearchlight": 0,
+      "onlyFts5": 1,
+      "jaccard": 0.9991071428571429,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "legend-in-the-mist-ttrpg-core-rules#182"
+      ]
+    },
+    {
+      "query": "the",
+      "searchlight": 0,
+      "fts5": 9493,
+      "both": 0,
+      "onlySearchlight": 0,
+      "onlyFts5": 9493,
+      "jaccard": 0.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "the-one-ring-tales-from-the-lone-lands-v1#93",
+        "the-adventure-crafter#76",
+        "tor-realms-of-the-three-rings-2501#104"
+      ]
+    },
+    {
+      "query": "ring",
+      "searchlight": 484,
+      "fts5": 491,
+      "both": 484,
+      "onlySearchlight": 0,
+      "onlyFts5": 7,
+      "jaccard": 0.9857433808553971,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "the-one-ring-core-rules-2401-third-printing#38",
+        "fear-and-hope#120",
+        "legend-in-the-mist-ttrpg-core-rules#387"
+      ]
+    },
+    {
+      "query": "elves",
+      "searchlight": 382,
+      "fts5": 385,
+      "both": 382,
+      "onlySearchlight": 0,
+      "onlyFts5": 3,
+      "jaccard": 0.9922077922077922,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "tor-realms-of-the-three-rings-2501#38",
+        "tor-ruins-of-the-lost-realm-2205#104",
+        "the-one-ring-core-rules-2401-third-printing#133"
+      ]
+    },
+    {
+      "query": "travel",
+      "searchlight": 1693,
+      "fts5": 1704,
+      "both": 1693,
+      "onlySearchlight": 0,
+      "onlyFts5": 11,
+      "jaccard": 0.9935446009389671,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "fabula-ultima-core-rulebook#176",
+        "legend-in-the-mist-ttrpg-core-rules#80",
+        "mythic-magazine-compilation-6#23"
+      ]
+    },
+    {
+      "query": "combat rounds",
+      "searchlight": 944,
+      "fts5": 356,
+      "both": 353,
+      "onlySearchlight": 591,
+      "onlyFts5": 3,
+      "jaccard": 0.3727560718057022,
+      "onlySearchlightSample": [
+        "mythic-game-master-emulator-second-edition#109",
+        "TBE-RPG-Core-Rulebook-PDF-09-04-2026#253",
+        "mythic-magazine-062#9"
+      ],
+      "onlyFts5Sample": [
+        "fabula-ultima-atlas-high-fantasy#165",
+        "fabula-ultima-atlas-natural-fantasy#173",
+        "fabula-ultima-atlas-techno-fantasy#181"
+      ]
+    },
+    {
+      "query": "random table",
+      "searchlight": 3004,
+      "fts5": 972,
+      "both": 972,
+      "onlySearchlight": 2032,
+      "onlyFts5": 0,
+      "jaccard": 0.3235685752330226,
+      "onlySearchlightSample": [
+        "ironsworn-rulebook#2",
+        "ironsworn-rulebook#1",
+        "ironsworn-rulebook-spreads#1"
+      ],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "gra",
+      "searchlight": 2364,
+      "fts5": 2381,
+      "both": 2364,
+      "onlySearchlight": 0,
+      "onlyFts5": 17,
+      "jaccard": 0.9928601427971441,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "tor-starter-set-pre-generated-characters-2202#8",
+        "artificer-1-7#7",
+        "tor-starter-set-pre-generated-characters-2202#4"
+      ]
+    },
+    {
+      "query": "mythic",
+      "searchlight": 2920,
+      "fts5": 2920,
+      "both": 2920,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "fire ball",
+      "searchlight": 162,
+      "fts5": 23,
+      "both": 23,
+      "onlySearchlight": 139,
+      "onlyFts5": 0,
+      "jaccard": 0.1419753086419753,
+      "onlySearchlightSample": [
+        "grondar-revised-the-reasonably-impressive-warrior#109",
+        "legend-in-the-mist-learn-to-play-comic-book-adventure#14",
+        "legend-in-the-mist-ttrpg-core-rules#14"
+      ],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "jeremie",
+      "searchlight": 12,
+      "fts5": 12,
+      "both": 12,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "Jérémie",
+      "searchlight": 2,
+      "fts5": 12,
+      "both": 2,
+      "onlySearchlight": 0,
+      "onlyFts5": 10,
+      "jaccard": 0.16666666666666666,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "fate-core#1",
+        "ironsworn-rulebook#3",
+        "fate-core#3"
+      ]
+    },
+    {
+      "query": "d12+",
+      "searchlight": 262,
+      "fts5": 262,
+      "both": 262,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "event-based",
+      "searchlight": 6,
+      "fts5": 321,
+      "both": 6,
+      "onlySearchlight": 0,
+      "onlyFts5": 315,
+      "jaccard": 0.018691588785046728,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "mythic-variations-2#49",
+        "mythic-magazine-071#3",
+        "mythic-magazine-067#30"
+      ]
+    },
+    {
+      "query": "based",
+      "searchlight": 1340,
+      "fts5": 1424,
+      "both": 1340,
+      "onlySearchlight": 0,
+      "onlyFts5": 84,
+      "jaccard": 0.9410112359550562,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "fate-core#80",
+        "TBE-RPG-Core-Rulebook-PDF-09-04-2026#20",
+        "fate-core#219"
+      ]
+    }
+  ]
+}

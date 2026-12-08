@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      # The FTS5 oracle loads the system libsqlite3.so.
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      # example/ is a Flutter app; this job has only the Dart SDK.
+      - run: dart pub get --no-example
+      - run: dart analyze
+      # example/ is a Flutter app, deliberately outside this Dart-only job for
+      # analyze, format and test.
+      - run: dart format --output=none --set-exit-if-changed lib test tool
+      - run: dart test
+      - run: >-
+          dart run tool/searchbench/bin/searchbench.dart check
+          --corpus tool/searchbench/corpus

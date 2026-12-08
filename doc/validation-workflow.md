@@ -9,7 +9,9 @@ From the repository root:
 
 ```bash
 dart analyze
+dart format --set-exit-if-changed .
 dart test
+dart run tool/searchbench/bin/searchbench.dart check --corpus tool/searchbench/corpus
 dart pub publish --dry-run
 ```
 
@@ -26,37 +28,70 @@ flutter build macos
 Use that sequence as the canonical validation pass before major refactors,
 publish work, or companion-package extraction.
 
-## Optional Memory Benchmark
+## Search Verification (searchbench)
 
-When you want a rough sizing check for a real corpus, run the benchmark helper
-from the repository root:
+`tool/searchbench/` checks search results against a corpus of book page
+text. Each book is one `<book>.txt` file with a form feed after each page.
+Every command runs the real Searchlight API and an SQLite FTS5 oracle that
+copies Tome Keeper's page search, and prints a JSON report. Add
+`--label NAME` to also write it to
+`tool/searchbench/results/NAME-<yyyy-mm-dd>.json`.
 
-```bash
-dart run tool/memory_benchmark.dart /path/to/corpus
-```
+The FTS5 oracle needs the system SQLite library (`libsqlite3-dev` on Debian
+and Ubuntu; macOS has it).
 
-The source path is required and can be:
-
-- a directory of `.md`, `.markdown`, and `.txt` files
-- a JSON corpus file containing a top-level array of records
-
-Optional arguments:
+### Build a corpus
 
 ```bash
-dart run tool/memory_benchmark.dart /path/to/corpus 1 3000
+tool/searchbench/corpus.sh DIR_OF_PDFS OUT_DIR
 ```
 
-- argument 2: repeat count (defaults to `1`)
-- argument 3: per-record content cap in characters (defaults to `3000`)
+Runs `pdftotext` on each PDF. On macOS it skips files the file provider has
+evicted (`stat -f %Sf` shows `dataless`), so it never downloads a book from
+iCloud Drive. The public corpus is committed in `tool/searchbench/corpus/`;
+see its `ATTRIBUTION.md`. Private corpora stay outside the repository.
 
-Use the benchmark output carefully:
+### check
 
-- RSS values are whole-process measurements, not isolated index memory
-- `peak_whole_process_rss_*` values are temporary peaks during
-  serialize/restore, not steady-state runtime memory
-- repeat counts above `1` use repeated seed clones and are best treated as
-  posting-growth checks rather than realistic unique-corpus scaling
+```bash
+dart run tool/searchbench/bin/searchbench.dart check --corpus tool/searchbench/corpus
+dart run tool/searchbench/bin/searchbench.dart check --corpus /path/to/private --corpus-name private
+```
 
+Runs the cases in `tool/searchbench/golden.yaml` for that corpus name.
+Each case's expected pages come from a reader scan that uses neither engine
+(whole words, case-insensitive, diacritics removed). A case passes when the
+engine returns every expected page and each page it returns holds the query
+words. `status` records Searchlight's result today: the command exits 1
+when a `pass` case fails or a `known-fail` case passes. A fix flips the
+status in the same change. Print a new case's expectation with
+`searchbench expect --corpus DIR --query QUERY`.
+
+### diff
+
+```bash
+dart run tool/searchbench/bin/searchbench.dart diff --corpus tool/searchbench/corpus
+```
+
+For each golden query, the pages Searchlight and FTS5 return, their overlap,
+and samples of pages only one engine returns.
+
+### perf
+
+```bash
+dart compile exe tool/searchbench/bin/searchbench.dart -o /tmp/searchbench
+/tmp/searchbench perf --corpus /path/to/corpus --rounds 5 [--baseline OLD.json]
+```
+
+Each round builds and saves both indexes, opens each in a fresh process and
+times every golden query (first run and median of 5), then removes and adds
+back the book with the median file size. Peak RSS is whole-process; the
+build step includes the loaded corpus text. Rounds alternate which engine goes first. The
+report has per-round numbers, medians with min and max, peak RSS, and the
+1-minute load before each run. It says `INCONCLUSIVE` when any load is above
+the core count. `--baseline` adds the ratio of each median to the same
+median in an earlier report. Run it from a compiled executable: that is
+what apps ship, and `dart run` adds JIT warm-up to every step.
 ## Public and Private Validation Data
 
 Committed public-safe data:
