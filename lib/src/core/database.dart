@@ -6,6 +6,7 @@ import 'dart:convert' show jsonDecode, jsonEncode, utf8;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
 import 'package:searchlight/src/core/doc_id.dart';
 import 'package:searchlight/src/core/document.dart';
 import 'package:searchlight/src/core/exceptions.dart';
@@ -972,6 +973,12 @@ final class Searchlight {
   /// Total number of indexed documents.
   int get count => _documentsStore.count;
 
+  /// The number of document inserts and removals on this instance, so a
+  /// reader paging by offset can tell that results may have moved.
+  @internal
+  int get mutationCount => _mutationCount;
+  int _mutationCount = 0;
+
   /// Whether the database has no documents.
   bool get isEmpty => count == 0;
 
@@ -1058,6 +1065,7 @@ final class Searchlight {
       throw StorageException('Document store rejected document: $externalId');
     }
     _nextInternalId++;
+    _mutationCount++;
     _externalToInternal[externalId] = internalId;
     _internalToExternal[internalId] = externalId;
     final extractedProperties = _getDocumentProperties(
@@ -1386,6 +1394,7 @@ final class Searchlight {
     _externalToInternal.remove(id);
     _internalToExternal.remove(internalId);
     _documentsStore.removeByExternalId(id);
+    _mutationCount++;
     _runSingleLifecycleHooks(
       _hookRuntime.afterRemove,
       id: id,

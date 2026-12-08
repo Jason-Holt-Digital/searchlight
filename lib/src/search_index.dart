@@ -25,6 +25,16 @@ final class SearchContext {
 
   /// The books in the open Set, or empty outside a Set. Unmodifiable.
   final Set<String> setBookIds;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchContext &&
+      other.bookId == bookId &&
+      other.setBookIds.length == setBookIds.length &&
+      other.setBookIds.containsAll(setBookIds);
+
+  @override
+  int get hashCode => Object.hash(bookId, Object.hashAllUnordered(setBookIds));
 }
 
 /// How close a hit is to the reader's [SearchContext].
@@ -52,14 +62,13 @@ sealed class Retriever {
   /// top-level `kind` field. Declare both as [SchemaType.enumType] to rank
   /// records by context and filter them by book and kind: without the
   /// field, every record ranks in [ContextTier.library], a book filter
-  /// finds no record, and a kind filter finds no record. A record's page is
-  /// its numeric top-level `page` field.
+  /// finds no record, and a kind filter finds no record. Throws
+  /// [ArgumentError] when [db] declares either field with another type. A
+  /// record's page is its numeric top-level `page` field.
   ///
-  /// Records page by offset, so a record added or removed between pages
-  /// can make the next page skip or repeat one. A search throws
-  /// [StateError] while [db] has pinning rules, which would place pinned
-  /// records outside the filters and tiers.
-  const factory Retriever.records(Searchlight db) = _Records;
+  /// A search throws [StateError] while [db] has pinning rules, which would
+  /// place pinned records outside the filters and tiers.
+  factory Retriever.records(Searchlight db) = _Records;
 
   /// The pages in [pages], one group per book: a group's id is its book's
   /// id. Every hit has kind [kind] and the id `<kind>:<bookId>:<page>`.
@@ -172,9 +181,9 @@ final class SearchIndex {
   /// [SearchIndexResult.next] as [after] for the following page.
   ///
   /// Blocks on file I/O when a retriever reads from disk. Throws
-  /// [StateError] when [after] holds a position in a [DiskCollection] state
-  /// that has since changed; a retriever none of whose hits were shown yet
-  /// starts again from the new state.
+  /// [StateError] when [after] holds a position in a records database or
+  /// [DiskCollection] whose documents have since changed; a retriever none
+  /// of whose hits were shown yet starts again from the new state.
   SearchIndexResult search(
     Query query,
     SearchContext context, {
@@ -224,12 +233,8 @@ final class SearchIndex {
     for (final (i, f) in fetched.indexed) {
       total += f.total;
       more = more || f.more || taken[i] < f.hits.length;
-      f.countsByBook.forEach(
-        (k, n) => countsByBook.update(k, (m) => m + n, ifAbsent: () => n),
-      );
-      f.countsByKind.forEach(
-        (k, n) => countsByKind.update(k, (m) => m + n, ifAbsent: () => n),
-      );
+      _addCounts(countsByBook, f.countsByBook);
+      _addCounts(countsByKind, f.countsByKind);
     }
     return SearchIndexResult._(
       List.unmodifiable(hits),
@@ -253,6 +258,9 @@ final class SearchIndex {
     return byTier != 0 ? byTier < 0 : a.rank < b.rank;
   }
 }
+
+void _addCounts(Map<String, int> into, Map<String, int> counts) =>
+    counts.forEach((k, n) => into.update(k, (m) => m + n, ifAbsent: () => n));
 
 typedef _Tier = ({ContextTier tier, Set<String> books});
 
@@ -297,24 +305,48 @@ final class _Fetched {
   final Object? Function(int n) positionAfter;
 }
 
+// Where a records retriever stopped: [offset] hits into the results,
+// counted in tier order, after [mutations] changes to the database.
+typedef _RecordPosition = ({int offset, int mutations});
+
 final class _Records extends Retriever {
-  const _Records(this.db) : super._();
+  _Records(this.db)
+      : hasBook = _isEnum(db, 'bookId'),
+        hasKind = _isEnum(db, 'kind'),
+        super._();
 
   final Searchlight db;
+  final bool hasBook;
+  final bool hasKind;
 
-  // The position is the number of hits already returned, counted in tier
-  // order.
+  // Any type but enum would make every book or kind filter find nothing.
+  static bool _isEnum(Searchlight db, String field) =>
+      switch (db.schema.fields[field]) {
+        null => false,
+        TypedField(type: SchemaType.enumType) => true,
+        _ => throw ArgumentError.value(
+            db,
+            'db',
+            "declares '$field' with a type other than SchemaType.enumType",
+          ),
+      };
+
   @override
   _Fetched _fetch(Query query, _Scope scope, Object? position, int limit) {
-    final start = position as int? ?? 0;
+    final mutations = db.mutationCount;
+    final start = (position as _RecordPosition?)?.offset ?? 0;
+    if (start > 0 && position!.mutations != mutations) {
+      throw StateError(
+        'The records changed since this cursor was made; '
+        'search again from the first page',
+      );
+    }
     if (db.getAllPins().isNotEmpty) {
       throw StateError('SearchIndex does not support pinning rules');
     }
-    final enums = db.schema.fieldPathsOfType(SchemaType.enumType);
-    final hasBook = enums.contains('bookId');
-    if ((scope.kinds != null && !enums.contains('kind')) ||
+    if ((scope.kinds != null && !hasKind) ||
         (scope.bookIds != null && !hasBook)) {
-      return _Fetched.empty(start);
+      return _Fetched.empty((offset: start, mutations: mutations));
     }
     final filters = <Map<String, Filter>>[
       if (scope.kinds case final kinds?) {'kind': InFilter(kinds.toList())},
@@ -369,12 +401,8 @@ final class _Records extends Retriever {
           ),
         );
       }
-      result.countsByBook.forEach(
-        (k, n) => countsByBook.update(k, (m) => m + n, ifAbsent: () => n),
-      );
-      result.countsByKind.forEach(
-        (k, n) => countsByKind.update(k, (m) => m + n, ifAbsent: () => n),
-      );
+      _addCounts(countsByBook, result.countsByBook);
+      _addCounts(countsByKind, result.countsByKind);
       before += result.count;
     }
     return _Fetched(
@@ -383,7 +411,7 @@ final class _Records extends Retriever {
       countsByBook: countsByBook,
       countsByKind: countsByKind,
       more: start + hits.length < before,
-      positionAfter: (n) => start + n,
+      positionAfter: (n) => (offset: start + n, mutations: mutations),
     );
   }
 }

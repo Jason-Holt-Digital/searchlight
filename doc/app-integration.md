@@ -253,12 +253,13 @@ SearchIndexResult search(String input, SearchContext context) =>
   records' `bookId` uses the same ids.
 - Declare `bookId` and `kind` as enum fields. Records without a book rank
   with the library; without the fields, a book or kind filter finds no
-  records.
+  records. `Retriever.records` throws `ArgumentError` when either field
+  has another type.
 - Build the `SearchContext` from the screen: the open book, and the books of
   the open Set. Use `SearchContext.library` elsewhere.
 - Pass `bookIds` for a hard scope such as "This Book only".
-- Page with `result.next`. A cursor throws `StateError` once the disk
-  collection has changed; search again from the first page.
+- Page with `result.next`. A cursor throws `StateError` once the records
+  or the disk collection have changed; search again from the first page.
 - `SearchIndex.search` blocks on file I/O when it reads the disk
   collection, so call it off the UI isolate.
 

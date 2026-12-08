@@ -226,7 +226,17 @@ void main() {
       calls++;
     } while (after != null);
     expect(paged, whole);
-    expect(paged.length, 9);
+    expect(paged, [
+      'h-a',
+      'page:a:1',
+      'page:a:2',
+      'n-b',
+      'page:b:1',
+      'bm-c',
+      'page:c:1',
+      'board',
+      'page:c:2',
+    ]);
     expect(calls, 5);
   });
 
@@ -236,6 +246,77 @@ void main() {
     expect(
       () => index.search(fear, SearchContext.library, after: first.next),
       throwsStateError,
+    );
+  });
+
+  test(
+      'a disk collection that changes before any of its hits were shown '
+      'starts again', () {
+    final first = index.search(fear, SearchContext.library, limit: 1);
+    expect(first.hits.single.document, isNotNull);
+    pages.removeGroup('b');
+    final second =
+        index.search(fear, SearchContext.library, limit: 1, after: first.next);
+    expect(ids(second), ['page:c:1']);
+  });
+
+  test('a cursor from changed records throws', () {
+    final first = index.search(fear, SearchContext.library, limit: 2);
+    expect(first.hits.first.document, isNotNull);
+    records.insert({'id': 'new', 'kind': 'note', 'body': 'fear again'});
+    expect(
+      () => index.search(fear, SearchContext.library, after: first.next),
+      throwsStateError,
+    );
+  });
+
+  test('records that change before any of their hits were shown start again',
+      () {
+    final pagesFirst = SearchIndex([
+      Retriever.pages(pages),
+      Retriever.records(records),
+    ]);
+    final first = pagesFirst.search(fear, SearchContext.library, limit: 1);
+    expect(ids(first), ['page:c:1']);
+    records.remove('board');
+    final second = pagesFirst.search(
+      fear,
+      SearchContext.library,
+      limit: 1,
+      after: first.next,
+    );
+    expect(second.hits.single.document, isNotNull);
+    expect(second.total, 8);
+  });
+
+  test('a book or kind field that is not an enum is refused', () {
+    for (final field in ['bookId', 'kind']) {
+      final db = Searchlight.create(
+        schema: Schema({
+          field: const TypedField(SchemaType.string),
+          'body': const TypedField(SchemaType.string),
+        }),
+      );
+      expect(
+        () => Retriever.records(db),
+        throwsA(
+          isA<ArgumentError>()
+              .having((e) => e.message, 'message', contains(field)),
+        ),
+      );
+    }
+  });
+
+  test('contexts with the same book and Set books are equal', () {
+    final a = SearchContext(bookId: 'a', setBookIds: const {'a', 'b'});
+    final b = SearchContext(bookId: 'a', setBookIds: const {'b', 'a'});
+    expect(a, b);
+    expect(a.hashCode, b.hashCode);
+    expect(SearchContext(), SearchContext.library);
+    expect(a == SearchContext(bookId: 'a', setBookIds: const {'a'}), isFalse);
+    expect(
+      a == SearchContext(bookId: 'b', setBookIds: const {'a', 'b'}),
+      isFalse,
     );
   });
 

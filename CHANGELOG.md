@@ -15,8 +15,10 @@ All notable changes to this project will be documented in this file.
   own order and the retrievers interleave by rank. `kinds` and `bookIds`
   filter both collections; `countsByBook` and `countsByKind` cover every
   tier; one `SearchIndexCursor` pages across tiers and retrievers. Records
-  are tiered and filtered by their `bookId` and `kind` enum fields and page
-  by offset; pages have kind `page` and the id `page:<bookId>:<page>`. A
+  are tiered and filtered by their `bookId` and `kind` enum fields, and
+  either field with another type is refused with `ArgumentError`; pages
+  have kind `page` and the id `page:<bookId>:<page>`. A cursor throws
+  `StateError` once the records or pages it paged through have changed. A
   records database with pinning rules is refused with `StateError`.
 - `DiskCollection.search(tiers:)` ranks hits in the groups of each tier
   above later tiers, in one pass, without changing scores or counts. Each
