@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:test/test.dart';
 
 import '../../tool/searchbench/src/corpus.dart';
+import '../../tool/searchbench/src/diff.dart';
 import '../../tool/searchbench/src/engines.dart';
 import '../../tool/searchbench/src/golden.dart';
 
@@ -119,6 +120,28 @@ void main() {
     for (final c in golden.where((c) => c.corpus == 'public')) {
       expect(batched.matches(c.query), whole.matches(c.query), reason: c.query);
     }
+  });
+
+  test('diff flags every query where the disk collection differs', () {
+    final [searchlight, fts5, disk] = engines;
+    final queries = [
+      for (final c in golden)
+        if (c.corpus == 'public') c.query,
+    ];
+    expect(diffEngines(queries, searchlight, fts5, disk).differ, isEmpty);
+
+    final missing = books.first;
+    final partial = DiskEngine('${diskDir.path}/partial');
+    books.skip(1).forEach(partial.addBook);
+    final expected = [
+      for (final q in queries)
+        if (searchlight.matches(q).any((id) => id.startsWith('${missing.id}#')))
+          q,
+    ];
+    expect(expected, isNotEmpty);
+    final result = diffEngines(queries, searchlight, fts5, partial);
+    expect(result.differ, expected);
+    expect(result.report['diskSameAsSearchlight'], isFalse);
   });
 
   test('a pass case the engine fails fails the check', () {

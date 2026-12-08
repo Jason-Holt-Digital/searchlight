@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../src/corpus.dart';
+import '../src/diff.dart';
 import '../src/engines.dart';
 import '../src/golden.dart';
 import '../src/perf.dart';
@@ -91,18 +92,11 @@ Future<void> main(List<String> args) async {
     case 'diff':
       final books = loadCorpus(corpusDir);
       final [searchlight, fts5, disk] = await _buildEngines(books);
-      final vsDisk = [for (final q in queries) _overlap(q, searchlight, disk)];
-      final differ = [
-        for (final o in vsDisk)
-          if (o['jaccard'] != 1.0) o['query'],
-      ];
+      final (report: diff, :differ) =
+          diffEngines(queries, searchlight, fts5, disk);
       report
         ..addAll(_corpusSize(books))
-        ..['diskSameAsSearchlight'] = differ.isEmpty
-        ..['queries'] = [
-          for (final q in queries) _overlap(q, searchlight, fts5),
-        ]
-        ..['diskQueries'] = vsDisk;
+        ..addAll(diff);
       for (final q in differ) {
         stderr.writeln('DIFF disk and searchlight differ on $q');
       }
@@ -180,22 +174,3 @@ Map<String, Object?> _corpusSize(List<Book> books) => {
       'books': books.length,
       'pages': books.fold<int>(0, (n, b) => n + b.pages.length),
     };
-
-Map<String, Object?> _overlap(String q, Engine searchlight, Engine other) {
-  final sa = searchlight.matches(q).toSet();
-  final sb = other.matches(q).toSet();
-  final both = sa.intersection(sb).length;
-  final union = sa.union(sb).length;
-  final only = 'only${other.name[0].toUpperCase()}${other.name.substring(1)}';
-  return {
-    'query': q,
-    searchlight.name: sa.length,
-    other.name: sb.length,
-    'both': both,
-    'onlySearchlight': sa.length - both,
-    only: sb.length - both,
-    'jaccard': union == 0 ? 1.0 : both / union,
-    'onlySearchlightSample': sa.difference(sb).take(3).toList(),
-    '${only}Sample': sb.difference(sa).take(3).toList(),
-  };
-}
