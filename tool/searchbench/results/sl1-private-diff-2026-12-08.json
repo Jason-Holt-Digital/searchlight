@@ -1,0 +1,317 @@
+{
+  "command": "diff",
+  "date": "2026-12-08T15:45:32.190555Z",
+  "corpus": "private",
+  "books": 229,
+  "pages": 10619,
+  "queries": [
+    {
+      "query": "fireball",
+      "searchlight": 32,
+      "fts5": 32,
+      "both": 32,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "\"magic missile\"",
+      "searchlight": 4,
+      "fts5": 4,
+      "both": 4,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "dragon",
+      "searchlight": 375,
+      "fts5": 375,
+      "both": 375,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "initiative",
+      "searchlight": 839,
+      "fts5": 839,
+      "both": 839,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "grid-based",
+      "searchlight": 0,
+      "fts5": 8,
+      "both": 0,
+      "onlySearchlight": 0,
+      "onlyFts5": 8,
+      "jaccard": 0.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "cyberdark-quickstart-the-halo#26",
+        "fate-core#108",
+        "TBE-RPG-Core-Rulebook-PDF-09-04-2026#154"
+      ]
+    },
+    {
+      "query": "hit points",
+      "searchlight": 856,
+      "fts5": 856,
+      "both": 856,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "stres",
+      "searchlight": 673,
+      "fts5": 2081,
+      "both": 673,
+      "onlySearchlight": 0,
+      "onlyFts5": 1408,
+      "jaccard": 0.3234022104757328,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#265",
+        "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#268",
+        "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-#267"
+      ]
+    },
+    {
+      "query": "fear",
+      "searchlight": 1413,
+      "fts5": 1413,
+      "both": 1413,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "chaos factor",
+      "searchlight": 278,
+      "fts5": 278,
+      "both": 278,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "d12",
+      "searchlight": 262,
+      "fts5": 262,
+      "both": 262,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "spells",
+      "searchlight": 1650,
+      "fts5": 1650,
+      "both": 1650,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "advantage",
+      "searchlight": 1120,
+      "fts5": 1120,
+      "both": 1120,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "the",
+      "searchlight": 9417,
+      "fts5": 9493,
+      "both": 9417,
+      "onlySearchlight": 0,
+      "onlyFts5": 76,
+      "jaccard": 0.9919941009164648,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "daggerheart-core-set#56",
+        "legend-in-the-mist-ttrpg-core-rules#239",
+        "legend-in-the-mist-ttrpg-core-rules#238"
+      ]
+    },
+    {
+      "query": "ring",
+      "searchlight": 491,
+      "fts5": 491,
+      "both": 491,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "elves",
+      "searchlight": 385,
+      "fts5": 385,
+      "both": 385,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "travel",
+      "searchlight": 1704,
+      "fts5": 1704,
+      "both": 1704,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "combat rounds",
+      "searchlight": 357,
+      "fts5": 356,
+      "both": 356,
+      "onlySearchlight": 1,
+      "onlyFts5": 0,
+      "jaccard": 0.9971988795518207,
+      "onlySearchlightSample": [
+        "mythic-variations-2#24"
+      ],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "random table",
+      "searchlight": 1075,
+      "fts5": 972,
+      "both": 972,
+      "onlySearchlight": 103,
+      "onlyFts5": 0,
+      "jaccard": 0.9041860465116279,
+      "onlySearchlightSample": [
+        "the-adventure-crafter-deck-manual#7",
+        "tor-character-lifepaths-2205#2",
+        "mythic-magazine-compilation-6#29"
+      ],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "gra",
+      "searchlight": 2381,
+      "fts5": 2381,
+      "both": 2381,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "mythic",
+      "searchlight": 2920,
+      "fts5": 2920,
+      "both": 2920,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "fire ball",
+      "searchlight": 23,
+      "fts5": 23,
+      "both": 23,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "jeremie",
+      "searchlight": 12,
+      "fts5": 12,
+      "both": 12,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "Jérémie",
+      "searchlight": 12,
+      "fts5": 12,
+      "both": 12,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "d12+",
+      "searchlight": 262,
+      "fts5": 262,
+      "both": 262,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    },
+    {
+      "query": "event-based",
+      "searchlight": 9,
+      "fts5": 321,
+      "both": 9,
+      "onlySearchlight": 0,
+      "onlyFts5": 312,
+      "jaccard": 0.028037383177570093,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": [
+        "mythic-variations-2#49",
+        "mythic-magazine-071#3",
+        "mythic-magazine-compilation-2#19"
+      ]
+    },
+    {
+      "query": "based",
+      "searchlight": 1424,
+      "fts5": 1424,
+      "both": 1424,
+      "onlySearchlight": 0,
+      "onlyFts5": 0,
+      "jaccard": 1.0,
+      "onlySearchlightSample": [],
+      "onlyFts5Sample": []
+    }
+  ]
+}

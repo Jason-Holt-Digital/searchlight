@@ -1,0 +1,49 @@
+{
+  "command": "tokenize_perf, base and branch executables run in alternation",
+  "date": "2026-12-08",
+  "corpus": "private",
+  "pages": 10619,
+  "cores": 10,
+  "base": "origin/main af8bd5f (0.2.3 tokenizer plus the `a` stop word)",
+  "unit": "ms per pass over text and alt of every page, stemming, English stop words, cache off",
+  "rounds": [
+    {
+      "order": [
+        "old",
+        "new"
+      ],
+      "loadBefore": "{ 5.08 22.46 51.34 }",
+      "old": [
+        87110.979,
+        97051.449,
+        102107.037
+      ],
+      "new": [
+        92252.265,
+        77727.052,
+        76163.686
+      ]
+    },
+    {
+      "order": [
+        "new",
+        "old"
+      ],
+      "loadBefore": "{ 5.90 32.72 42.85 }",
+      "new": [
+        82715.779,
+        77091.406,
+        79816.557
+      ],
+      "old": [
+        123586.6,
+        127495.871,
+        108321.928
+      ]
+    }
+  ],
+  "medianBaseMs": 105214.4825,
+  "medianBranchMs": 78771.8045,
+  "ratio": 0.749,
+  "note": "Planned 6 rounds; the run hit its 30 minute timeout after 2. 1-minute load was below the core count at each round start, but the 5- and 15-minute loads were 22 to 51, so other work ran during the passes. PENDING a low-load rerun."
+}
