@@ -1,6 +1,6 @@
 # Searchlight vs Orama Divergence Ledger
 
-**Last updated:** 2026-03-30
+**Last updated:** 2026-12-08
 
 This document is the publish gate for Orama-related claims in `searchlight`.
 If a behavior is not listed here as matched, it should be treated as either an
@@ -74,6 +74,7 @@ intentional divergence or an unresolved gap.
   Orama's nested config-object and callback surface. Core behavior is aligned
   for the supported options, but shapes such as `stopWords: false` or
   stop-word callback hooks are intentionally represented differently.
+- the English stop-word list adds `a`, which Orama's `en.js` list leaves out.
 - some BM25 bookkeeping for repeated tokens and `string[]` fields is hardened
   relative to Orama to avoid corrupted stats after deletes.
 - locale-aware string collation uses targeted rules for Norwegian, Danish,
