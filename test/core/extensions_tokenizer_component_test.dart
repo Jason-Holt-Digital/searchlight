@@ -30,18 +30,18 @@ void main() {
     test(
       'direct tokenizer input conflicts with tokenizer component overrides',
       () {
-      expect(
-        () => Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-          }),
-          tokenizer: Tokenizer(),
-          components: SearchlightComponents(
-            tokenizer: Tokenizer(stopWords: ['the']),
+        expect(
+          () => Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            tokenizer: Tokenizer(),
+            components: SearchlightComponents(
+              tokenizer: Tokenizer(stopWords: ['the']),
+            ),
           ),
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
+          throwsA(isA<ArgumentError>()),
+        );
       },
     );
 

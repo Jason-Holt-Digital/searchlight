@@ -1,5 +1,4 @@
-import 'package:searchlight/src/text/stop_words.dart';
-import 'package:searchlight/src/text/tokenizer.dart';
+import 'package:searchlight/searchlight.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -124,5 +123,27 @@ void main() {
         expect(stopWordsForLanguage('chinese'), isEmpty);
       },
     );
+  });
+
+  group('English default stop words', () {
+    Tokenizer englishTokenizer() => Tokenizer(useDefaultStopWords: true);
+
+    test('drop the article "a"', () {
+      expect(englishTokenizer().tokenize('a dragon'), ['dragon']);
+    });
+
+    test('a search for "a" returns no hits', () {
+      final db = Searchlight.create(
+        schema: Schema({'title': const TypedField(SchemaType.string)}),
+        tokenizer: englishTokenizer(),
+      );
+      addTearDown(db.dispose);
+      db
+        ..insert({'title': 'a dragon'})
+        ..insert({'title': 'an apple'});
+
+      expect(db.search(term: 'dragon').hits, hasLength(1));
+      expect(db.search(term: 'a').hits, isEmpty);
+    });
   });
 }

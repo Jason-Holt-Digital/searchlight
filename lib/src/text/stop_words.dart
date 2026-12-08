@@ -1254,7 +1254,7 @@ const _danish = <String>{
   'sådan',
 };
 
-// english (en.js) - 180 words
+// english (en.js plus 'a') - 181 words
 const _english = <String>{
   'i',
   'me',
@@ -1371,6 +1371,7 @@ const _english = <String>{
   "where's",
   "why's",
   "how's",
+  'a',
   'an',
   'the',
   'and',

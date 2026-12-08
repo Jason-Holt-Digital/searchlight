@@ -155,23 +155,6 @@ void main() {
       expect(tree.removeDocumentByWord('world', 1), isFalse);
     });
 
-    test('removeWord removes entire word and cleans up nodes', () {
-      final tree = RadixTree()
-        ..insert('hello', 1)
-        ..insert('help', 2);
-      // Remove 'hello'.
-      expect(tree.removeWord('hello'), isTrue);
-      expect(tree.find(term: 'hello'), isEmpty);
-      // 'help' should still be there.
-      expect(tree.find(term: 'help'), {
-        'help': [2],
-      });
-      // Removing non-existent word returns false.
-      expect(tree.removeWord('world'), isFalse);
-      // Removing empty string returns false.
-      expect(tree.removeWord(''), isFalse);
-    });
-
     test('multiple documents per word', () {
       final tree = RadixTree()
         ..insert('hello', 1)

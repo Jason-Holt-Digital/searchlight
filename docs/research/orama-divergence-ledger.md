@@ -1,6 +1,6 @@
 # Searchlight vs Orama Divergence Ledger
 
-**Last updated:** 2026-03-30
+**Last updated:** 2026-12-08
 
 This document is the publish gate for Orama-related claims in `searchlight`.
 If a behavior is not listed here as matched, it should be treated as either an
@@ -31,8 +31,8 @@ intentional divergence or an unresolved gap.
   non-reconstructible tokenizer/stemmer cases
 - locale-aware string sorting now includes explicit non-English ordering
   support for Norwegian, Danish, Swedish, and German-specific cases
-- the public barrel no longer exports Searchlight-only `DocumentAdapter`;
-  adapter-style extraction remains an internal concern for future extensions
+- Searchlight-only `DocumentAdapter` is gone; extraction contracts belong to
+  extension packages
 - create-time extension registration now exists for ordered plugins, named
   plugin metadata, lifecycle hooks, and `index` / `sorter` component
   replacement
@@ -74,6 +74,7 @@ intentional divergence or an unresolved gap.
   Orama's nested config-object and callback surface. Core behavior is aligned
   for the supported options, but shapes such as `stopWords: false` or
   stop-word callback hooks are intentionally represented differently.
+- the English stop-word list adds `a`, which Orama's `en.js` list leaves out.
 - some BM25 bookkeeping for repeated tokens and `string[]` fields is hardened
   relative to Orama to avoid corrupted stats after deletes.
 - locale-aware string collation uses targeted rules for Norwegian, Danish,

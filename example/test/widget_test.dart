@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:searchlight/searchlight.dart';
@@ -114,12 +114,8 @@ Future<void> _pumpLoaded(WidgetTester tester) async {
 }
 
 final class _TestAssetBundle extends CachingAssetBundle {
-  _TestAssetBundle({
-    Map<String, String> overrides = const <String, String>{},
-  }) : _assets = <String, String>{
-         ..._defaultAssets,
-         ...overrides,
-       };
+  _TestAssetBundle({Map<String, String> overrides = const <String, String>{}})
+    : _assets = <String, String>{..._defaultAssets, ...overrides};
 
   final Map<String, String> _assets;
 
@@ -171,26 +167,27 @@ final class _TestAssetBundle extends CachingAssetBundle {
 }
 
 String _buildValidSnapshotAsset() {
-  final db = Searchlight.create(
-    schema: Schema({
-      'pathLabel': const TypedField(SchemaType.string),
-      'title': const TypedField(SchemaType.string),
-      'content': const TypedField(SchemaType.string),
-      'type': const TypedField(SchemaType.enumType),
-      'group': const TypedField(SchemaType.enumType),
-      'sourcePath': const TypedField(SchemaType.string),
-      'displayBody': const TypedField(SchemaType.string),
-    }),
-  )..insert({
-      'pathLabel': '/snapshot/phoenix',
-      'title': 'Snapshot Phoenix',
-      'content': 'A reborn firebird preserved in archived snapshot data.',
-      'type': 'record',
-      'group': 'archive',
-      'sourcePath': '/tmp/snapshot.md',
-      'displayBody':
-          '# Snapshot Phoenix\n\nA reborn firebird preserved in archived snapshot data.',
-    });
+  final db =
+      Searchlight.create(
+        schema: Schema({
+          'pathLabel': const TypedField(SchemaType.string),
+          'title': const TypedField(SchemaType.string),
+          'content': const TypedField(SchemaType.string),
+          'type': const TypedField(SchemaType.enumType),
+          'group': const TypedField(SchemaType.enumType),
+          'sourcePath': const TypedField(SchemaType.string),
+          'displayBody': const TypedField(SchemaType.string),
+        }),
+      )..insert({
+        'pathLabel': '/snapshot/phoenix',
+        'title': 'Snapshot Phoenix',
+        'content': 'A reborn firebird preserved in archived snapshot data.',
+        'type': 'record',
+        'group': 'archive',
+        'sourcePath': '/tmp/snapshot.md',
+        'displayBody':
+            '# Snapshot Phoenix\n\nA reborn firebird preserved in archived snapshot data.',
+      });
 
   return jsonEncode(db.toJson());
 }

@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- The built-in English stop-word list now includes `a`. With
+  `useDefaultStopWords: true`, a query containing `a` no longer prefix-matches
+  almost every record.
+
 ## [0.2.3] - 2026-04-04
 
 ### Added

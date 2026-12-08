@@ -699,16 +699,16 @@ void main() {
 
           final results = (idx
                 ..insertDocument(
-            docId: 2,
-            data: {'title': 'world'},
-            tokenizer: tok,
-          ))
+                  docId: 2,
+                  data: {'title': 'world'},
+                  tokenizer: tok,
+                ))
               .search(
-                term: 'world',
-                tokenizer: tok,
-                propertiesToSearch: ['title'],
-                relevance: const BM25Params(),
-              );
+            term: 'world',
+            tokenizer: tok,
+            propertiesToSearch: ['title'],
+            relevance: const BM25Params(),
+          );
 
           expect(idx.avgFieldLength['title'], 1.0);
           expect(results, hasLength(1));
