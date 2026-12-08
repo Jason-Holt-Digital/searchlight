@@ -1,0 +1,313 @@
+{
+  "command": "records_perf",
+  "date": "2026-12-08T21:55:00Z",
+  "host": "mac-mini (Jasons-Mac-mini, Apple M4, 10 cores)",
+  "dart": "3.14.2 stable, AOT (dart compile exe)",
+  "corpus": "public (tool/searchbench/corpus)",
+  "records": 5000,
+  "sides": {
+    "base": "origin/main 6902614 plus records_perf.dart and its searchbench sources from aedf6e6",
+    "old": "sl-2/match-ranges aedf6e6 (English via snowball_stemmer 0.1.0)",
+    "new": "sl-2/match-ranges with English from tool/snowball/generate.sh"
+  },
+  "order": "base, old, new alternated, 7 rounds each; each run waits until the 1-minute load is at most 7 (another session ran Flutter tests on this host)",
+  "loadBefore": "{ 10.35 8.27 7.23 }",
+  "loadAfter": "{ 5.33 7.99 7.81 }",
+  "gate": {
+    "buildMs": 500,
+    "addedMb": 30
+  },
+  "median": {
+    "base": {
+      "buildMs": 3000.223,
+      "buildMsRange": [
+        2848.492,
+        3773.93
+      ],
+      "addedMb": 2.7,
+      "analyzeColdMs": 341.283,
+      "analyzeWarmMs": 89.809
+    },
+    "old": {
+      "buildMs": 491.92,
+      "buildMsRange": [
+        462.579,
+        660.03
+      ],
+      "addedMb": 13.2,
+      "analyzeColdMs": 347.539,
+      "analyzeWarmMs": 94.561
+    },
+    "new": {
+      "buildMs": 198.076,
+      "buildMsRange": [
+        185.102,
+        329.757
+      ],
+      "addedMb": 14.4,
+      "analyzeColdMs": 100.742,
+      "analyzeWarmMs": 93.951
+    }
+  },
+  "note": "analyzeColdMs - analyzeWarmMs is the stemmer share: old 253 ms, new 7 ms. Stems are identical (tool/snowball/stem_identity.dart).",
+  "runs": {
+    "base": [
+      {
+        "round": 1,
+        "load1": 6.71,
+        "records": 5000,
+        "buildMs": 3773.93,
+        "rssBeforeMb": 69.6,
+        "rssAfterMb": 72.7,
+        "addedMb": 3.2,
+        "maxRssMb": 83.5,
+        "analyzeColdMs": 463.504,
+        "analyzeWarmMs": 104.407
+      },
+      {
+        "round": 2,
+        "load1": 6.81,
+        "records": 5000,
+        "buildMs": 3710.636,
+        "rssBeforeMb": 69.2,
+        "rssAfterMb": 72.6,
+        "addedMb": 3.4,
+        "maxRssMb": 83.7,
+        "analyzeColdMs": 408.898,
+        "analyzeWarmMs": 94.691
+      },
+      {
+        "round": 3,
+        "load1": 6.91,
+        "records": 5000,
+        "buildMs": 3019.257,
+        "rssBeforeMb": 69.6,
+        "rssAfterMb": 72.2,
+        "addedMb": 2.6,
+        "maxRssMb": 83.6,
+        "analyzeColdMs": 346.72,
+        "analyzeWarmMs": 89.951
+      },
+      {
+        "round": 4,
+        "load1": 6.6,
+        "records": 5000,
+        "buildMs": 3000.223,
+        "rssBeforeMb": 69.6,
+        "rssAfterMb": 72.7,
+        "addedMb": 3.1,
+        "maxRssMb": 83.7,
+        "analyzeColdMs": 339.526,
+        "analyzeWarmMs": 89.809
+      },
+      {
+        "round": 5,
+        "load1": 6.27,
+        "records": 5000,
+        "buildMs": 2848.492,
+        "rssBeforeMb": 69.6,
+        "rssAfterMb": 72.2,
+        "addedMb": 2.6,
+        "maxRssMb": 83.8,
+        "analyzeColdMs": 330.029,
+        "analyzeWarmMs": 86.515
+      },
+      {
+        "round": 6,
+        "load1": 6.17,
+        "records": 5000,
+        "buildMs": 2969.443,
+        "rssBeforeMb": 69.6,
+        "rssAfterMb": 72.1,
+        "addedMb": 2.5,
+        "maxRssMb": 84.1,
+        "analyzeColdMs": 341.283,
+        "analyzeWarmMs": 89.405
+      },
+      {
+        "round": 7,
+        "load1": 5.75,
+        "records": 5000,
+        "buildMs": 2903.677,
+        "rssBeforeMb": 69.3,
+        "rssAfterMb": 72.1,
+        "addedMb": 2.7,
+        "maxRssMb": 83.6,
+        "analyzeColdMs": 335.283,
+        "analyzeWarmMs": 88.845
+      }
+    ],
+    "old": [
+      {
+        "round": 1,
+        "load1": 6.81,
+        "records": 5000,
+        "buildMs": 660.03,
+        "rssBeforeMb": 69.5,
+        "rssAfterMb": 76.3,
+        "addedMb": 6.8,
+        "maxRssMb": 88.4,
+        "analyzeColdMs": 439.305,
+        "analyzeWarmMs": 151.804
+      },
+      {
+        "round": 2,
+        "load1": 6.99,
+        "records": 5000,
+        "buildMs": 520.039,
+        "rssBeforeMb": 69.7,
+        "rssAfterMb": 82.5,
+        "addedMb": 12.8,
+        "maxRssMb": 87.8,
+        "analyzeColdMs": 378.886,
+        "analyzeWarmMs": 100.974
+      },
+      {
+        "round": 3,
+        "load1": 6.6,
+        "records": 5000,
+        "buildMs": 507.297,
+        "rssBeforeMb": 69.5,
+        "rssAfterMb": 82.7,
+        "addedMb": 13.2,
+        "maxRssMb": 87.7,
+        "analyzeColdMs": 347.539,
+        "analyzeWarmMs": 94.561
+      },
+      {
+        "round": 4,
+        "load1": 6.47,
+        "records": 5000,
+        "buildMs": 462.579,
+        "rssBeforeMb": 69.7,
+        "rssAfterMb": 82.9,
+        "addedMb": 13.2,
+        "maxRssMb": 88.2,
+        "analyzeColdMs": 338.22,
+        "analyzeWarmMs": 91.337
+      },
+      {
+        "round": 5,
+        "load1": 6.17,
+        "records": 5000,
+        "buildMs": 465.623,
+        "rssBeforeMb": 69.5,
+        "rssAfterMb": 82.9,
+        "addedMb": 13.4,
+        "maxRssMb": 88.3,
+        "analyzeColdMs": 335.121,
+        "analyzeWarmMs": 91.361
+      },
+      {
+        "round": 6,
+        "load1": 5.75,
+        "records": 5000,
+        "buildMs": 491.92,
+        "rssBeforeMb": 70.2,
+        "rssAfterMb": 82.4,
+        "addedMb": 12.2,
+        "maxRssMb": 88.3,
+        "analyzeColdMs": 351.543,
+        "analyzeWarmMs": 108.873
+      },
+      {
+        "round": 7,
+        "load1": 5.53,
+        "records": 5000,
+        "buildMs": 475.861,
+        "rssBeforeMb": 69.5,
+        "rssAfterMb": 82.8,
+        "addedMb": 13.3,
+        "maxRssMb": 88.2,
+        "analyzeColdMs": 342.216,
+        "analyzeWarmMs": 92.161
+      }
+    ],
+    "new": [
+      {
+        "round": 1,
+        "load1": 6.81,
+        "records": 5000,
+        "buildMs": 329.757,
+        "rssBeforeMb": 69.7,
+        "rssAfterMb": 83.4,
+        "addedMb": 13.6,
+        "maxRssMb": 86.3,
+        "analyzeColdMs": 193.303,
+        "analyzeWarmMs": 124.724
+      },
+      {
+        "round": 2,
+        "load1": 6.91,
+        "records": 5000,
+        "buildMs": 212.721,
+        "rssBeforeMb": 69.6,
+        "rssAfterMb": 84.4,
+        "addedMb": 14.8,
+        "maxRssMb": 86.6,
+        "analyzeColdMs": 102.583,
+        "analyzeWarmMs": 93.951
+      },
+      {
+        "round": 3,
+        "load1": 6.6,
+        "records": 5000,
+        "buildMs": 210.611,
+        "rssBeforeMb": 69.7,
+        "rssAfterMb": 84,
+        "addedMb": 14.3,
+        "maxRssMb": 86.4,
+        "analyzeColdMs": 100.742,
+        "analyzeWarmMs": 95.643
+      },
+      {
+        "round": 4,
+        "load1": 6.27,
+        "records": 5000,
+        "buildMs": 186.358,
+        "rssBeforeMb": 69.3,
+        "rssAfterMb": 84.3,
+        "addedMb": 15,
+        "maxRssMb": 86.8,
+        "analyzeColdMs": 96.131,
+        "analyzeWarmMs": 90.548
+      },
+      {
+        "round": 5,
+        "load1": 6.17,
+        "records": 5000,
+        "buildMs": 185.102,
+        "rssBeforeMb": 69.5,
+        "rssAfterMb": 83.9,
+        "addedMb": 14.4,
+        "maxRssMb": 86.5,
+        "analyzeColdMs": 95.444,
+        "analyzeWarmMs": 90.11
+      },
+      {
+        "round": 6,
+        "load1": 5.75,
+        "records": 5000,
+        "buildMs": 198.076,
+        "rssBeforeMb": 69.6,
+        "rssAfterMb": 83.6,
+        "addedMb": 14,
+        "maxRssMb": 86.4,
+        "analyzeColdMs": 102.258,
+        "analyzeWarmMs": 94.406
+      },
+      {
+        "round": 7,
+        "load1": 5.33,
+        "records": 5000,
+        "buildMs": 195.469,
+        "rssBeforeMb": 69.3,
+        "rssAfterMb": 84.4,
+        "addedMb": 15.1,
+        "maxRssMb": 86.7,
+        "analyzeColdMs": 98.104,
+        "analyzeWarmMs": 92.823
+      }
+    ]
+  }
+}

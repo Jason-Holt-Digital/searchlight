@@ -40,7 +40,11 @@ All notable changes to this project will be documented in this file.
   to match any word as a prefix. The query is read with the database's
   tokenizer.
 - Indexing reads stems from the tokenizer's cache and analyzes each string
-  once: building 5,000 reader records takes about 0.6 s instead of 4 s.
+  once: building 5,000 reader records takes about 0.2 s instead of 3 s.
+- English stemming uses code generated from Snowball's Dart backend instead
+  of `snowball_stemmer`, which threw exceptions for control flow. Stems are
+  unchanged, so stored indexes stay valid. Stemming the words of 5,000
+  reader records takes under 10 ms instead of about 250 ms.
 - **Breaking:** the tokenizer splits words the same way for every language:
   runs of Unicode letters, combining marks, and digits. Apostrophes and
   underscores now split words (`don't` is `don` and `t`).
