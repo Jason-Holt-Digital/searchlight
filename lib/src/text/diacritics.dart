@@ -1,3 +1,5 @@
+import 'package:unorm_dart/unorm_dart.dart' as unorm;
+
 const _diacriticsCharcodeStart = 192;
 const _diacriticsCharcodeEnd = 383;
 
@@ -205,14 +207,24 @@ int _replaceChar(int charCode) {
       charCode;
 }
 
+final _combiningDiacritic = RegExp('[\u0300-\u036f]');
+
 /// Replaces diacritical marks in [str] with their ASCII equivalents.
 ///
-/// Characters outside the Latin Extended range (U+00C0 to U+017F) pass
-/// through unchanged.
+/// Latin-1 and Latin Extended-A letters (U+00C0 to U+017F) map through a
+/// table. Any other letter with a combining diacritic (U+0300 to U+036F)
+/// after canonical decomposition loses the mark, so `ǎ` and `e` followed by
+/// U+0301 both fold. Other characters pass through unchanged.
 String replaceDiacritics(String str) {
-  final charCodes = <int>[];
-  for (var i = 0; i < str.length; i++) {
-    charCodes.add(_replaceChar(str.codeUnitAt(i)));
+  var i = 0;
+  while (i < str.length && str.codeUnitAt(i) < _diacriticsCharcodeStart) {
+    i++;
   }
-  return String.fromCharCodes(charCodes);
+  if (i == str.length) return str;
+  final folded = String.fromCharCodes([
+    for (var j = 0; j < str.length; j++) _replaceChar(str.codeUnitAt(j)),
+  ]);
+  final decomposed = unorm.nfd(folded);
+  if (!decomposed.contains(_combiningDiacritic)) return folded;
+  return unorm.nfc(decomposed.replaceAll(_combiningDiacritic, ''));
 }

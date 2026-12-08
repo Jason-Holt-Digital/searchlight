@@ -23,6 +23,16 @@ void main() {
       expect(replaceDiacritics('ÀÁÂÃÄÅÆ'), equals('AAAAAAA'));
     });
 
+    test('removes combining diacritics outside the table', () {
+      expect(replaceDiacritics('e\u0301te\u0301'), equals('ete'));
+      expect(replaceDiacritics('\u01ce'), equals('a'));
+      expect(replaceDiacritics('Việt'), equals('Viet'));
+    });
+
+    test('keeps letters that decompose without a diacritic', () {
+      expect(replaceDiacritics('한국'), equals('한국'));
+    });
+
     test('returns empty string for empty input', () {
       expect(replaceDiacritics(''), equals(''));
     });

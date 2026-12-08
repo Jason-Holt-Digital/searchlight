@@ -92,6 +92,19 @@ report has per-round numbers, medians with min and max, peak RSS, and the
 the core count. `--baseline` adds the ratio of each median to the same
 median in an earlier report. Run it from a compiled executable: that is
 what apps ship, and `dart run` adds JIT warm-up to every step.
+
+### tokenize_perf
+
+```bash
+dart compile exe tool/searchbench/bin/tokenize_perf.dart -o /tmp/tp-new
+/tmp/tp-new /path/to/corpus
+```
+
+Times the tokenizer that indexing runs (stemming, English stop words, no
+cache) over the text and `alt` of every page, three runs after one warm-up.
+To compare analyzers, build the same file in a checkout of the base, then run
+the two executables in alternation and compare medians.
+
 ## Public and Private Validation Data
 
 Committed public-safe data:
