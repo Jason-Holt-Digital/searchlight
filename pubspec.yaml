@@ -27,5 +27,8 @@ dev_dependencies:
     git:
       url: https://github.com/kingdomseed/searchlight_highlight.git
       ref: main
+  # 3.x bundles SQLite through build hooks, which `dart compile exe` rejects.
+  sqlite3: ^2.9.0
   test: ^1.25.0
   very_good_analysis: ^10.0.0
+  yaml: ^3.1.0

@@ -1,0 +1,91 @@
+@Timeout(Duration(minutes: 5))
+library;
+
+import 'package:test/test.dart';
+
+import '../../tool/searchbench/src/corpus.dart';
+import '../../tool/searchbench/src/engines.dart';
+import '../../tool/searchbench/src/golden.dart';
+
+void main() {
+  late List<Book> books;
+  late List<Engine> engines;
+  late List<GoldenCase> golden;
+
+  setUpAll(() {
+    books = loadCorpus('tool/searchbench/corpus');
+    engines = [SearchlightEngine.create(), Fts5Engine()];
+    for (final engine in engines) {
+      books.forEach(engine.addBook);
+    }
+    golden = loadGolden('tool/searchbench/golden.yaml');
+  });
+
+  List<String?> failures(List<GoldenCase> cases) => [
+        for (final r in check(
+          books: books,
+          cases: cases,
+          corpusName: 'public',
+          engines: engines,
+        ))
+          if (r.failure != null) '${r.golden.id}: ${r.failure}',
+      ];
+
+  GoldenCase copy(
+    GoldenCase c, {
+    Set<String>? pages,
+    int? count,
+    bool? knownFail,
+  }) =>
+      GoldenCase(
+        id: c.id,
+        query: c.query,
+        corpus: c.corpus,
+        knownFail: knownFail ?? c.knownFail,
+        pages: pages ?? c.pages,
+        count: count ?? c.count,
+      );
+
+  test('unchanged pass and known-fail cases hold', () {
+    final unchanged = golden.where((c) => c.id == 'fireball' || c.id == 'the');
+    expect(failures(unchanged.toList()), isEmpty);
+  });
+
+  test('an expected page moved by one fails its case', () {
+    final fireball = golden.singleWhere((c) => c.id == 'fireball');
+    final pages = {...fireball.pages!};
+    final last = pages.last;
+    final hash = last.lastIndexOf('#');
+    final page = int.parse(last.substring(hash + 1));
+    final moved = '${last.substring(0, hash)}#${page + 1}';
+    expect(pages, isNot(contains(moved)));
+    pages
+      ..remove(last)
+      ..add(moved);
+    expect(
+      failures([copy(fireball, pages: pages)]),
+      [contains('golden pages differ')],
+    );
+  });
+
+  test('a count off by one fails its case', () {
+    final the = golden.singleWhere((c) => c.id == 'the');
+    expect(
+      failures([copy(the, count: the.count! + 1)]),
+      [contains('golden count')],
+    );
+  });
+
+  test('a known-fail case that now passes fails the check', () {
+    final fireball = golden.singleWhere((c) => c.id == 'fireball');
+    expect(
+      failures([copy(fireball, knownFail: true)]),
+      [contains('now passes')],
+    );
+  });
+
+  test('a pass case the engine fails fails the check', () {
+    final the = golden.singleWhere((c) => c.id == 'the');
+    expect(failures([copy(the, knownFail: false)]), [contains('missed')]);
+  });
+}
