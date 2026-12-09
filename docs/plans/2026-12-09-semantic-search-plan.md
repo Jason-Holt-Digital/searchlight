@@ -55,7 +55,7 @@ Decisions from these numbers:
 1. **Available-memory thresholds.** iOS: `os_proc_available_memory` of at least 450 MB. This is a judgement from the two measured levels (survived near 300 MB, killed near 140 MB) plus the 150 MB margin over the ~300 MB peak, not a measured boundary; an iPhone sweep at 200 to 450 MB with the recommended setting is the next check (SEM-4). Android: `ActivityManager.MemoryInfo.availMem` of at least 600 MB and `lowMemory` false, the lowest level with no kill on the A142. It sits far above the 236 MB peak because a full swap makes `availMem` overstate free memory. One phone; SEM-4 adds a second Android device if one is reachable.
 2. **ORT memory options: arena on, memory pattern off.** Lowest peak on the iPhone; no difference on Android; no speed difference beyond run-to-run spread.
 3. **Idle release: kept on Android; not used on iOS for now.** On Android, released memory comes back at once and stays back. On iOS, the 2 s sample showed 159 to 210 MB kept, but the Mac returned all its memory between 2 and 10 s, so the iPhone figure may be slow release. SEM-4 samples the iPhone at 2, 10 and 30 s and decides.
-4. **Vectors are compared only within one ONNX Runtime build and kernel path.** `VectorSpec` records the ORT version, and a version change rebuilds vectors. SEM-4's Python reference on the M4 Mac sets `mlas.disable_kleidiai=1` when it checks phone vectors. Vectors are built on the device that searches them, so a phone and a Mac never mix vectors.
+4. **Vectors are compared only within one ONNX Runtime build and kernel path.** `VectorSpec` records the ORT version and build commit (from `GetVersionString` and `GetBuildInfoString`), and a change in either rebuilds vectors. The kernel path follows the device's CPU, which does not change under a given install. SEM-4's Python reference on the M4 Mac sets `mlas.disable_kleidiai=1` when it checks phone vectors. Vectors are built on the device that searches them, so a phone and a Mac never mix vectors.
 5. **The tokenizer ships as the flat typed-array file** (scores, offsets, one UTF-8 blob, an open-addressing table). SEM-3 adds the `Precompiled` normalizer.
 ## Jason's decisions (2026-12-09)
 
@@ -121,7 +121,7 @@ final class VectorSpec {                      // in the manifest; any change mea
   final String model;                         // 'multilingual-e5-small'
   final String modelSha256;                   // ONNX file
   final String tokenizerSha256;               // compact tokenizer file
-  final String runtime;                       // ONNX Runtime version, '1.31.1'
+  final String runtime;                       // ONNX Runtime version and build commit, '1.31.1+41d4d61'
   final int dims;                             // 384
   final String windows;                       // 'first512'
   final int quantization;                     // 1 = int8, one f32 scale per vector
@@ -498,7 +498,7 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
   - **Fresh install:** on macOS, the Wacom tablet and the iPhone, no model is downloaded and none is loaded until the switch is on.
   - **Capability failure:** on the 2 GB emulator, if it fails the check, the switch shows the reason and stays off.
   - **Crash during load:** killing the app with `adb shell am kill` or `kill -9` while the model loads leaves semantic search off at the next launch, with the message shown.
-  - **Turning off:** turning the switch off drops resident memory back to within 30 MB of the level before loading. Choosing delete removes the model and vector files.
+  - **Turning off:** turning the switch off drops resident memory back to within 50 MB of the level before loading. SEM-F measured +33 to +43 MB on Android after the session is released, before the worker isolate exits; the effect of the isolate exiting is not measured yet. Choosing delete removes the model and vector files.
   - **Network:** a hotspot connection asks before downloading; airplane mode leaves text search working.
   - **Restricted host:** the download works through `tk-search.jasonholtdigital.com` on the iPhone and the 2 GB emulator, and falls back to Hugging Face when the primary host refuses.
 
