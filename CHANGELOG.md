@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+
+- `VectorCollection`: one int8 vector per page window, in groups added in
+  batches like `DiskCollection`, with `search` by dot product and the best
+  window per page. `VectorCollection.open` stores it in a directory (one
+  file per batch, a manifest replaced by rename, a write lock, `refresh`,
+  damaged files dropped with `needsRebuild`); `VectorCollection.memory`
+  works on every platform. `VectorSpec` records the model, tokenizer,
+  runtime and settings, and a directory written with another spec opens
+  empty.
+
 ## [0.4.1] - 2026-12-09
 
 ### Changed
