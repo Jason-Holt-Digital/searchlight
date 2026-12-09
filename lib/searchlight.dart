@@ -39,3 +39,4 @@ export 'src/search_index.dart'
 export 'src/storage/documents_store.dart';
 export 'src/text/stop_words.dart';
 export 'src/text/tokenizer.dart';
+export 'src/trees/bkd_tree.dart' show DistanceUnit;

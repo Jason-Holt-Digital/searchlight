@@ -28,13 +28,16 @@ const _storedSection = 6;
 /// damaged.
 final class SegmentFormatException implements Exception {
   /// Creates the exception.
-  const SegmentFormatException(this.message);
+  const SegmentFormatException(this.path, this.message);
+
+  /// The segment file.
+  final String path;
 
   /// What did not match.
   final String message;
 
   @override
-  String toString() => 'SegmentFormatException: $message';
+  String toString() => 'SegmentFormatException: $path $message';
 }
 
 /// Builds one segment file in memory from pages.
@@ -152,10 +155,20 @@ typedef MergeInput = ({
 /// near the size of the inputs.
 ///
 /// Throws [SegmentFormatException] when an input is damaged.
-List<Uint8List> mergeSegments(List<MergeInput> inputs) =>
-    _decoding('a merge input', () => _merge(inputs));
+List<Uint8List> mergeSegments(List<MergeInput> inputs) {
+  var reading = 0;
+  try {
+    return _decoding('', () => _merge(inputs, (i) => reading = i));
+  } on SegmentFormatException catch (e) {
+    throw SegmentFormatException(inputs[reading].segment.path, e.message);
+  }
+}
 
-List<Uint8List> _merge(List<MergeInput> inputs) {
+// Calls [reading] with the index of each input before decoding from it.
+List<Uint8List> _merge(
+  List<MergeInput> inputs,
+  void Function(int input) reading,
+) {
   final fields = <String, int>{};
   final fieldMaps = [
     for (final input in inputs)
@@ -170,6 +183,7 @@ List<Uint8List> _merge(List<MergeInput> inputs) {
   var docCount = 0;
   var storedLength = 0;
   for (final (i, input) in inputs.indexed) {
+    reading(i);
     final segment = input.segment;
     final fieldMap = fieldMaps[i];
     var same = true;
@@ -217,6 +231,7 @@ List<Uint8List> _merge(List<MergeInput> inputs) {
     Uint8List? term;
     for (final (i, input) in inputs.indexed) {
       if (next[i] == input.segment.termCount) continue;
+      reading(i);
       final candidate = input.segment.termBytes(next[i]);
       if (term == null || compareBytes(candidate, term) < 0) term = candidate;
     }
@@ -225,6 +240,7 @@ List<Uint8List> _merge(List<MergeInput> inputs) {
     var df = 0;
     var lastDoc = 0;
     for (final (i, input) in inputs.indexed) {
+      reading(i);
       final segment = input.segment;
       if (next[i] == segment.termCount ||
           compareBytes(segment.termBytes(next[i]), term) != 0) {
@@ -354,7 +370,7 @@ final class SegmentReader {
     Uint8List Function(int offset, int length) read,
   ) {
     if (fileLength < _headerBytes) {
-      throw SegmentFormatException('$path is too short');
+      throw SegmentFormatException(path, 'is too short');
     }
     // One read for the header and a table of up to 16 sections, one for
     // the metadata sections, which the builder writes next to each other.
@@ -362,16 +378,16 @@ final class SegmentReader {
         read(0, math.min(fileLength, _headerBytes + 16 * _sectionBytes));
     final header = ByteData.sublistView(head);
     if (header.getUint32(0, Endian.little) != _magic) {
-      throw SegmentFormatException('$path is not a segment');
+      throw SegmentFormatException(path, 'is not a segment');
     }
     final version = header.getUint32(4, Endian.little);
     if (version != segmentFormatVersion) {
-      throw SegmentFormatException('$path has format version $version');
+      throw SegmentFormatException(path, 'has format version $version');
     }
     final count = header.getUint32(8, Endian.little);
     final tableEnd = _headerBytes + count * _sectionBytes;
     if (tableEnd > fileLength) {
-      throw SegmentFormatException('$path has a section table past its end');
+      throw SegmentFormatException(path, 'has a section table past its end');
     }
     final table = tableEnd <= head.length
         ? header
@@ -382,12 +398,12 @@ final class SegmentReader {
       final offset = table.getUint32(at + 4, Endian.little);
       final length = table.getUint32(at + 8, Endian.little);
       if (offset + length > fileLength) {
-        throw SegmentFormatException('$path is truncated');
+        throw SegmentFormatException(path, 'is truncated');
       }
       sections[table.getUint32(at, Endian.little)] = (offset, length);
     }
     (int, int) section(int id) =>
-        sections[id] ?? (throw SegmentFormatException('$path lacks $id'));
+        sections[id] ?? (throw SegmentFormatException(path, 'lacks $id'));
     final meta = [
       for (final id in [
         _fieldsSection,
@@ -516,7 +532,7 @@ final class SegmentReader {
     int length,
   ) {
     if (offset + length > sectionLength) {
-      throw SegmentFormatException('$path points past a section');
+      throw SegmentFormatException(path, 'points past a section');
     }
     return _readExactly(file, start + offset, length, path);
   }
@@ -576,7 +592,7 @@ Uint8List _readExactly(
   file.setPositionSync(offset);
   final bytes = file.readSync(length);
   if (bytes.length != length) {
-    throw SegmentFormatException('$path is truncated');
+    throw SegmentFormatException(path, 'is truncated');
   }
   return bytes;
 }
@@ -589,9 +605,9 @@ T _decoding<T>(String path, T Function() decode) {
     // SegmentFormatException alone.
     // ignore: avoid_catching_errors
   } on RangeError catch (e) {
-    throw SegmentFormatException('$path is damaged: $e');
+    throw SegmentFormatException(path, 'is damaged: $e');
   } on FormatException catch (e) {
-    throw SegmentFormatException('$path is damaged: $e');
+    throw SegmentFormatException(path, 'is damaged: $e');
   }
 }
 

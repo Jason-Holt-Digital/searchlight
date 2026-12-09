@@ -37,7 +37,7 @@ final class DiskGroup {
   });
 
   /// Whether the group was written whole, by [DiskCollection.replaceGroup]
-  /// or [DiskCollection.finishGroup].
+  /// or [DiskCollection.finishGroup], and has lost no damaged file since.
   final bool complete;
 
   /// The committed batch numbers, ascending, while the group is being added
@@ -78,9 +78,10 @@ final class DiskHit {
 /// Where a [DiskSearchResult] page ended. Pass it to
 /// [DiskCollection.search] as `after` for the next page.
 ///
-/// A cursor holds for the collection state that produced it. Once a write
-/// or [DiskCollection.refresh] changes that state, the collection throws
-/// [StateError] for it; search again from the first page.
+/// A cursor holds for the collection state that produced it. Once a write,
+/// [DiskCollection.refresh], or a dropped damaged file changes that state,
+/// the collection throws [StateError] for it; search again from the first
+/// page.
 @immutable
 final class DiskCursor {
   const DiskCursor._(
@@ -88,14 +89,14 @@ final class DiskCursor {
     this._score,
     this._group,
     this._page,
-    this._generation,
+    this._state,
   );
 
   final int _tier;
   final double _score;
   final String _group;
   final int _page;
-  final int _generation;
+  final String _state;
 }
 
 /// One page of search results.
@@ -106,10 +107,10 @@ final class DiskSearchResult {
     this.total,
     this.countsByGroup,
     this.next,
-    this._generation,
+    this._state,
   );
 
-  static const _empty = DiskSearchResult._([], 0, {}, null, 0);
+  static const _empty = DiskSearchResult._([], 0, {}, null, '');
 
   /// The hits on this page, best first: by tier, then score, then group,
   /// then page. Unmodifiable.
@@ -125,7 +126,7 @@ final class DiskSearchResult {
   /// The cursor for the next page, or null on the last page.
   final DiskCursor? next;
 
-  final int _generation;
+  final String _state;
 
   /// A cursor that continues after [hit], which must be one of [hits], for
   /// a caller that uses only part of this page.
@@ -133,7 +134,7 @@ final class DiskSearchResult {
     if (!hits.any((h) => identical(h, hit))) {
       throw ArgumentError.value(hit, 'hit', 'is not on this page');
     }
-    return DiskCursor._(hit.tier, hit.score, hit.group, hit.page, _generation);
+    return DiskCursor._(hit.tier, hit.score, hit.group, hit.page, _state);
   }
 }
 
@@ -219,8 +220,8 @@ DiskCollection openDiskCollection(
 /// isolate. They throw [FileSystemException] when the file system fails,
 /// for example when the directory cannot be created or the disk is full.
 /// A damaged index or one written by another format or analyzer does not
-/// throw: the collection reads as empty and [needsRebuild] turns true, so
-/// check it after an empty result.
+/// throw; [needsRebuild] turns true instead, so check it after a result
+/// that lacks pages you expected.
 ///
 /// Matching follows [Query.matches]: a page matches when one of its fields
 /// satisfies the whole query. Index and query with the same analyzer: the
@@ -251,9 +252,14 @@ final class DiskCollection {
   var _tokenCount = 0;
   var _needsRebuild = false;
   int? _next;
-  // The files of a state found damaged. While the manifest on disk still
-  // names one of them, the collection reads as empty.
-  Set<String>? _damaged;
+  // Segment files found damaged or missing that the manifest on disk may
+  // still name. The collection reads as if they were dropped, and its next
+  // write drops them on disk.
+  final _damaged = <String>{};
+
+  // The state a cursor holds for: the committed manifest and the files
+  // dropped from it since.
+  String get _state => '${_manifest.generation} ${_damaged.join(' ')}';
 
   String get _manifestPath => '$directory/manifest.json';
   String get _segmentDir => '$directory/segments';
@@ -264,10 +270,23 @@ final class DiskCollection {
   String get _analyzer => '${Tokenizer.analyzerVersion}/${_tokenizer.language}/'
       '${_tokenizer.stemmingEnabled ? 'stem' : 'nostem'}';
 
-  /// Whether the stored index was written in another format or with another
-  /// analyzer, or a segment file turned out damaged or missing. The
-  /// collection then reads as empty; add every group again. The first write
-  /// replaces the old files.
+  /// Whether the collection lacks pages it was given.
+  ///
+  /// When the stored index was written in another format or with another
+  /// analyzer, the collection opens empty; add every group again. Any write
+  /// starts a new index and turns this false.
+  ///
+  /// When a segment file turns out damaged or missing, only that file is
+  /// dropped: its group loses that batch, or all its pages when it was
+  /// complete, and is no longer complete. Every other file stays. The loss
+  /// is recorded on disk at once, so later opens see it too; in a directory
+  /// that cannot be written, the collection reads without the file and the
+  /// loss is recorded by the first read or write that can. This stays
+  /// true until each such group is replaced, removed, or given its dropped
+  /// batches again with [putBatch]. Until then [finishGroup] leaves the
+  /// group incomplete. A complete group is stored as batch 0, so putting
+  /// batch 0 starts it over as a group added in batches, which still needs
+  /// its other batches and [finishGroup].
   bool get needsRebuild => _needsRebuild;
 
   /// Every group, by id. Unmodifiable.
@@ -290,23 +309,32 @@ final class DiskCollection {
         ? _Manifest.parse(file.readAsStringSync(), _analyzer)
         : _Manifest.empty;
     if (manifest == null) return _set(_Manifest.empty, needsRebuild: true);
-    final damaged = _damaged;
-    if (damaged != null &&
-        manifest.files.any((f) => damaged.contains(f.name))) {
-      return _set(manifest.emptied, needsRebuild: true);
-    }
-    _damaged = null;
-    _set(manifest, needsRebuild: false);
+    final live = {for (final file in manifest.files) file.name};
+    _damaged.retainWhere(live.contains);
+    _set(manifest.without(_damaged), needsRebuild: false);
   }
 
-  void _markDamaged() {
-    _damaged = {for (final file in _manifest.files) file.name};
-    _set(_manifest.emptied, needsRebuild: true);
+  // Drops the live segment file that [e] reports damaged or missing.
+  // Returns false when [e] is about no live segment file.
+  bool _drop(Exception e) {
+    final path = switch (e) {
+      SegmentFormatException(:final path) => path,
+      PathNotFoundException(:final path) => path,
+      _ => null,
+    };
+    for (final file in _manifest.files) {
+      if ('$_segmentDir/${file.name}' != path) continue;
+      _damaged.add(file.name);
+      _set(_manifest.without(_damaged), needsRebuild: true);
+      return true;
+    }
+    return false;
   }
 
   void _set(_Manifest manifest, {required bool needsRebuild}) {
     _manifest = manifest;
-    _needsRebuild = needsRebuild;
+    _needsRebuild =
+        needsRebuild || manifest.groups.values.any((g) => g.lost.isNotEmpty);
     final live = {for (final file in manifest.files) file.name};
     _readers.removeWhere((name, _) => !live.contains(name));
     _docCount = 0;
@@ -322,6 +350,9 @@ final class DiskCollection {
 
   /// Adds batch number [batch] of [group]'s pages, replacing any batch
   /// committed under the same number. The pages are searchable at once.
+  ///
+  /// When another batch of [group] turns out damaged or missing, that batch
+  /// is dropped and [needsRebuild] turns true; see there.
   ///
   /// Throws [StateError] when the group is complete, and [ArgumentError]
   /// when a page number repeats within the group.
@@ -348,6 +379,7 @@ final class DiskCollection {
         group: _Group(
           complete: false,
           files: SplayTreeMap.of({...?current?.files, batch: added.file}),
+          lost: {...?current?.lost}..remove(batch),
         ),
       },
       added,
@@ -355,7 +387,8 @@ final class DiskCollection {
   }
 
   /// Merges [group]'s batches into one segment and marks it complete. Does
-  /// nothing when it is already complete.
+  /// nothing when it is already complete, or while it lacks a batch dropped
+  /// as damaged (see [needsRebuild]); a batch found damaged here is dropped.
   ///
   /// Throws [StateError] when the collection has no such group.
   void finishGroup(String group) => _write(() => _finishGroup(group));
@@ -363,7 +396,7 @@ final class DiskCollection {
   void _finishGroup(String group) {
     final current =
         _manifest.groups[group] ?? (throw StateError('No group $group'));
-    if (current.complete) return;
+    if (current.complete || current.lost.isNotEmpty) return;
     if (current.files.length == 1) {
       _commit({
         ..._manifest.groups,
@@ -430,22 +463,44 @@ final class DiskCollection {
       });
 
   // Runs a write under the lock, starting from the manifest on disk. When
-  // a segment the write reads turns out damaged or missing, the collection
-  // reads as empty and the write runs again from there.
+  // a segment the write reads turns out damaged or missing, that file is
+  // dropped and the write runs again. A drop the write did not commit,
+  // because it changed nothing or threw, is committed on its own.
   void _write(void Function() change) =>
       withFileLock('$directory/write.lock', () {
         refresh();
         _next = null;
         try {
-          change();
-        } on Exception catch (e) {
-          if (e is! SegmentFormatException && e is! PathNotFoundException) {
-            rethrow;
+          for (;;) {
+            try {
+              change();
+              break;
+            } on Exception catch (e) {
+              if (!_drop(e)) rethrow;
+            }
           }
-          _markDamaged();
-          change();
+        } on Object {
+          try {
+            if (_damaged.isNotEmpty) _commit({..._manifest.groups});
+          } on Exception {
+            // The write's own error is the one to report. The drop stays
+            // pending for the next read or write to commit.
+          }
+          rethrow;
         }
+        if (_damaged.isNotEmpty) _commit({..._manifest.groups});
       });
+
+  // Commits pending drops. When that fails, for example in a read-only
+  // directory, reading goes on from the latest manifest without the
+  // dropped files, and the drops stay pending.
+  void _commitDrops() {
+    try {
+      _write(() {});
+    } on Exception {
+      refresh();
+    }
+  }
 
   _Added _build(List<DiskPage> pages, Set<int> taken) {
     final seen = {...taken};
@@ -502,6 +557,7 @@ final class DiskCollection {
         [utf8.encode(jsonEncode(manifest.toJson(_analyzer)))],
       )
       ..rename('$_manifestPath.tmp', _manifestPath);
+    _damaged.clear();
     _set(manifest, needsRebuild: false);
     _sweep();
   }
@@ -554,8 +610,10 @@ final class DiskCollection {
   /// same query, [groups] and [tiers], for the following page.
   ///
   /// Blocks on file I/O. Throws [StateError] when [after] came from another
-  /// state of the collection. Returns an empty result and sets
-  /// [needsRebuild] when a segment file is damaged or missing.
+  /// state of the collection. A segment file found damaged or missing is
+  /// dropped and [needsRebuild] set; the result holds the other files'
+  /// pages. Recording the drop takes the write lock; when the directory
+  /// cannot be written, the search goes on without recording it.
   DiskSearchResult search(
     Query query, {
     Set<String>? groups,
@@ -569,21 +627,26 @@ final class DiskCollection {
 
   // A writer deletes the files its new manifest drops; a reader that still
   // holds the older manifest rereads it and tries again. A file still
-  // missing after many rereads, or a damaged one, empties the collection
-  // and sets needsRebuild.
+  // missing after many rereads, or a damaged one, is dropped, and the drop
+  // committed under the write lock. Writers never delete a file the latest
+  // manifest names, so one that is still named there is truly lost.
   T _whileFilesMove<T>(T Function() read) {
+    if (_damaged.isNotEmpty) _commitDrops();
     for (var attempt = 1;; attempt++) {
       try {
         return read();
-      } on PathNotFoundException {
-        if (attempt == 10) {
-          _markDamaged();
-        } else {
+      } on PathNotFoundException catch (e) {
+        if (attempt < 10) {
           debugReaderRetries++;
           refresh();
+        } else if (_drop(e)) {
+          _commitDrops();
+        } else {
+          rethrow;
         }
-      } on SegmentFormatException {
-        _markDamaged();
+      } on SegmentFormatException catch (e) {
+        if (!_drop(e)) rethrow;
+        _commitDrops();
       }
     }
   }
@@ -595,7 +658,7 @@ final class DiskCollection {
     int limit,
     DiskCursor? after,
   ) {
-    if (after != null && after._generation != _manifest.generation) {
+    if (after != null && after._state != _state) {
       throw StateError(
         'The collection changed since this cursor was made; '
         'search again from the first page',
@@ -708,10 +771,10 @@ final class DiskCollection {
               hits.last.score,
               hits.last.group,
               hits.last.page,
-              _manifest.generation,
+              _state,
             )
           : null,
-      _manifest.generation,
+      _state,
     );
   }
 
@@ -754,12 +817,15 @@ final class _File {
 typedef _Added = ({_File file, List<Uint8List> chunks});
 
 final class _Group {
-  _Group({required this.complete, required this.files});
+  _Group({required this.complete, required this.files, this.lost = const {}});
 
   final bool complete;
 
   // Batch number to segment file. A complete group has batch 0 only.
   final SplayTreeMap<int, _File> files;
+
+  // Batches dropped as damaged and not put again.
+  final Set<int> lost;
 }
 
 final class _Manifest {
@@ -774,7 +840,31 @@ final class _Manifest {
   final int generation;
   final Map<String, _Group> groups;
 
-  _Manifest get emptied => _Manifest(next, generation, const {});
+  // This manifest with the files named in [damaged] dropped, each recorded
+  // as a lost batch of its group.
+  _Manifest without(Set<String> damaged) {
+    bool hit(_File file) => damaged.contains(file.name);
+    if (!files.any(hit)) return this;
+    return _Manifest(next, generation, {
+      for (final MapEntry(key: id, value: group) in groups.entries)
+        id: !group.files.values.any(hit)
+            ? group
+            : _Group(
+                complete: false,
+                files: SplayTreeMap.of({
+                  for (final MapEntry(key: batch, value: file)
+                      in group.files.entries)
+                    if (!hit(file)) batch: file,
+                }),
+                lost: {
+                  ...group.lost,
+                  for (final MapEntry(key: batch, value: file)
+                      in group.files.entries)
+                    if (hit(file)) batch,
+                },
+              ),
+    });
+  }
 
   /// Every live file with its group.
   Iterable<(String, _File)> get entries => [
@@ -802,6 +892,7 @@ final class _Manifest {
                     'tokens': file.tokens,
                   },
               },
+              if (group.lost.isNotEmpty) 'lost': group.lost.toList()..sort(),
             },
         },
       };
@@ -846,7 +937,15 @@ final class _Manifest {
               return null;
             }
           }
-          parsed[id] = _Group(complete: complete, files: byBatch);
+          final lost = switch ((group as Map<String, Object?>)['lost']) {
+            null => const <int>{},
+            final List<Object?> batches
+                when batches.every((b) => b is int && b >= 0) =>
+              batches.cast<int>().toSet(),
+            _ => null,
+          };
+          if (lost == null) return null;
+          parsed[id] = _Group(complete: complete, files: byBatch, lost: lost);
         } else {
           return null;
         }
