@@ -1,6 +1,6 @@
 # Searchlight semantic search plan
 
-Status: draft 4, 2026-12-09: hosting decided (Cloudflare R2 with access rules). Draft 3 folded in Jason's decisions and the safety requirements. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
+Status: draft 5, 2026-12-09: SEM-F results folded in (memory thresholds, ORT options, idle release, vector comparison, tokenizer format) and Intel Macs dropped. Draft 4 decided hosting (Cloudflare R2 with access rules). Draft 3 folded in Jason's decisions and the safety requirements. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
 
 ## Answer
 
@@ -9,7 +9,7 @@ Add meaning-based search to Searchlight with **multilingual-e5-small**, split ov
 - **searchlight** (pure Dart, no ONNX) gains a vector store and a merge step. `VectorCollection` keeps one int8 vector per page, on disk or in memory, with the same groups, batches and crash rules as `DiskCollection`. `Retriever.vectors` searches it, and `SearchIndex` merges text and vector hits. These are additions, so they ship as searchlight 0.4.1 and nothing that already uses 0.4.0 changes.
 - **searchlight_semantic** (new package) holds everything that needs the model: a Dart port of the XLM-R tokenizer, the fonnx embedder on a worker isolate, model file checks, and a resumable background indexer. Apps that do not add it never load ONNX Runtime.
 
-Before any of that is built, a feasibility PR (SEM-F) answers the three things that could still sink the plan: memory on a 2 GB Android device, whether fonnx runs on a background isolate with the options we need, and whether a Dart tokenizer can match Hugging Face exactly.
+A feasibility PR (SEM-F) answered the three things that could still sink the plan: memory on Android, whether fonnx runs on a background isolate with the options we need, and how far a Dart tokenizer is from Hugging Face. It passed; see "What SEM-F settled".
 
 Semantic search is **opt-in and safe by design**. Nothing downloads until the reader turns it on. Before the model is downloaded or loaded, a capability check covers the CPU architecture, memory and OS version; a device that fails sees the reason and the switch stays off. A crash while the model loads turns the feature off at the next launch instead of crashing again. Tome Keeper adds vectors in the background after page text and shows semantic results where an approved design sheet says. Merging keeps text search's top hits in place when text search is confident, which is the fix for the keyword regressions in the trial (question 12 among them). Nothing ships unless no question gets worse than text search alone.
 
@@ -29,10 +29,34 @@ Jason decided every open question on 2026-12-09 (see "Jason's decisions"). The m
 | Vectors | 4 MB per 10,000 pages | trial format |
 | fonnx + ONNX Runtime in the app | +19.0 MB installed, +7.0 MB IPA | measured |
 | Pages past 512 tokens | 6,119 of 10,619 (58%) | e5 tokenizer |
-| Android | NOT_RUN | Wacom tablet not visible to adb |
+| Android | NOT_RUN in the trial | measured in SEM-F, below |
 
 The memory number is the weakest link: 314 MB more on a phone, before the tokenizer, the app and PDFium.
 
+## What SEM-F settled
+
+SEM-F ran on 2026-12-09 in two passes: the iPhone 14 Pro, a 2 GB Android emulator and the M4 Mac mini first, then a Nothing A142 phone (Android 16, 7.4 GB RAM) after Jason withdrew the iPhone. Results, run counts and device state: [`spike/sem-f/README.md`](https://github.com/Jason-Holt-Digital/searchlight_semantic/blob/main/spike/sem-f/README.md) in searchlight_semantic. The gate passed.
+
+| Fact | Number | How it was measured |
+|----|----|----|
+| Nothing A142 page embed p50 / p90 | 260 / 320 ms | Median of 6 runs of 300 pages, arena on / pattern off; range 221 to 261 ms p50; thermal none on the first run, light on the rest; on the charger |
+| Whole library on that phone | about 46 min, estimated from the p50 | not run end to end |
+| Added peak memory, arena on / pattern off | iPhone 294 MB (`phys_footprint`); emulator 242 MB, A142 236 MB (`VmHWM`) | 5, 3 and 6 runs. `phys_footprint` counts compressed memory, `VmHWM` leaves out swap, so the columns are not comparable |
+| Memory after the session is released | A142 +33 to +43 MB at 0 s, unchanged at 30 s; iPhone +159 to +210 MB at 2 s; Mac back to baseline by 10 s | A142 6 runs, iPhone 21 runs (2 s sample only), Mac 1 run |
+| Android kill boundary | No kill at `availMem` 578 to 806 MB (6 of 6); 8 kills in 10 runs between 73 and 491 MB | A142, ballast in the app's own process, load plus 300 pages; kernel out-of-memory killer with 4 GB zram full |
+| iOS kill boundary | Survived at about 300 MB available (2 of 2), killed at about 140 MB (2 of 2) | iPhone, ORT default memory setting, 1 page; levels in between not tried |
+| Compact tokenizer file | 6,678,544 bytes; iPhone 1 ms and +6 MB to load, against 159 ms and +161 MB for the JSON | 3 runs per format |
+| Prototype tokenizer, exact ids | 284 of 300 pages; all 16 misses are NFKC (U+2026 ellipsis on 15, a combining accent on 1) | `tool/tokenizer_diff.dart` |
+| ONNX Runtime | 1.31.1, commit 41d4d61, on the A142 and the Mac (read at runtime); iOS ships fonnx's own 1.31.1 build | `GetVersionString`, `GetBuildInfoString` |
+| Phone against Mac, same token ids | minimum cosine 0.9914 | Caused by KleidiAI kernels on the M4 (SME). Python 1.31.1 with `mlas.disable_kleidiai=1` equals the phone |
+
+Decisions from these numbers:
+
+1. **Available-memory thresholds.** iOS: `os_proc_available_memory` of at least 450 MB. This is a judgement from the two measured levels (survived near 300 MB, killed near 140 MB) plus the 150 MB margin over the ~300 MB peak, not a measured boundary; an iPhone sweep at 200 to 450 MB with the recommended setting is the next check (SEM-4). Android: `ActivityManager.MemoryInfo.availMem` of at least 600 MB and `lowMemory` false, the lowest level with no kill on the A142. It sits far above the 236 MB peak because a full zram swap makes `availMem` overstate free memory. One phone; SEM-4 adds a second Android device if one is reachable.
+2. **ORT memory options: arena on, memory pattern off.** Lowest peak on the iPhone; no difference on Android; no speed difference beyond run-to-run spread.
+3. **Idle release: kept on Android; not used on iOS for now.** On Android, released memory comes back at once and stays back. On iOS, the 2 s sample showed 159 to 210 MB kept, but the Mac returned all its memory between 2 and 10 s, so the iPhone figure may be slow release. SEM-4 samples the iPhone at 2, 10 and 30 s and decides.
+4. **Vectors are compared only within one ONNX Runtime build and kernel path.** `VectorSpec` records the ORT version, and a version change rebuilds vectors. SEM-4's Python reference on the M4 Mac sets `mlas.disable_kleidiai=1` when it checks phone vectors. Vectors are built on the device that searches them, so a phone and a Mac never mix vectors.
+5. **The tokenizer ships as the flat typed-array file** (scores, offsets, one UTF-8 blob, an open-addressing table). SEM-3 adds the `Precompiled` normalizer.
 ## Jason's decisions (2026-12-09)
 
 1. **Delivery: C.** The model downloads only when the reader turns semantic search on. (The plan had recommended B.)
@@ -41,6 +65,7 @@ The memory number is the weakest link: 314 MB more on a phone, before the tokeni
 4. **Indexing:** any time the app is open, under the pause rules; in the background only on power.
 5. **Fallback accepted, with a hard requirement:** semantic search is optional and must not crash people's devices. See "Optional and safe on every device".
 6. **Publish** searchlight 0.4.1, searchlight_pdf 0.2.1 and searchlight_semantic 0.1.0 after SEM-EX proves them.
+7. **Intel Macs: dropped.** Tome Keeper's Mac app becomes arm64-only, because fonnx 1.4.0 has no x86_64 macOS library and its build hook stops a universal build. The change lands in TK-S1, the Tome Keeper PR that adds fonnx, not before. That release's notes tell Intel Mac users that the release no longer runs on their Mac.
 
 ## Decisions this plan makes
 
@@ -96,6 +121,7 @@ final class VectorSpec {                      // in the manifest; any change mea
   final String model;                         // 'multilingual-e5-small'
   final String modelSha256;                   // ONNX file
   final String tokenizerSha256;               // compact tokenizer file
+  final String runtime;                       // ONNX Runtime version, '1.31.1'
   final int dims;                             // 384
   final String windows;                       // 'first512'
   final int quantization;                     // 1 = int8, one f32 scale per vector
@@ -158,17 +184,17 @@ The trial had 0 worse as-typed rows with the first 512 tokens only. SEM-7 runs t
 
 - **Order.** Text first. A book gets vectors only when its page text is complete. The open book goes first, then books by last opened.
 - **Unit of work.** Batches of 32 pages, committed one file each. A kill loses at most the current batch. Vector search uses committed batches as soon as the search isolate calls `refresh()`, so results improve while indexing runs. A book that is replaced or removed has its vectors removed in the same step as its text.
-- **Isolates.** One `EmbedWorker` per app process owns the ORT session with 2 threads and the CPU execution provider pinned. It embeds one page per call and serves queued queries first. The session loads on first use and is released after 2 minutes idle; SEM-F measures whether releasing it actually returns the memory and what a reload costs, and the idle rule is dropped if it does not pay.
+- **Isolates.** One `EmbedWorker` per app process owns the ORT session with 2 threads and the CPU execution provider pinned. It embeds one page per call and serves queued queries first. ORT runs with its memory arena on and memory pattern off. The session loads on first use. On Android it is released after 2 minutes idle (SEM-F: memory returns at once; a reload costs about 370 ms plus 270 ms for the first page). On iOS it stays loaded until SEM-4's 2, 10 and 30 s samples show whether release returns memory there.
 - **One process at a time.** Android's WorkManager runs Dart in a second engine. A lock file (the same `file_lock` searchlight uses) ensures only one process holds the model; the foreground app asks the background worker to stop and waits for the lock.
 - **When.** Any time the app is open, under the pause rules below; in the background only on external power (Jason, decision 4).
 - **Limits (Tome Keeper).** Pause on thermal state serious, Low Power Mode or battery saver, or battery under 20% and not charging. Tome Keeper has no thermal or Low Power bridge today, so TK-S2 adds a small platform channel (the trial app's `AppDelegate` already had one). iOS: a `BGProcessingTask` that requires external power, checking its expiration after every page. Android: WorkManager jobs of about 8 minutes that re-enqueue themselves, under the 10-minute limit, with charging and idle constraints. Desktop: while the app is open.
-- **Memory.** SEM-F measures real peak memory (iOS `phys_footprint`, Android `VmHWM`) with the model, tokenizer and a PDF open, on the iPhone and the 2 GB emulator, and tries the ORT options that lower it. If the added peak cannot get under 250 MB on the 2 GB emulator, the capability check turns semantic search off on devices under 3 GB of RAM (accepted by Jason, decision 5).
+- **Memory.** SEM-F measured the added peak at 294 MB on the iPhone (`phys_footprint`) and 236 to 242 MB on Android (`VmHWM`, A142 and the 2 GB emulator) with the model, tokenizer and a PDF open. The emulator's margin under 250 MB was 7 MB and `VmHWM` can understate, so the capability check keeps semantic search off on devices under 3 GB of RAM (accepted by Jason, decision 5).
 
 ## Delivering the model (decided: opt-in)
 
 Jason chose option C: the model downloads only when the reader turns semantic search on. Options A (bundle, about +88 MB for every download) and B (automatic download on Wi-Fi) are not built.
 
-The download is three files: the int8 ONNX model (118,308,185 bytes), a compact binary tokenizer built from `tokenizer.json` (estimate 5 to 10 MB; the JSON itself is about 17 MB), and the MIT license. They travel as one compressed archive of about 88 MB (gzip of the model measured 81 MB).
+The download is three files: the int8 ONNX model (118,308,185 bytes), a compact binary tokenizer built from `tokenizer.json` (6,678,544 bytes in SEM-F; the JSON itself is 17,082,730 bytes), and the MIT license. They travel as one compressed archive of about 88 MB (gzip of the model measured 81 MB).
 
 When the reader turns the switch on:
 
@@ -268,14 +294,14 @@ Jason: "we need to make this somehow optional so this doesn't crash peoples comp
 1. **Opt-in.** Semantic search is off by default on every device. Turning it on is the only thing that downloads or loads the model. (TK-S1)
 2. **Capability check before download and before every load.** `SemanticCapability.check(DeviceFacts)` in searchlight_semantic is a pure function with thresholds set from SEM-F's measurements. Tome Keeper gathers the facts natively:
    - **CPU architecture:** iOS arm64; Android arm64 or x64 (armv7 excluded); macOS arm64; Windows x64 or arm64; Linux x64 or aarch64.
-   - **Total memory:** at least 3 GB, unless SEM-F proves a lower figure safe.
-   - **Available memory:** at least the measured peak plus a 150 MB margin. This uses `os_proc_available_memory` on iOS, `ActivityManager.MemoryInfo` on Android (including its low-memory flag), and the system calls on desktop.
+   - **Total memory:** at least 3 GB. SEM-F ran no 2 or 3 GB phone, so no lower figure is proven safe.
+   - **Available memory:** iOS `os_proc_available_memory` at least 450 MB (a judgement from two measured levels; see "What SEM-F settled"). Android `ActivityManager.MemoryInfo.availMem` at least 600 MB with `lowMemory` false (measured on the Nothing A142). Desktop: the system calls, at least the measured peak plus the 150 MB margin.
    - **OS version:** iOS 17, Android 8 (API 26), macOS 14 and Windows 10 or later.
 
    A device that fails sees a plain reason, for example "This iPad has 2 GB of memory; semantic search needs 3 GB", and the switch stays off. The check repeats before each load, because available memory changes. (SEM-4 unit, TK-S1 app live)
 3. **Loading never crashes the app on purpose.** The model loads on the worker isolate. A missing or corrupt file, an ONNX Runtime error status, an allocation failure that ORT reports, or the worker isolate dying all come back as an error. The feature then turns off with a reason. Nothing is left as an uncaught exception. The OS killing the whole process (iOS Jetsam, Android's low-memory killer) cannot be caught in-process, so rule 4 covers it. (SEM-4)
 4. **A crash during load disables the feature at the next launch.** Before loading, the app writes a "load in progress" marker file. It removes the marker only after the first page or query embeds successfully, because memory peaks there and not at session creation. If the marker is still there at launch, the last load died. Semantic search stays off, the reader is told what happened, and turning it on again needs an explicit retry. Two failed loads in a row hide the retry and show "not supported on this device". The same marker covers each indexing session's first batch. (`SemanticLoadGuard` in SEM-4; TK-S1 app live)
-5. **Turning it off frees memory and can delete data.** Turning the switch off closes the worker and releases the ORT session. SEM-F verifies that resident memory actually falls back. The reader chooses whether to also delete the model and vectors, and the app shows their size. (TK-S1)
+5. **Turning it off frees memory and can delete data.** Turning the switch off closes the worker and releases the ORT session. On Android SEM-F measured memory falling back to within about 40 MB of the level before loading; on iOS this is checked again in SEM-4 with 10 and 30 s samples. The reader chooses whether to also delete the model and vectors, and the app shows their size. (TK-S1)
 6. **If kills still happen in the field on Android**, the fallback is to run the embedder in a separate Android process, so the system kills that process and not the app. This is not planned work. It is triggered only if SEM-F or TK-S1 shows the marker firing on supported devices.
 
 ## Platforms
@@ -283,8 +309,8 @@ Jason: "we need to make this somehow optional so this doesn't crash peoples comp
 | Platform | fonnx 1.4.0 native support | Plan |
 |----|----|----|
 | iOS | arm64 device and simulator | Supported. Measured in the trial |
-| Android | armv7, arm64, x64 | Expected. NOT_RUN; measured first in SEM-F |
-| macOS | arm64 only (Intel dropped July 2026) | Apple silicon. SEM-F checks that a universal Tome Keeper build still links; Intel Macs get text search only |
+| Android | armv7, arm64, x64 | Supported on arm64 and x64. Measured in SEM-F on a Nothing A142 and a 2 GB emulator |
+| macOS | arm64 only (Intel dropped July 2026) | Apple silicon only. A universal build fails in fonnx's build hook (SEM-F), so Tome Keeper becomes arm64-only in TK-S1 (decision 7) |
 | Windows, Linux | Windows x64/arm64, Linux x64/aarch64 | Unverified until SEM-EX runs them; listed as unverified until then |
 | Web | ORT in Web Workers | No semantic search in this plan. The vector store works in memory on the web, so a WASM path stays possible; download size and WASM speed are untested. Tome Keeper has no web build |
 
@@ -334,8 +360,10 @@ SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools 
 
 ## SEM-F: feasibility
 
-- [ ] Depends on: searchlight 0.4.0 released.
-- [ ] Files: new repo `Jason-Holt-Digital/searchlight_semantic` with CI; `example/` bench app (like the trial's); `spike/` notes; nothing in `lib/` that later PRs must keep.
+Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight_semantic/pull/1) and the follow-up [searchlight_semantic#2](https://github.com/Jason-Holt-Digital/searchlight_semantic/pull/2). Results in "What SEM-F settled".
+
+- [x] Depends on: searchlight 0.4.0 released.
+- [x] Files: new repo `Jason-Holt-Digital/searchlight_semantic` with CI; `example/` bench app (like the trial's); `spike/` notes; nothing in `lib/` that later PRs must keep.
 - [ ] Change: answer five questions with numbers.
   1.  Does a fonnx session run inside `Isolate.spawn` on iOS and Android, with the CPU execution provider pinned and 2 threads?
   2.  Peak added memory (`phys_footprint`, `VmHWM`) with the model loaded, during 300 pages, after release, on the iPhone 14 Pro, the Wacom tablet and the 2 GB emulator, with ORT's memory arena and memory pattern on and off.
@@ -392,11 +420,12 @@ SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools 
 
 - [ ] Depends on: SEM-3.
 - [ ] Files: `lib/src/embed_worker.dart`, `lib/src/e5_model.dart`, `test/`, `example/`.
-- [ ] Change: the worker in "Background indexing": one page per call, queries first, mean pooling, L2 normalization. `E5Model` holds file names, sizes, hashes, and the pinned input and output tensor names and types. Hashes are checked once after download, not on every load; a load checks sizes.
-- [ ] Unit: minimum cosine 0.999 against Python running the same int8 file, over 500 pages in English, German and Spanish, with prefixes and truncated pages; a wrong size refuses to load; a query sent during a passage batch returns before the next page.
-- [ ] Safety unit tests: `SemanticCapability.check` on a table of devices (2 GB phone, armv7, Intel Mac, iOS 16, low available memory) returns the expected reason each time; `EmbedWorker.start` on a missing file, a truncated file and an ORT error returns a failure and never throws past the caller; a worker isolate killed mid-load reports an error; `SemanticLoadGuard` reports an interrupted load when its marker is present at start, clears it after the first successful embed, and blocks retries after two failures.- [ ] App live and perf, release builds, 300 pages:
+- [ ] Change: the worker in "Background indexing": one page per call, queries first, mean pooling, L2 normalization, ORT memory arena on and memory pattern off. `E5Model` holds file names, sizes, hashes, and the pinned input and output tensor names and types. Hashes are checked once after download, not on every load; a load checks sizes.
+- [ ] Unit: minimum cosine 0.999 against Python running the same int8 file with the same ONNX Runtime version and the same kernel path, over 500 pages in English, German and Spanish, with prefixes and truncated pages. On an Apple silicon Mac with SME (the M4 Mac mini), set `mlas.disable_kleidiai=1` in the Python reference when the Dart side runs on a phone, or compare Mac against Mac; see "What SEM-F settled"; a wrong size refuses to load; a query sent during a passage batch returns before the next page.
+- [ ] Safety unit tests: `SemanticCapability.check` on a table of devices (2 GB phone, armv7, iOS 16, low available memory, Android `lowMemory` set) returns the expected reason each time; `EmbedWorker.start` on a missing file, a truncated file and an ORT error returns a failure and never throws past the caller; a worker isolate killed mid-load reports an error; `SemanticLoadGuard` reports an interrupted load when its marker is present at start, clears it after the first successful embed, and blocks retries after two failures.- [ ] App live and perf, release builds, 300 pages:
   - iPhone 14 Pro (approved by Jason): page p50 at most 110 ms; query during indexing returns within 250 ms.
-  - Wacom tablet and 2 GB emulator: page p50/p90 and peak memory. These numbers become the Android gates in SEM-EX and TK-S2.
+  - iPhone 14 Pro: memory 2, 10 and 30 s after release, and an available-memory sweep at 200, 250, 300, 350, 400 and 450 MB with arena on / pattern off and 300 pages. These replace the 450 MB judgement and settle the iOS idle release.
+  - Android (the Nothing A142, plus the Wacom tablet if reachable) and the 2 GB emulator: page p50/p90 and peak memory. These numbers become the Android gates in SEM-EX and TK-S2.
 
 ## SEM-5: SemanticPageIndex
 
@@ -463,7 +492,7 @@ SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools 
 ## TK-S1: opt-in switch, capability check, download
 
 - [ ] Depends on: SEM-EX, HOST-1, TK-S0.
-- [ ] Change: the switch is off by default and turning it on runs the steps in "Delivering the model". A native bridge provides architecture, total and available memory, and OS version for `SemanticCapability`. The load marker is checked at launch. Turning the switch off releases the session and offers to delete files. Backup exclusion is set natively on iOS and in Android's backup rules.
+- [ ] Change: Tome Keeper adds fonnx and its macOS build becomes arm64-only (`ARCHS = arm64` in every build configuration), with release notes telling Intel Mac users (decision 7). The switch is off by default and turning it on runs the steps in "Delivering the model". A native bridge provides architecture, total and available memory, and OS version for `SemanticCapability`. The load marker is checked at launch. Turning the switch off releases the session and offers to delete files. Backup exclusion is set natively on iOS and in Android's backup rules.
 - [ ] Unit: a wrong hash, a cut connection and a full disk each leave text search working and the download retryable; a launch with the marker present starts with semantic search off and the explanation queued.
 - [ ] App live:
   - **Fresh install:** on macOS, the Wacom tablet and the iPhone, no model is downloaded and none is loaded until the switch is on.
@@ -490,11 +519,11 @@ SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools 
 
 ## Unproven
 
-- Android speed and memory: nothing has run there.
+- Android on a phone with 2 to 4 GB of RAM: only a 7.4 GB phone and a 2 GB emulator have run.
+- The iOS available-memory boundary between 140 and 300 MB, and whether iOS returns memory after release given more than 2 s.
 - Exact tokenizer parity on the `Precompiled` normalizer.
-- Whether ORT memory options and session release help on fonnx.
 - That the relative floor separates no-answer questions in other languages.
-- Web and Intel Macs: no semantic search in this plan.
+- Web: no semantic search in this plan.
 
 ## Gemini 4 Neon critique
 
