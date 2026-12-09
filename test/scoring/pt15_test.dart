@@ -108,7 +108,7 @@ void main() {
       });
     });
 
-    group('searchString', () {
+    group('searchTerms', () {
       test('returns scored results', () {
         final storage = createPositionsStorage();
         final tokenizer = Tokenizer(allowDuplicates: true);
@@ -123,10 +123,12 @@ void main() {
           tokenizer: tokenizer,
         );
 
-        final results = searchString(
-          tokens: tokenizer.tokenize('hello'),
+        final results = searchTerms(
+          terms: ['hello'],
+          longer: (_) => const [],
           positionsStorage: storage,
           boostPerProp: 1,
+          docs: const {1, 2, 3},
         );
 
         expect(results, isNotEmpty);
@@ -151,29 +153,33 @@ void main() {
         );
 
         // Search for "alpha" (first token -> bucket 14 -> score = 14)
-        final alphaResults = searchString(
-          tokens: tokenizer.tokenize('alpha'),
+        final alphaResults = searchTerms(
+          terms: ['alpha'],
+          longer: (_) => const [],
           positionsStorage: storage,
           boostPerProp: 1,
+          docs: const {1, 2, 3},
         );
 
         // Search for "beta" (second token -> bucket 13 -> score = 13)
-        final betaResults = searchString(
-          tokens: tokenizer.tokenize('beta'),
+        final betaResults = searchTerms(
+          terms: ['beta'],
+          longer: (_) => const [],
           positionsStorage: storage,
           boostPerProp: 1,
+          docs: const {1, 2, 3},
         );
 
         expect(alphaResults[1], greaterThan(betaResults[1]!));
       });
 
-      test('finds partial matches via prefix storage', () {
+      test('scores a term only where it is a whole word', () {
         final storage = createPositionsStorage();
         final tokenizer = Tokenizer(allowDuplicates: true);
 
-        // Insert "developer" for doc 1
+        // "fire" in bucket 14, "fireball" in bucket 13
         insertString(
-          value: 'developer',
+          value: 'fire fireball',
           positionsStorage: storage,
           prop: 'title',
           internalId: 1,
@@ -181,27 +187,59 @@ void main() {
           tokenizer: tokenizer,
         );
 
-        // Search for "dev" - should match via prefix
-        final results = searchString(
-          tokens: tokenizer.tokenize('dev'),
+        Map<int, double> score(String term) => searchTerms(
+              terms: [term],
+              longer: (term) => [
+                for (final word in ['fire', 'fireball'])
+                  if (word.length > term.length && word.startsWith(term)) word,
+              ],
+              positionsStorage: storage,
+              boostPerProp: 1,
+              docs: const {1},
+            );
+
+        expect(score('fire')[1], 14.0);
+        expect(score('fireball')[1], 13.0);
+        expect(score('fireb'), isEmpty);
+      });
+      test('counts each whole word in a shared bucket', () {
+        final storage = createPositionsStorage();
+        final tokenizer = Tokenizer(allowDuplicates: true);
+
+        // 45 words, so each bucket holds three: "fire fire fireball" in
+        // bucket 14, "firefly fire w0" in bucket 13.
+        insertString(
+          value: [
+            'fire fire fireball firefly fire',
+            for (var i = 0; i < 40; i++) 'w$i',
+          ].join(' '),
           positionsStorage: storage,
-          boostPerProp: 1,
+          prop: 'title',
+          internalId: 1,
+          language: null,
+          tokenizer: tokenizer,
+        );
+        insertString(
+          value: 'fireball',
+          positionsStorage: storage,
+          prop: 'title',
+          internalId: 2,
+          language: null,
+          tokenizer: tokenizer,
         );
 
-        expect(results.containsKey(1), isTrue);
-        expect(results[1], greaterThan(0));
-
-        // Search for "d" - single char prefix should also match
-        final singleCharResults = searchString(
-          tokens: tokenizer.tokenize('d'),
+        final results = searchTerms(
+          terms: ['fire'],
+          longer: (_) => ['fireball', 'firefly'],
           positionsStorage: storage,
           boostPerProp: 1,
+          docs: const {1, 2},
         );
 
-        expect(singleCharResults.containsKey(1), isTrue);
+        expect(results, {1: 2 * 14.0 + 13.0});
       });
 
-      test('respects whereFiltersIDs', () {
+      test('scores only the given docs', () {
         final storage = createPositionsStorage();
         final tokenizer = Tokenizer(allowDuplicates: true);
 
@@ -218,11 +256,12 @@ void main() {
         }
 
         // Search with filter allowing only docs 1 and 3
-        final results = searchString(
-          tokens: tokenizer.tokenize('hello'),
+        final results = searchTerms(
+          terms: ['hello'],
+          longer: (_) => const [],
           positionsStorage: storage,
           boostPerProp: 1,
-          whereFiltersIDs: {1, 3},
+          docs: const {1, 3},
         );
 
         expect(results.containsKey(1), isTrue);
@@ -245,17 +284,21 @@ void main() {
         );
 
         // With boost 1.0: score = 14 * 1.0 = 14
-        final normalResults = searchString(
-          tokens: tokenizer.tokenize('hello'),
+        final normalResults = searchTerms(
+          terms: ['hello'],
+          longer: (_) => const [],
           positionsStorage: storage,
           boostPerProp: 1,
+          docs: const {1, 2, 3},
         );
 
         // With boost 2.5: score = 14 * 2.5 = 35
-        final boostedResults = searchString(
-          tokens: tokenizer.tokenize('hello'),
+        final boostedResults = searchTerms(
+          terms: ['hello'],
+          longer: (_) => const [],
           positionsStorage: storage,
           boostPerProp: 2.5,
+          docs: const {1, 2, 3},
         );
 
         expect(normalResults[1], equals(14.0));
@@ -288,10 +331,12 @@ void main() {
         );
 
         // Verify both are found
-        var results = searchString(
-          tokens: tokenizer.tokenize('hello'),
+        var results = searchTerms(
+          terms: ['hello'],
+          longer: (_) => const [],
           positionsStorage: storage,
           boostPerProp: 1,
+          docs: const {1, 2, 3},
         );
         expect(results.containsKey(1), isTrue);
         expect(results.containsKey(2), isTrue);
@@ -307,10 +352,12 @@ void main() {
         );
 
         // Doc 1 should no longer appear; doc 2 still present
-        results = searchString(
-          tokens: tokenizer.tokenize('hello'),
+        results = searchTerms(
+          terms: ['hello'],
+          longer: (_) => const [],
           positionsStorage: storage,
           boostPerProp: 1,
+          docs: const {1, 2, 3},
         );
         expect(results.containsKey(1), isFalse);
         expect(results.containsKey(2), isTrue);
