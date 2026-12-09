@@ -596,8 +596,8 @@ void main() {
 
     // Overwrites section [id] of the only segment with 0xFF bytes, which
     // no varint, offset, or UTF-8 string of a whole file holds there.
-    void fillSection(int id) {
-      final file = segment();
+    void fillSection(int id, [File? damaged]) {
+      final file = damaged ?? segment();
       final bytes = file.readAsBytesSync();
       final data = ByteData.sublistView(bytes);
       for (var i = 0; i < data.getUint32(8, Endian.little); i++) {
@@ -632,7 +632,7 @@ void main() {
     };
 
     for (final MapEntry(key: name, value: hurt) in damage.entries) {
-      test('$name: reads as empty, needsRebuild, next write recovers', () {
+      test('$name: drops the pages, needsRebuild, replacing recovers', () {
         DiskCollection.open(dir)
             .replaceGroup('a', [page(1, 'ancient dragon'), page(2, 'lair')]);
         hurt();
@@ -650,14 +650,17 @@ void main() {
         expect(found(c, 'dragon'), isEmpty);
         expect(c.pageText('a', 1), isNull);
         expect(c.needsRebuild, isTrue);
-        expect(c.groups, isEmpty);
+        // A damaged manifest loses every group; a damaged segment keeps its
+        // group, empty and incomplete.
+        expect(c.groups['a']?.pages ?? 0, 0);
+        expect(c.groups['a']?.complete ?? false, isFalse);
 
-        c.replaceGroup('b', [page(1, 'dragon')]);
+        c.replaceGroup('a', [page(1, 'dragon')]);
         expect(c.needsRebuild, isFalse);
-        expect(foundSet(c, 'dragon'), {('b', 1)});
+        expect(foundSet(c, 'dragon'), {('a', 1)});
         final reopened = DiskCollection.open(dir);
         expect(reopened.needsRebuild, isFalse);
-        expect(foundSet(reopened, 'dragon'), {('b', 1)});
+        expect(foundSet(reopened, 'dragon'), {('a', 1)});
         expect(Directory('$dir/segments').listSync(), hasLength(1));
       });
     }
@@ -726,105 +729,121 @@ void main() {
       expect(c.pageText('a', 1), {'text': 'ancient dragon', 'alt': ''});
       expect(c.needsRebuild, isFalse);
     });
-  });
 
-  group('damage in one group', () {
-    File segmentOf(String group, int batch) {
-      final manifest = jsonDecode(File('$dir/manifest.json').readAsStringSync())
-          as Map<String, Object?>;
-      final groups = manifest['groups']! as Map<String, Object?>;
-      final files = (groups[group]! as Map<String, Object?>)['files']!
-          as Map<String, Object?>;
-      final file = files['$batch']! as Map<String, Object?>;
-      return File('$dir/segments/${file['name']}');
-    }
+    group('in one group', () {
+      File segmentOf(String group, int batch) {
+        final manifest =
+            jsonDecode(File('$dir/manifest.json').readAsStringSync())
+                as Map<String, Object?>;
+        final groups = manifest['groups']! as Map<String, Object?>;
+        final files = (groups[group]! as Map<String, Object?>)['files']!
+            as Map<String, Object?>;
+        final file = files['$batch']! as Map<String, Object?>;
+        return File('$dir/segments/${file['name']}');
+      }
 
-    final damage = <String, void Function(File)>{
-      'missing': (file) => file.deleteSync(),
-      'damaged': (file) =>
-          file.writeAsBytesSync(file.readAsBytesSync().sublist(0, 20)),
-    };
+      final damage = <String, void Function(File)>{
+        'missing': (file) => file.deleteSync(),
+        'damaged': (file) =>
+            file.writeAsBytesSync(file.readAsBytesSync().sublist(0, 20)),
+      };
 
-    for (final MapEntry(key: name, value: hurt) in damage.entries) {
-      test('putBatch over a $name batch drops only that batch', () {
+      test('finishGroup over postings found damaged in the merge', () {
         DiskCollection.open(dir)
           ..replaceGroup('b', [page(1, 'dragon')])
           ..putBatch('a', 0, [page(1, 'dragon zero')])
           ..putBatch('a', 1, [page(2, 'dragon one')]);
-        hurt(segmentOf('a', 0));
+        fillSection(5, segmentOf('a', 1));
 
-        final c = DiskCollection.open(dir)
-          ..putBatch('a', 2, [page(3, 'dragon two')]);
-        expect(c.needsRebuild, isTrue);
+        DiskCollection.open(dir).finishGroup('a');
         final reopened = DiskCollection.open(dir);
         expect(reopened.needsRebuild, isTrue);
-        expect(reopened.groups['a']!.batches, [1, 2]);
-        expect(
-          foundSet(reopened, 'dragon'),
-          {('b', 1), ('a', 2), ('a', 3)},
-        );
-
-        // The group cannot be finished until the dropped batch is put again.
-        reopened.finishGroup('a');
-        expect(reopened.groups['a']!.complete, isFalse);
-        expect(DiskCollection.open(dir).needsRebuild, isTrue);
-
-        reopened
-          ..putBatch('a', 0, [page(1, 'dragon zero')])
-          ..finishGroup('a');
-        expect(reopened.needsRebuild, isFalse);
-        final healed = DiskCollection.open(dir);
-        expect(healed.needsRebuild, isFalse);
-        expect(healed.groups['a']!.complete, isTrue);
-        expect(
-          foundSet(healed, 'dragon'),
-          {('b', 1), ('a', 1), ('a', 2), ('a', 3)},
-        );
-        expect(Directory('$dir/segments').listSync(), hasLength(2));
-      });
-
-      test('finishGroup over a $name batch drops only that batch', () {
-        DiskCollection.open(dir)
-          ..replaceGroup('b', [page(1, 'dragon')])
-          ..putBatch('a', 0, [page(1, 'dragon zero')])
-          ..putBatch('a', 1, [page(2, 'dragon one')]);
-        hurt(segmentOf('a', 1));
-
-        final c = DiskCollection.open(dir)..finishGroup('a');
-        expect(c.needsRebuild, isTrue);
-        final reopened = DiskCollection.open(dir);
-        expect(reopened.needsRebuild, isTrue);
-        expect(reopened.groups['a']!.complete, isFalse);
         expect(reopened.groups['a']!.batches, [0]);
         expect(foundSet(reopened, 'dragon'), {('b', 1), ('a', 1)});
       });
 
-      test('a search over a $name group keeps the other groups', () {
-        DiskCollection.open(dir)
-          ..replaceGroup('a', [page(1, 'dragon')])
-          ..replaceGroup('b', [page(1, 'dragon')]);
-        hurt(segmentOf('a', 0));
+      for (final MapEntry(key: name, value: hurt) in damage.entries) {
+        test('putBatch over a $name batch drops only that batch', () {
+          DiskCollection.open(dir)
+            ..replaceGroup('b', [page(1, 'dragon')])
+            ..putBatch('a', 0, [page(1, 'dragon zero')])
+            ..putBatch('a', 1, [page(2, 'dragon one')]);
+          hurt(segmentOf('a', 0));
 
-        final c = DiskCollection.open(dir);
-        expect(foundSet(c, 'dragon'), {('b', 1)});
-        expect(c.needsRebuild, isTrue);
-        expect(c.groups['a']!.pages, 0);
-        expect(c.groups['a']!.complete, isFalse);
+          final c = DiskCollection.open(dir)
+            ..putBatch('a', 2, [page(3, 'dragon two')]);
+          expect(c.needsRebuild, isTrue);
+          final reopened = DiskCollection.open(dir);
+          expect(reopened.needsRebuild, isTrue);
+          expect(reopened.groups['a']!.batches, [1, 2]);
+          expect(
+            foundSet(reopened, 'dragon'),
+            {('b', 1), ('a', 2), ('a', 3)},
+          );
 
-        // Another write keeps the drop on disk, so later opens see it.
-        c.replaceGroup('c', [page(1, 'dragon')]);
-        expect(c.needsRebuild, isTrue);
-        final reopened = DiskCollection.open(dir);
-        expect(reopened.needsRebuild, isTrue);
-        expect(foundSet(reopened, 'dragon'), {('b', 1), ('c', 1)});
+          // The group cannot be finished until the dropped batch is put again.
+          reopened.finishGroup('a');
+          expect(reopened.groups['a']!.complete, isFalse);
+          expect(DiskCollection.open(dir).needsRebuild, isTrue);
 
-        reopened.replaceGroup('a', [page(1, 'dragon')]);
-        expect(reopened.needsRebuild, isFalse);
-        expect(DiskCollection.open(dir).needsRebuild, isFalse);
-        expect(Directory('$dir/segments').listSync(), hasLength(3));
-      });
-    }
+          reopened
+            ..putBatch('a', 0, [page(1, 'dragon zero')])
+            ..finishGroup('a');
+          expect(reopened.needsRebuild, isFalse);
+          final healed = DiskCollection.open(dir);
+          expect(healed.needsRebuild, isFalse);
+          expect(healed.groups['a']!.complete, isTrue);
+          expect(
+            foundSet(healed, 'dragon'),
+            {('b', 1), ('a', 1), ('a', 2), ('a', 3)},
+          );
+          expect(Directory('$dir/segments').listSync(), hasLength(2));
+        });
+
+        test('finishGroup over a $name batch drops only that batch', () {
+          DiskCollection.open(dir)
+            ..replaceGroup('b', [page(1, 'dragon')])
+            ..putBatch('a', 0, [page(1, 'dragon zero')])
+            ..putBatch('a', 1, [page(2, 'dragon one')]);
+          hurt(segmentOf('a', 1));
+
+          final c = DiskCollection.open(dir)..finishGroup('a');
+          expect(c.needsRebuild, isTrue);
+          final reopened = DiskCollection.open(dir);
+          expect(reopened.needsRebuild, isTrue);
+          expect(reopened.groups['a']!.complete, isFalse);
+          expect(reopened.groups['a']!.batches, [0]);
+          expect(foundSet(reopened, 'dragon'), {('b', 1), ('a', 1)});
+        });
+
+        test('a search over a $name group keeps the other groups', () {
+          DiskCollection.open(dir)
+            ..replaceGroup('a', [page(1, 'dragon')])
+            ..replaceGroup('b', [page(1, 'dragon')]);
+          hurt(segmentOf('a', 0));
+
+          final c = DiskCollection.open(dir);
+          expect(foundSet(c, 'dragon'), {('b', 1)});
+          expect(c.needsRebuild, isTrue);
+          expect(c.groups['a']!.pages, 0);
+          expect(c.groups['a']!.complete, isFalse);
+
+          // Another write keeps the drop on disk, so later opens see it.
+          c.replaceGroup('c', [page(1, 'dragon')]);
+          expect(c.needsRebuild, isTrue);
+          final reopened = DiskCollection.open(dir);
+          expect(reopened.needsRebuild, isTrue);
+          expect(foundSet(reopened, 'dragon'), {('b', 1), ('c', 1)});
+
+          reopened.replaceGroup('a', [page(1, 'dragon')]);
+          expect(reopened.needsRebuild, isFalse);
+          expect(DiskCollection.open(dir).needsRebuild, isFalse);
+          expect(Directory('$dir/segments').listSync(), hasLength(3));
+        });
+      }
+    });
   });
+
   group('format', () {
     test('another manifest format reports needsRebuild and opens empty', () {
       DiskCollection.open(dir).replaceGroup('a', [page(1, 'dragon')]);
@@ -855,7 +874,7 @@ void main() {
       final c = DiskCollection.open(dir);
       expect(found(c, 'dragon'), isEmpty);
       expect(c.needsRebuild, isTrue);
-      expect(c.groups, isEmpty);
+      expect(c.groups['a']!.pages, 0);
     });
 
     test('another analyzer reports needsRebuild', () {

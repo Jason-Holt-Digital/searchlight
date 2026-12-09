@@ -33,9 +33,11 @@ All notable changes to this project will be documented in this file.
   `countsByGroup`, reads stored text with `pageText`, and pages with
   `DiskCursor` (`next` and `cursorAfter`, throwing `StateError` if the
   collection changes). Format or analyzer mismatches open empty with
-  `needsRebuild` set; a missing or damaged segment, once read, leaves the
-  collection empty with `needsRebuild` set. All file operations block
-  synchronously and should run off the UI isolate.
+  `needsRebuild` set. A missing or damaged segment, once read, is dropped
+  alone: its group loses that batch and is no longer complete, other groups
+  and batches stay, and `needsRebuild` stays set across opens until the group
+  is replaced, removed, or given the dropped batches again. All file
+  operations block synchronously and should run off the UI isolate.
 - `SearchIndex`, `Retriever` (`Retriever.records` and `Retriever.pages`),
   `SearchContext` (including `SearchContext.library`), `ContextTier`,
   `SearchIndexHit`, `SearchIndexResult`, and `SearchIndexCursor`: one query

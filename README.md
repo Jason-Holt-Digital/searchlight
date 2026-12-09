@@ -361,8 +361,12 @@ directory alongside a `manifest.json`.
   or `result.cursorAfter(hit)`), and reads stored page text with `pageText`.
 - **Self-identifying rebuilds**: If the format version or analyzer changes,
   `DiskCollection` opens empty with `needsRebuild == true`. If a search or
-  write finds a segment file missing or damaged, the collection reads as empty
-  and sets `needsRebuild` instead of crashing.
+  write finds a segment file missing or damaged, it drops only that file
+  instead of crashing: the group loses that batch (or all its pages, if it was
+  complete) and is no longer complete, and every other group and batch stays.
+  `needsRebuild` then stays true, in later opens too, until each affected group
+  is replaced, removed, or given its dropped batches again with `putBatch`;
+  until then `finishGroup` leaves the group incomplete.
 
 ```dart
 import 'package:searchlight/searchlight.dart';
@@ -370,7 +374,7 @@ import 'package:searchlight/searchlight.dart';
 void indexAndSearchPages(String directory) {
   final pages = DiskCollection.open(directory);
   if (pages.needsRebuild) {
-    // Re-index every group; the next write starts fresh and sweeps old files.
+    // Add again every group that is missing or not complete in pages.groups.
   }
 
   // Replace a whole group at once (one group per book):
