@@ -1,0 +1,59 @@
+{
+  "check": "SL-EX first search after the app opens (macOS)",
+  "machine": "Mac mini (Jasons-Mac-mini), 10 cores, 16 GB, macOS 27.2",
+  "commit": "11145d4 build (release), index already built",
+  "method": "Each run launches a fresh release build of the example app with its DiskCollection index already built in the app support folder, waits 4 s, types the query into the search field through cua-driver foreground keystrokes, and reads the app's \"first search: N ms\" log line: a Stopwatch around SearchIndex.search(Query.parse(input), SearchContext.library, limit: 100) over the disk pages and the in-memory notes. Runs 0-4 type \"fear\" in one batch, so the first search is \"fear\". Runs 5-7 type one key every 200 ms, so the first search is the prefix \"f\". The OS file cache held the index files (the app had run minutes earlier); a cold-cache run needs a purge, which needs sudo, and was not run.",
+  "gate": "under 100 ms",
+  "loadavgNote": "1-minute load was 5.23 before run 0 and rose to 13.75 during the session from other work on the machine; runs 1-7 started above the 6 limit, so only run 0 meets the load rule. Every run, loaded or not, is under the gate.",
+  "runs": [
+    {
+      "run": 0,
+      "query": "fear",
+      "ms": 1.612,
+      "loadavg": "5.23 9.66 8.79"
+    },
+    {
+      "run": 1,
+      "query": "fear",
+      "ms": 1.7,
+      "loadavg": "6.00 9.67 8.80"
+    },
+    {
+      "run": 2,
+      "query": "fear",
+      "ms": 1.628,
+      "loadavg": "8.70 10.13 8.97"
+    },
+    {
+      "run": 3,
+      "query": "fear",
+      "ms": 0.828,
+      "loadavg": "9.99 10.35 9.06"
+    },
+    {
+      "run": 4,
+      "query": "fear",
+      "ms": 5.418,
+      "loadavg": "12.16 10.80 9.24"
+    },
+    {
+      "run": 5,
+      "query": "f",
+      "ms": 34.4,
+      "loadavg": "13.47 11.12 9.37"
+    },
+    {
+      "run": 6,
+      "query": "f",
+      "ms": 14.493,
+      "loadavg": "13.75 11.27 9.44"
+    },
+    {
+      "run": 7,
+      "query": "f",
+      "ms": 15.444,
+      "loadavg": "12.69 11.12 9.41"
+    }
+  ],
+  "result": "PASS"
+}
