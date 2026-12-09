@@ -1,0 +1,177 @@
+{
+ "device": "iPhone 14 Pro (iPhone15,2), iOS 27.2.1, release build, pre-tokenized pages",
+ "runs": [
+  {
+   "start": {
+    "battery": 1.0,
+    "thermal": "nominal",
+    "lowPower": false,
+    "batteryState": 3
+   },
+   "models": [
+    {
+     "name": "arctic-xs",
+     "loadMs": [
+      134.759,
+      25.458,
+      24.55
+     ],
+     "rssBeforeMb": 89,
+     "rssLoadedMb": 159,
+     "rssAfterPagesMb": 207,
+     "maxRssMb": 235,
+     "pages": 300,
+     "tokensP50": 511.0,
+     "pageMs": {
+      "p50": 48.866,
+      "p90": 50.548,
+      "max": 73.63
+     },
+     "tokenizeMs": {
+      "p50": 0.852,
+      "p90": 1.687
+     },
+     "vectors": 10619,
+     "vectorLoadMs": 4.394,
+     "queryEmbedMs": {
+      "p50": 1.43,
+      "p90": 1.89
+     },
+     "scanMs": {
+      "p50": 6.967,
+      "p90": 7.123
+     }
+    }
+   ],
+   "end": {
+    "thermal": "nominal",
+    "battery": 1.0,
+    "lowPower": false,
+    "batteryState": 3
+   }
+  },
+  {
+   "start": {
+    "batteryState": 3,
+    "lowPower": false,
+    "battery": 1.0,
+    "thermal": "nominal"
+   },
+   "models": [
+    {
+     "name": "me5-small",
+     "loadMs": [
+      136.169,
+      73.366,
+      71.519
+     ],
+     "rssBeforeMb": 111,
+     "rssLoadedMb": 389,
+     "rssAfterPagesMb": 344,
+     "maxRssMb": 425,
+     "pages": 300,
+     "tokensP50": 512.0,
+     "pageMs": {
+      "p50": 98.051,
+      "p90": 99.4,
+      "max": 120.989
+     },
+     "tokenizeMs": null,
+     "vectors": 10619,
+     "vectorLoadMs": 4.397,
+     "queryEmbedMs": {
+      "p50": 2.33,
+      "p90": 3.356
+     },
+     "scanMs": {
+      "p50": 7.161,
+      "p90": 7.445
+     }
+    }
+   ],
+   "end": {
+    "thermal": "nominal",
+    "batteryState": 3,
+    "battery": 1.0,
+    "lowPower": false
+   }
+  },
+  {
+   "start": {
+    "thermal": "nominal",
+    "battery": 1.0,
+    "batteryState": 3,
+    "lowPower": false
+   },
+   "models": [
+    {
+     "name": "gemma",
+     "loadMs": [
+      515.013,
+      453.618,
+      453.854
+     ],
+     "rssBeforeMb": 111,
+     "rssLoadedMb": 138,
+     "rssAfterPagesMb": 1248,
+     "maxRssMb": 1466,
+     "pages": 300,
+     "tokensP50": 526.0,
+     "pageMs": {
+      "p50": 1064.647,
+      "p90": 2234.63,
+      "max": 4995.397
+     },
+     "tokenizeMs": null,
+     "vectors": 10619,
+     "vectorLoadMs": 18.306,
+     "queryEmbedMs": {
+      "p50": 80.275,
+      "p90": 94.202
+     },
+     "scanMs": {
+      "p50": 16.44,
+      "p90": 17.582
+     }
+    },
+    {
+     "name": "arctic-m2",
+     "loadMs": [
+      545.337,
+      306.226,
+      193.032
+     ],
+     "rssBeforeMb": 1010,
+     "rssLoadedMb": 742,
+     "rssAfterPagesMb": 1235,
+     "maxRssMb": 1679,
+     "pages": 300,
+     "tokensP50": 576.0,
+     "pageMs": {
+      "p50": 493.551,
+      "p90": 1197.43,
+      "max": 2923.748
+     },
+     "tokenizeMs": null,
+     "vectors": 10619,
+     "vectorLoadMs": 13.366,
+     "queryEmbedMs": {
+      "p50": 9.639,
+      "p90": 16.569
+     },
+     "scanMs": {
+      "p50": 18.407,
+      "p90": 19.172
+     }
+    }
+   ],
+   "end": {
+    "lowPower": false,
+    "batteryState": 3,
+    "thermal": "fair",
+    "battery": 1.0
+   },
+   "note": "Vector files were random placeholders of the right size (768 dims, 10,619 rows); scan times are valid, result pages are not."
+  }
+ ]
+}

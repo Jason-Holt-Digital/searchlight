@@ -1,0 +1,369 @@
+{
+ "note": "Mac mini M4, Python onnxruntime CPU, shared machine (load average 12-27 during runs).",
+ "timing": {
+  "arctic-xs": {
+   "model": "arctic-xs",
+   "loadMs": [
+    23.3,
+    22.0,
+    21.7,
+    21.7,
+    22.2
+   ],
+   "pageMs": {
+    "p50": 23.0,
+    "p90": 26.5,
+    "max": 60.61
+   },
+   "queryMs": {
+    "p50": 0.97
+   },
+   "tokensP50": 507,
+   "pages": 300
+  },
+  "me5-small": {
+   "model": "me5-small",
+   "loadMs": [
+    57.9,
+    56.9,
+    53.8,
+    52.2,
+    57.7
+   ],
+   "pageMs": {
+    "p50": 49.5,
+    "p90": 62.69,
+    "max": 217.17
+   },
+   "queryMs": {
+    "p50": 2.02
+   },
+   "tokensP50": 512,
+   "pages": 300
+  },
+  "potion-ml": {
+   "model": "potion-ml",
+   "loadMs": [],
+   "pageMs": {
+    "p50": 0.42,
+    "p90": 0.83,
+    "max": 1.71
+   },
+   "queryMs": {
+    "p50": 0.01
+   },
+   "tokensP50": null,
+   "pages": 300
+  },
+  "gemma": {
+   "model": "gemma",
+   "loadMs": [
+    42.7,
+    41.8,
+    42.5,
+    42.3,
+    41.6
+   ],
+   "pageMs": {
+    "p50": 168.45,
+    "p90": 335.67,
+    "max": 963.31
+   },
+   "queryMs": {
+    "p50": 43.38
+   },
+   "tokensP50": 525,
+   "pages": 300
+  },
+  "arctic-m2": {
+   "model": "arctic-m2",
+   "loadMs": [
+    195.8,
+    171.9,
+    161.1,
+    220.9,
+    171.5
+   ],
+   "pageMs": {
+    "p50": 125.69,
+    "p90": 302.72,
+    "max": 760.46
+   },
+   "queryMs": {
+    "p50": 4.05
+   },
+   "tokensP50": 575,
+   "pages": 300
+  }
+ },
+ "fullRun": {
+  "arctic-xs": {
+   "model": "arctic-xs",
+   "dims": 384,
+   "fullSeconds": 224.56967208295828,
+   "tokens": {
+    "50": 494,
+    "90": 913,
+    "99": 1451,
+    "100": 4114
+   },
+   "max": 512,
+   "truncated": 5007,
+   "pages": 10619
+  },
+  "me5-small": {
+   "model": "me5-small",
+   "dims": 384,
+   "fullSeconds": 650.8902028750163,
+   "tokens": {
+    "50": 570,
+    "90": 1049,
+    "99": 1707,
+    "100": 7264
+   },
+   "max": 512,
+   "truncated": 6119,
+   "pages": 10619
+  },
+  "potion-ml": {
+   "model": "potion-ml",
+   "dims": 256,
+   "fullSeconds": 14.800148875045124,
+   "tokens": {
+    "50": 574,
+    "90": 1050,
+    "99": 1790,
+    "100": 7437
+   },
+   "max": null,
+   "truncated": 0,
+   "pages": 10619
+  },
+  "gemma": {
+   "model": "gemma",
+   "dims": 768,
+   "fullSeconds": 2435.109869667038,
+   "tokens": {
+    "50": 518,
+    "90": 974,
+    "99": 1640,
+    "100": 4192
+   },
+   "max": 2048,
+   "truncated": 38,
+   "pages": 10619
+  },
+  "arctic-m2": {
+   "model": "arctic-m2",
+   "dims": 768,
+   "fullSeconds": 2553.2691032920266,
+   "tokens": {
+    "50": 568,
+    "90": 1047,
+    "99": 1705,
+    "100": 7262
+   },
+   "max": 2048,
+   "truncated": 60,
+   "pages": 10619
+  }
+ },
+ "grades": {
+  "question": {
+   "text": {
+    "p5": 0.27,
+    "mrr": 0.4916666666666667
+   },
+   "arctic-xs": {
+    "p5": 0.57,
+    "mrr": 0.8,
+    "better": 11,
+    "same": 6,
+    "worse": 3,
+    "worse_q": [
+     11,
+     12,
+     18
+    ]
+   },
+   "me5-small": {
+    "p5": 0.56,
+    "mrr": 0.8125,
+    "better": 12,
+    "same": 8,
+    "worse": 0,
+    "worse_q": []
+   },
+   "potion-ml": {
+    "p5": 0.42,
+    "mrr": 0.6183333333333334,
+    "better": 8,
+    "same": 9,
+    "worse": 3,
+    "worse_q": [
+     10,
+     11,
+     12
+    ]
+   },
+   "gemma": {
+    "p5": 0.68,
+    "mrr": 0.8333333333333334,
+    "better": 14,
+    "same": 6,
+    "worse": 0,
+    "worse_q": []
+   },
+   "arctic-m2": {
+    "p5": 0.61,
+    "mrr": 0.7833333333333333,
+    "better": 12,
+    "same": 7,
+    "worse": 1,
+    "worse_q": [
+     11
+    ]
+   }
+  },
+  "keywords": {
+   "text": {
+    "p5": 0.49,
+    "mrr": 0.675
+   },
+   "arctic-xs": {
+    "p5": 0.66,
+    "mrr": 0.8416666666666666,
+    "better": 8,
+    "same": 10,
+    "worse": 2,
+    "worse_q": [
+     6,
+     12
+    ]
+   },
+   "me5-small": {
+    "p5": 0.63,
+    "mrr": 0.8099999999999999,
+    "better": 8,
+    "same": 8,
+    "worse": 4,
+    "worse_q": [
+     6,
+     7,
+     12,
+     18
+    ]
+   },
+   "potion-ml": {
+    "p5": 0.54,
+    "mrr": 0.6558333333333334,
+    "better": 6,
+    "same": 8,
+    "worse": 6,
+    "worse_q": [
+     1,
+     6,
+     7,
+     8,
+     11,
+     12
+    ]
+   },
+   "gemma": {
+    "p5": 0.71,
+    "mrr": 0.825,
+    "better": 10,
+    "same": 7,
+    "worse": 3,
+    "worse_q": [
+     7,
+     12,
+     19
+    ]
+   },
+   "arctic-m2": {
+    "p5": 0.73,
+    "mrr": 0.8666666666666666,
+    "better": 9,
+    "same": 9,
+    "worse": 2,
+    "worse_q": [
+     7,
+     12
+    ]
+   }
+  }
+ },
+ "crossLanguage": {
+  "arctic-xs": {
+   "en": {
+    "hit5": 17,
+    "p5": 0.51
+   },
+   "de": {
+    "hit5": 1,
+    "p5": 0.02
+   },
+   "es": {
+    "hit5": 1,
+    "p5": 0.01
+   }
+  },
+  "me5-small": {
+   "en": {
+    "hit5": 18,
+    "p5": 0.48
+   },
+   "de": {
+    "hit5": 9,
+    "p5": 0.23
+   },
+   "es": {
+    "hit5": 11,
+    "p5": 0.28
+   }
+  },
+  "potion-ml": {
+   "en": {
+    "hit5": 14,
+    "p5": 0.28
+   },
+   "de": {
+    "hit5": 5,
+    "p5": 0.13
+   },
+   "es": {
+    "hit5": 9,
+    "p5": 0.2
+   }
+  },
+  "gemma": {
+   "en": {
+    "hit5": 20,
+    "p5": 0.61
+   },
+   "de": {
+    "hit5": 17,
+    "p5": 0.48
+   },
+   "es": {
+    "hit5": 17,
+    "p5": 0.5
+   }
+  },
+  "arctic-m2": {
+   "en": {
+    "hit5": 18,
+    "p5": 0.57
+   },
+   "de": {
+    "hit5": 14,
+    "p5": 0.37
+   },
+   "es": {
+    "hit5": 18,
+    "p5": 0.43
+   }
+  }
+ }
+}

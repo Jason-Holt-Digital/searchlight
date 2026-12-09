@@ -1,0 +1,23 @@
+name: sl5_ios
+description: Throwaway SL-5 iPhone benchmark. Not product code.
+publish_to: none
+version: 0.0.1+1
+environment:
+  sdk: ^3.11.0
+dependencies:
+  ffi: ^2.1.3
+  flutter:
+    sdk: flutter
+  fonnx: ^1.4.0
+  sl5_spike:
+    path: ../sl5
+dependency_overrides:
+  searchlight:
+    path: ../..
+flutter:
+  assets:
+    - assets/bench/
+    - assets/bench/arctic-xs/
+    - assets/bench/me5-small/
+    - assets/bench/gemma/
+    - assets/bench/arctic-m2/
