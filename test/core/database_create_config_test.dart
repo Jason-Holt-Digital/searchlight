@@ -11,15 +11,16 @@ void main() {
     });
 
     test('with stemming: false does not stem indexed or search terms', () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(),
-      )..insert({
-          'id': 'doc1',
-          'title': 'studies',
-        });
+      db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            tokenizer: Tokenizer(),
+          )..insert({
+            'id': 'doc1',
+            'title': 'studies',
+          });
 
       final result = activeDb().search(
         query: Query.parse('study'),
@@ -31,14 +32,15 @@ void main() {
     });
 
     test('defaults to no stemming like Orama create()', () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )..insert({
-          'id': 'doc1',
-          'title': 'studies',
-        });
+      db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+          )..insert({
+            'id': 'doc1',
+            'title': 'studies',
+          });
 
       final result = activeDb().search(
         query: Query.parse('study'),
@@ -50,16 +52,17 @@ void main() {
     });
 
     test('with stopWords drops them from queries that have other words', () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(
-          stopWords: const ['the', 'is'],
-        ),
-      )
-        ..insert({'id': 'doc1', 'title': 'the cat is here'})
-        ..insert({'id': 'doc2', 'title': 'a cat nap'});
+      db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              tokenizer: Tokenizer(
+                stopWords: const ['the', 'is'],
+              ),
+            )
+            ..insert({'id': 'doc1', 'title': 'the cat is here'})
+            ..insert({'id': 'doc2', 'title': 'a cat nap'});
 
       final mixed = activeDb().search(
         query: Query.parse('the cat'),
@@ -76,20 +79,21 @@ void main() {
     });
 
     test('with stemmerSkipProperties skips stemming only on those fields', () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'content': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(
-          stemming: true,
-          stemmerSkipProperties: const {'title'},
-        ),
-      )..insert({
-          'id': 'doc1',
-          'title': 'studying',
-          'content': 'studying',
-        });
+      db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'content': const TypedField(SchemaType.string),
+            }),
+            tokenizer: Tokenizer(
+              stemming: true,
+              stemmerSkipProperties: const {'title'},
+            ),
+          )..insert({
+            'id': 'doc1',
+            'title': 'studying',
+            'content': 'studying',
+          });
 
       final titleResult = activeDb().search(
         query: Query.parse('study'),
@@ -107,17 +111,18 @@ void main() {
     });
 
     test('with custom tokenizer uses the injected tokenizer', () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(
-          stopWords: ['the'],
-        ),
-      )..insert({
-          'id': 'doc1',
-          'title': 'the studies',
-        });
+      db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            tokenizer: Tokenizer(
+              stopWords: ['the'],
+            ),
+          )..insert({
+            'id': 'doc1',
+            'title': 'the studies',
+          });
 
       final stemmedResult = activeDb().search(
         query: Query.parse('study'),
@@ -134,17 +139,18 @@ void main() {
     });
 
     test('with tokenizeSkipProperties indexes that field as one token', () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(
-          tokenizeSkipProperties: const {'title'},
-        ),
-      )..insert({
-          'id': 'doc1',
-          'title': 'SKU Élite 42',
-        });
+      db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            tokenizer: Tokenizer(
+              tokenizeSkipProperties: const {'title'},
+            ),
+          )..insert({
+            'id': 'doc1',
+            'title': 'SKU Élite 42',
+          });
 
       final result = activeDb().search(
         query: Query.parse('elite'),
@@ -156,14 +162,15 @@ void main() {
     });
 
     test('JSON round-trip preserves surfaced tokenizer config', () async {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(stopWords: const ['the']),
-      )
-        ..insert({'id': 'doc1', 'title': 'the studies'})
-        ..insert({'id': 'doc2', 'title': 'more studies'});
+      db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              tokenizer: Tokenizer(stopWords: const ['the']),
+            )
+            ..insert({'id': 'doc1', 'title': 'the studies'})
+            ..insert({'id': 'doc2', 'title': 'more studies'});
 
       final restored = Searchlight.fromJson(activeDb().toJson());
       final stopWordResult = restored.search(
@@ -187,16 +194,17 @@ void main() {
     });
 
     test('with useDefaultStopWords applies built-in stop words', () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(
-          useDefaultStopWords: true,
-        ),
-      )
-        ..insert({'id': 'doc1', 'title': 'the cat is here'})
-        ..insert({'id': 'doc2', 'title': 'cat nap'});
+      db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              tokenizer: Tokenizer(
+                useDefaultStopWords: true,
+              ),
+            )
+            ..insert({'id': 'doc1', 'title': 'the cat is here'})
+            ..insert({'id': 'doc2', 'title': 'cat nap'});
 
       final result = activeDb().search(
         query: Query.parse('the cat'),
@@ -209,25 +217,27 @@ void main() {
     test(
       'with allowDuplicates preserves repeated-token scoring impact',
       () async {
-        final noDuplicatesDb = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-          }),
-        )..insert({
-            'id': 'doc1',
-            'title': 'hello hello world',
-          });
-        final allowDuplicatesDb = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-          }),
-          tokenizer: Tokenizer(
-            allowDuplicates: true,
-          ),
-        )..insert({
-            'id': 'doc1',
-            'title': 'hello hello world',
-          });
+        final noDuplicatesDb =
+            Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+            )..insert({
+              'id': 'doc1',
+              'title': 'hello hello world',
+            });
+        final allowDuplicatesDb =
+            Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              tokenizer: Tokenizer(
+                allowDuplicates: true,
+              ),
+            )..insert({
+              'id': 'doc1',
+              'title': 'hello hello world',
+            });
         final noDuplicatesResult = noDuplicatesDb.search(
           query: Query.parse('hello'),
           properties: const ['title'],
@@ -247,17 +257,18 @@ void main() {
     );
 
     test('with custom stemmer uses the supplied stemming function', () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(
-          stemmer: (token) => token.isEmpty ? token : token[0],
-        ),
-      )..insert({
-          'id': 'doc1',
-          'title': 'zebra',
-        });
+      db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            tokenizer: Tokenizer(
+              stemmer: (token) => token.isEmpty ? token : token[0],
+            ),
+          )..insert({
+            'id': 'doc1',
+            'title': 'zebra',
+          });
 
       final result = activeDb().search(
         query: Query.parse('zoo'),

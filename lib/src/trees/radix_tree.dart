@@ -150,9 +150,11 @@ class RadixNode {
         final newWordLabel = word.substring(i + j);
 
         // Create an intermediate node for the common prefix.
-        final inbetweenNode =
-            RadixNode(commonPrefix[0], commonPrefix, isEnd: false)
-              ..updateParent(node);
+        final inbetweenNode = RadixNode(
+          commonPrefix[0],
+          commonPrefix,
+          isEnd: false,
+        )..updateParent(node);
         node.children[commonPrefix[0]] = inbetweenNode;
 
         // Update the existing childNode.

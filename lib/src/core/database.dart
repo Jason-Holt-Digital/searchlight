@@ -44,38 +44,31 @@ typedef _SearchlightFutureSingleHook<T extends Object?> = Future<T> Function(
   String,
   SearchlightRecord?,
 );
-typedef _SearchlightFutureMultipleIdsHook<T extends Object?> = Future<T>
-    Function(Object, List<String>);
-typedef _SearchlightFutureMultipleDocsHook<T extends Object?> = Future<T>
-    Function(Object, List<SearchlightRecord>);
-typedef _SearchlightFutureAfterCreateHook<T extends Object?> = Future<T>
-    Function(Object);
-typedef _SearchlightFutureBeforeSearchHook<T extends Object?> = Future<T>
-    Function(Object, SearchlightSearchParams, String);
-typedef _SearchlightFutureAfterSearchHook<T extends Object?> = Future<T>
-    Function(Object, SearchlightSearchParams, String, Object);
+typedef _SearchlightFutureMultipleIdsHook<T extends Object?> =
+    Future<T> Function(Object, List<String>);
+typedef _SearchlightFutureMultipleDocsHook<T extends Object?> =
+    Future<T> Function(Object, List<SearchlightRecord>);
+typedef _SearchlightFutureAfterCreateHook<T extends Object?> =
+    Future<T> Function(Object);
+typedef _SearchlightFutureBeforeSearchHook<T extends Object?> =
+    Future<T> Function(Object, SearchlightSearchParams, String);
+typedef _SearchlightFutureAfterSearchHook<T extends Object?> =
+    Future<T> Function(Object, SearchlightSearchParams, String, Object);
 
 /// A full-text search engine instance.
 final class Searchlight {
   Searchlight._({
     required this.schema,
     required this.algorithm,
-    required SearchlightComponents? userComponents,
-    required ResolvedExtensions resolvedExtensions,
-    required SearchlightHookRuntime hookRuntime,
-    required IndexManager index,
-    required Tokenizer tokenizer,
-    required SearchlightDocumentsStore documentsStore,
-    required SearchlightPinningStore pinningStore,
-    required SortIndex sortIndex,
-  })  : _index = index,
-        _documentsStore = documentsStore,
-        _pinningStore = pinningStore,
-        _userComponents = userComponents,
-        _resolvedExtensions = resolvedExtensions,
-        _hookRuntime = hookRuntime,
-        _tokenizer = tokenizer,
-        _sortIndex = sortIndex;
+    required this._userComponents,
+    required this._resolvedExtensions,
+    required this._hookRuntime,
+    required this._index,
+    required this._tokenizer,
+    required this._documentsStore,
+    required this._pinningStore,
+    required this._sortIndex,
+  });
 
   /// Creates a new Searchlight database.
   ///
@@ -101,12 +94,14 @@ final class Searchlight {
     final resolvedTokenizer = tokenizer ?? Tokenizer();
     final resolvedIndexComponent =
         resolvedExtensions.components.index ?? defaultSearchlightIndexComponent;
-    final resolvedSorterComponent = resolvedExtensions.components.sorter ??
+    final resolvedSorterComponent =
+        resolvedExtensions.components.sorter ??
         defaultSearchlightSorterComponent;
     final resolvedDocumentsStoreComponent =
         resolvedExtensions.components.documentsStore ??
-            defaultSearchlightDocumentsStoreComponent;
-    final resolvedPinningComponent = resolvedExtensions.components.pinning ??
+        defaultSearchlightDocumentsStoreComponent;
+    final resolvedPinningComponent =
+        resolvedExtensions.components.pinning ??
         defaultSearchlightPinningComponent;
     final index = resolvedIndexComponent.create(
       schema: schema,
@@ -202,19 +197,22 @@ final class Searchlight {
       key: 'useDefaultStopWords',
       message: 'Invalid "tokenizerConfig.useDefaultStopWords" in JSON',
     );
-    final tokenizerAllowDuplicates = _asOptionalBool(
+    final tokenizerAllowDuplicates =
+        _asOptionalBool(
           tokenizerConfigJson,
           key: 'allowDuplicates',
           message: 'Invalid "tokenizerConfig.allowDuplicates" in JSON',
         ) ??
         false;
-    final tokenizeSkipProperties = _asOptionalStringList(
+    final tokenizeSkipProperties =
+        _asOptionalStringList(
           tokenizerConfigJson,
           key: 'tokenizeSkipProperties',
           message: 'Invalid "tokenizerConfig.tokenizeSkipProperties" in JSON',
         )?.toSet() ??
         const <String>{};
-    final stemmerSkipProperties = _asOptionalStringList(
+    final stemmerSkipProperties =
+        _asOptionalStringList(
           tokenizerConfigJson,
           key: 'stemmerSkipProperties',
           message: 'Invalid "tokenizerConfig.stemmerSkipProperties" in JSON',
@@ -284,12 +282,14 @@ final class Searchlight {
 
     final resolvedIndexComponent =
         resolvedExtensions.components.index ?? defaultSearchlightIndexComponent;
-    final resolvedSorterComponent = resolvedExtensions.components.sorter ??
+    final resolvedSorterComponent =
+        resolvedExtensions.components.sorter ??
         defaultSearchlightSorterComponent;
     final resolvedDocumentsStoreComponent =
         resolvedExtensions.components.documentsStore ??
-            defaultSearchlightDocumentsStoreComponent;
-    final resolvedPinningComponent = resolvedExtensions.components.pinning ??
+        defaultSearchlightDocumentsStoreComponent;
+    final resolvedPinningComponent =
+        resolvedExtensions.components.pinning ??
         defaultSearchlightPinningComponent;
     final createdIndex = resolvedIndexComponent.create(
       schema: schema,
@@ -441,14 +441,17 @@ final class Searchlight {
         'Missing or invalid "extensionCompatibility.components" in JSON',
       );
     }
-    final expectedIndexId = resolvedExtensions.components.index?.id ??
+    final expectedIndexId =
+        resolvedExtensions.components.index?.id ??
         defaultSearchlightIndexComponent.id;
-    final expectedSorterId = resolvedExtensions.components.sorter?.id ??
+    final expectedSorterId =
+        resolvedExtensions.components.sorter?.id ??
         defaultSearchlightSorterComponent.id;
     final expectedDocumentsStoreId =
         resolvedExtensions.components.documentsStore?.id ??
-            defaultSearchlightDocumentsStoreComponent.id;
-    final expectedPinningId = resolvedExtensions.components.pinning?.id ??
+        defaultSearchlightDocumentsStoreComponent.id;
+    final expectedPinningId =
+        resolvedExtensions.components.pinning?.id ??
         defaultSearchlightPinningComponent.id;
     if (actualIndexId != expectedIndexId ||
         actualSorterId != expectedSorterId ||
@@ -858,8 +861,7 @@ final class Searchlight {
   Map<int, Document> get documentsForFacets {
     return <int, Document>{
       for (final docId in _documentsStore.internalIds)
-        if (_documentsStore.getByInternalId(docId) case final doc?)
-          docId.id: doc,
+        docId.id: ?_documentsStore.getByInternalId(docId),
     };
   }
 
@@ -878,8 +880,7 @@ final class Searchlight {
   Map<int, String> get externalIdsMap {
     return <int, String>{
       for (final docId in _documentsStore.internalIds)
-        if (_documentsStore.getExternalId(docId) case final externalId?)
-          docId.id: externalId,
+        docId.id: ?_documentsStore.getExternalId(docId),
     };
   }
 
@@ -1527,18 +1528,17 @@ final class Searchlight {
     Map<String, FacetConfig>? facets,
     GroupBy? groupBy,
     SortBy? sortBy,
-  }) =>
-      _search(
-        query: query,
-        where: where,
-        properties: properties,
-        boost: boost,
-        limit: limit,
-        offset: offset,
-        facets: facets,
-        groupBy: groupBy,
-        sortBy: sortBy,
-      ).$1;
+  }) => _search(
+    query: query,
+    where: where,
+    properties: properties,
+    boost: boost,
+    limit: limit,
+    offset: offset,
+    facets: facets,
+    groupBy: groupBy,
+    sortBy: sortBy,
+  ).$1;
 
   /// [search], with the number of results holding each value of each of
   /// [countFields], top-level string fields, over every result.
@@ -1549,14 +1549,13 @@ final class Searchlight {
     Map<String, Filter>? where,
     int limit = 10,
     int offset = 0,
-  }) =>
-      _search(
-        query: query,
-        where: where,
-        limit: limit,
-        offset: offset,
-        countFields: countFields,
-      );
+  }) => _search(
+    query: query,
+    where: where,
+    limit: limit,
+    offset: offset,
+    countFields: countFields,
+  );
 
   (SearchResult, Map<String, Map<String, int>>) _search({
     Query? query,
@@ -1572,15 +1571,15 @@ final class Searchlight {
   }) {
     final stopwatch = Stopwatch()..start();
     final searchParams = <String, Object?>{
-      if (query != null) 'query': query,
-      if (where != null) 'where': where,
-      if (properties != null) 'properties': properties,
-      if (boost != null) 'boost': boost,
+      'query': ?query,
+      'where': ?where,
+      'properties': ?properties,
+      'boost': ?boost,
       'limit': limit,
       'offset': offset,
-      if (facets != null) 'facets': facets,
-      if (groupBy != null) 'groupBy': groupBy,
-      if (sortBy != null) 'sortBy': sortBy,
+      'facets': ?facets,
+      'groupBy': ?groupBy,
+      'sortBy': ?sortBy,
     };
     _preflightSearchLifecycleHooks();
     _runBeforeSearchHooks(
@@ -1624,16 +1623,18 @@ final class Searchlight {
       whereFiltersIDs = searchByWhereClause(
         _index,
         where,
-        existingDocIds:
-            _documentsStore.internalIds.map((docId) => docId.id).toSet(),
+        existingDocIds: _documentsStore.internalIds
+            .map((docId) => docId.id)
+            .toSet(),
         tokenizer: _tokenizer,
         language: language,
       );
     }
 
     // 3. Search or return all/filtered docs
-    final analyzed =
-        query == null ? null : Query.parse(query.input, tokenizer: _tokenizer);
+    final analyzed = query == null
+        ? null
+        : Query.parse(query.input, tokenizer: _tokenizer);
     List<TokenScore> uniqueDocsArray;
 
     if (analyzed != null) {
@@ -1807,8 +1808,8 @@ final class Searchlight {
     }
 
     final matchingRules = _pinningStore.getAllPins().where(
-          (rule) => _pinRuleMatches(rule, term),
-        );
+      (rule) => _pinRuleMatches(rule, term),
+    );
     final pinnedResults = List<TokenScore>.from(results);
 
     for (final rule in matchingRules) {
@@ -1874,8 +1875,10 @@ final class Searchlight {
 
     if (operation is GeoRadiusFilter) {
       final center = GeoPoint(lat: operation.lat, lon: operation.lon);
-      final distanceInMeters =
-          BKDTree.convertDistanceToMeters(operation.radius, operation.unit);
+      final distanceInMeters = BKDTree.convertDistanceToMeters(
+        operation.radius,
+        operation.unit,
+      );
       final results = bkdNode.searchByRadius(
         center,
         distanceInMeters,
@@ -1910,8 +1913,9 @@ final class Searchlight {
     GeoPoint centerPoint,
     bool highPrecision,
   ) {
-    final distanceFn =
-        highPrecision ? BKDTree.vincentyDistance : BKDTree.haversineDistance;
+    final distanceFn = highPrecision
+        ? BKDTree.vincentyDistance
+        : BKDTree.haversineDistance;
 
     final distances = <double>[];
     for (final r in results) {
@@ -1979,8 +1983,7 @@ final class Searchlight {
     // the search index and sort index are properly updated.
     <String>[
       for (final internalId in _documentsStore.internalIds)
-        if (_documentsStore.getExternalId(internalId) case final externalId?)
-          externalId,
+        ?_documentsStore.getExternalId(internalId),
     ].forEach(remove);
   }
 
@@ -2036,13 +2039,17 @@ final class Searchlight {
           for (final plugin in _resolvedExtensions.plugins) plugin.name,
         ],
         'components': {
-          'index': _resolvedExtensions.components.index?.id ??
+          'index':
+              _resolvedExtensions.components.index?.id ??
               defaultSearchlightIndexComponent.id,
-          'sorter': _resolvedExtensions.components.sorter?.id ??
+          'sorter':
+              _resolvedExtensions.components.sorter?.id ??
               defaultSearchlightSorterComponent.id,
-          'documentsStore': _resolvedExtensions.components.documentsStore?.id ??
+          'documentsStore':
+              _resolvedExtensions.components.documentsStore?.id ??
               defaultSearchlightDocumentsStoreComponent.id,
-          'pinning': _resolvedExtensions.components.pinning?.id ??
+          'pinning':
+              _resolvedExtensions.components.pinning?.id ??
               defaultSearchlightPinningComponent.id,
         },
       },

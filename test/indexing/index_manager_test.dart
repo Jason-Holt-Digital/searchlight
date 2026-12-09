@@ -192,31 +192,33 @@ void main() {
         expect(tree.find('electronics'), [1]);
       });
 
-      test('QPS string-array insert retains token quantums across elements',
-          () {
-        final schema = Schema({
-          'tags': const TypedField(SchemaType.stringArray),
-        });
-        final index = IndexManager.create(
-          schema: schema,
-          algorithm: SearchAlgorithm.qps,
-        );
-        final tokenizer = Tokenizer(allowDuplicates: true);
+      test(
+        'QPS string-array insert retains token quantums across elements',
+        () {
+          final schema = Schema({
+            'tags': const TypedField(SchemaType.stringArray),
+          });
+          final index = IndexManager.create(
+            schema: schema,
+            algorithm: SearchAlgorithm.qps,
+          );
+          final tokenizer = Tokenizer(allowDuplicates: true);
 
-        index.insertDocument(
-          docId: 1,
-          data: {
-            'tags': ['hello world', 'goodbye moon'],
-          },
-          tokenizer: tokenizer,
-        );
+          index.insertDocument(
+            docId: 1,
+            data: {
+              'tags': ['hello world', 'goodbye moon'],
+            },
+            tokenizer: tokenizer,
+          );
 
-        final quantums = index.qpsStats['tags']!.tokenQuantums[1]!;
-        expect(
-          quantums.keys,
-          containsAll(['hello', 'world', 'goodbye', 'moon']),
-        );
-      });
+          final quantums = index.qpsStats['tags']!.tokenQuantums[1]!;
+          expect(
+            quantums.keys,
+            containsAll(['hello', 'world', 'goodbye', 'moon']),
+          );
+        },
+      );
 
       test(
         'QPS string-array search can match tokens from earlier array elements',
@@ -317,46 +319,48 @@ void main() {
         expect(index.frequencies['title']!.containsKey(1), isFalse);
       });
 
-      test('removing string-array doc updates bm25 stats once per document',
-          () {
-        final schema = Schema({
-          'tags': const TypedField(SchemaType.stringArray),
-        });
-        final index = IndexManager.create(schema: schema);
-        final tokenizer = Tokenizer(
-          allowDuplicates: true,
-          useDefaultStopWords: false,
-        );
-
-        index
-          ..insertDocument(
-            docId: 1,
-            data: {
-              'tags': ['red green', 'blue yellow'],
-            },
-            tokenizer: tokenizer,
-          )
-          ..insertDocument(
-            docId: 2,
-            data: {
-              'tags': ['orange'],
-            },
-            tokenizer: tokenizer,
-          )
-          ..removeDocument(
-            docId: 1,
-            data: {
-              'tags': ['red green', 'blue yellow'],
-            },
-            tokenizer: tokenizer,
+      test(
+        'removing string-array doc updates bm25 stats once per document',
+        () {
+          final schema = Schema({
+            'tags': const TypedField(SchemaType.stringArray),
+          });
+          final index = IndexManager.create(schema: schema);
+          final tokenizer = Tokenizer(
+            allowDuplicates: true,
+            useDefaultStopWords: false,
           );
 
-        expect(index.docsCount, 1);
-        expect(index.avgFieldLength['tags'], 1.0);
-        expect(index.fieldLengths['tags'], {2: 1});
-        expect(index.frequencies['tags']!.containsKey(1), isFalse);
-        expect(index.frequencies['tags']![2], containsPair('orange', 1.0));
-      });
+          index
+            ..insertDocument(
+              docId: 1,
+              data: {
+                'tags': ['red green', 'blue yellow'],
+              },
+              tokenizer: tokenizer,
+            )
+            ..insertDocument(
+              docId: 2,
+              data: {
+                'tags': ['orange'],
+              },
+              tokenizer: tokenizer,
+            )
+            ..removeDocument(
+              docId: 1,
+              data: {
+                'tags': ['red green', 'blue yellow'],
+              },
+              tokenizer: tokenizer,
+            );
+
+          expect(index.docsCount, 1);
+          expect(index.avgFieldLength['tags'], 1.0);
+          expect(index.fieldLengths['tags'], {2: 1});
+          expect(index.frequencies['tags']!.containsKey(1), isFalse);
+          expect(index.frequencies['tags']![2], containsPair('orange', 1.0));
+        },
+      );
     });
 
     group('search', () {
@@ -657,16 +661,16 @@ void main() {
             tokenizer: tok,
           );
 
-          final results = (idx
-                ..insertDocument(
-                  docId: 2,
-                  data: {'title': 'world'},
-                  tokenizer: tok,
-                ))
-              .search(
-            query: Query.parse('world', tokenizer: tok),
-            propertiesToSearch: ['title'],
-          );
+          final results =
+              (idx..insertDocument(
+                    docId: 2,
+                    data: {'title': 'world'},
+                    tokenizer: tok,
+                  ))
+                  .search(
+                    query: Query.parse('world', tokenizer: tok),
+                    propertiesToSearch: ['title'],
+                  );
 
           expect(idx.avgFieldLength['title'], 1.0);
           expect(results, hasLength(1));

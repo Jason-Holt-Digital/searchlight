@@ -6,13 +6,17 @@ SearchlightIndexComponent testIndexComponent({
 }) {
   return SearchlightIndexComponent(
     id: id,
-    create: ({
-      required schema,
-      required algorithm,
-    }) {
-      final _ = algorithm;
-      return IndexManager.create(schema: schema, algorithm: forcedAlgorithm);
-    },
+    create:
+        ({
+          required schema,
+          required algorithm,
+        }) {
+          final _ = algorithm;
+          return IndexManager.create(
+            schema: schema,
+            algorithm: forcedAlgorithm,
+          );
+        },
   );
 }
 

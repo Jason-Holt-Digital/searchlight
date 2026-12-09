@@ -4,9 +4,9 @@ import 'package:test/test.dart';
 void main() {
   group('Query.ranges', () {
     List<String> marked(String query, String text, {Tokenizer? tokenizer}) => [
-          for (final r in Query.parse(query, tokenizer: tokenizer).ranges(text))
-            text.substring(r.start, r.end),
-        ];
+      for (final r in Query.parse(query, tokenizer: tokenizer).ranges(text))
+        text.substring(r.start, r.end),
+    ];
 
     test('marks stemmed and diacritic-folded words', () {
       const text = 'Résumé of running wolves';

@@ -24,33 +24,34 @@ void main() {
         DiskPage(2, const {'text': 'fear of the dark'}),
         DiskPage(3, const {'text': 'nothing to see'}),
       ]);
-    records = Searchlight.create(
-      schema: Schema({
-        'kind': const TypedField(SchemaType.enumType),
-        'bookId': const TypedField(SchemaType.enumType),
-        'page': const TypedField(SchemaType.number),
-        'body': const TypedField(SchemaType.string),
-      }),
-    )
-      ..insert({
-        'id': 'h-a',
-        'kind': 'highlight',
-        'bookId': 'a',
-        'page': 3,
-        'body': 'fear itself',
-      })
-      ..insert({'id': 'n-b', 'kind': 'note', 'bookId': 'b', 'body': 'fear'})
-      ..insert({
-        'id': 'bm-c',
-        'kind': 'bookmark',
-        'bookId': 'c',
-        'page': 1,
-        'body': 'fear chapter',
-      })
-      ..insert({'id': 'board', 'kind': 'board', 'body': 'fear board'})
-      ..insert(
-        {'id': 'other', 'kind': 'note', 'bookId': 'a', 'body': 'unrelated'},
-      );
+    records =
+        Searchlight.create(
+            schema: Schema({
+              'kind': const TypedField(SchemaType.enumType),
+              'bookId': const TypedField(SchemaType.enumType),
+              'page': const TypedField(SchemaType.number),
+              'body': const TypedField(SchemaType.string),
+            }),
+          )
+          ..insert({
+            'id': 'h-a',
+            'kind': 'highlight',
+            'bookId': 'a',
+            'page': 3,
+            'body': 'fear itself',
+          })
+          ..insert({'id': 'n-b', 'kind': 'note', 'bookId': 'b', 'body': 'fear'})
+          ..insert({
+            'id': 'bm-c',
+            'kind': 'bookmark',
+            'bookId': 'c',
+            'page': 1,
+            'body': 'fear chapter',
+          })
+          ..insert({'id': 'board', 'kind': 'board', 'body': 'fear board'})
+          ..insert(
+            {'id': 'other', 'kind': 'note', 'bookId': 'a', 'body': 'unrelated'},
+          );
     index = SearchIndex([
       Retriever.records(records, group: 'bookId', kind: 'kind', page: 'page'),
       Retriever.pages(pages),
@@ -181,8 +182,7 @@ void main() {
     );
   });
 
-  test(
-      'a disk collection that changes before any of its hits were shown '
+  test('a disk collection that changes before any of its hits were shown '
       'starts again', () {
     final first = index.search(fear, limit: 1);
     expect(first.hits.single.document, isNotNull);
@@ -201,23 +201,25 @@ void main() {
     );
   });
 
-  test('records that change before any of their hits were shown start again',
-      () {
-    final pagesFirst = SearchIndex([
-      Retriever.pages(pages),
-      Retriever.records(records, group: 'bookId', kind: 'kind', page: 'page'),
-    ]);
-    final first = pagesFirst.search(fear, limit: 1);
-    expect(ids(first), ['page:c:1']);
-    records.remove('board');
-    final second = pagesFirst.search(
-      fear,
-      limit: 1,
-      after: first.next,
-    );
-    expect(second.hits.single.document, isNotNull);
-    expect(second.total, 8);
-  });
+  test(
+    'records that change before any of their hits were shown start again',
+    () {
+      final pagesFirst = SearchIndex([
+        Retriever.pages(pages),
+        Retriever.records(records, group: 'bookId', kind: 'kind', page: 'page'),
+      ]);
+      final first = pagesFirst.search(fear, limit: 1);
+      expect(ids(first), ['page:c:1']);
+      records.remove('board');
+      final second = pagesFirst.search(
+        fear,
+        limit: 1,
+        after: first.next,
+      );
+      expect(second.hits.single.document, isNotNull);
+      expect(second.total, 8);
+    },
+  );
 
   test('a group or kind field that is not a top-level enum is refused', () {
     for (final field in ['bookId', 'kind']) {
@@ -236,8 +238,11 @@ void main() {
             kind: field == 'kind' ? field : null,
           ),
           throwsA(
-            isA<ArgumentError>()
-                .having((e) => e.message, 'message', contains(field)),
+            isA<ArgumentError>().having(
+              (e) => e.message,
+              'message',
+              contains(field),
+            ),
           ),
         );
       }
@@ -245,18 +250,19 @@ void main() {
   });
 
   test('records can name any group, kind and page fields', () {
-    final db = Searchlight.create(
-      schema: Schema({
-        'shelf': const TypedField(SchemaType.enumType),
-        'type': const TypedField(SchemaType.enumType),
-        'at': const TypedField(SchemaType.number),
-        'body': const TypedField(SchemaType.string),
-      }),
-    )
-      ..insert(
-        {'id': 'x', 'shelf': 's1', 'type': 'clip', 'at': 4, 'body': 'fear'},
-      )
-      ..insert({'id': 'y', 'shelf': 's2', 'type': 'note', 'body': 'fear'});
+    final db =
+        Searchlight.create(
+            schema: Schema({
+              'shelf': const TypedField(SchemaType.enumType),
+              'type': const TypedField(SchemaType.enumType),
+              'at': const TypedField(SchemaType.number),
+              'body': const TypedField(SchemaType.string),
+            }),
+          )
+          ..insert(
+            {'id': 'x', 'shelf': 's1', 'type': 'clip', 'at': 4, 'body': 'fear'},
+          )
+          ..insert({'id': 'y', 'shelf': 's2', 'type': 'note', 'body': 'fear'});
     final named = SearchIndex([
       Retriever.records(db, group: 'shelf', kind: 'type', page: 'at'),
     ]);
@@ -270,8 +276,9 @@ void main() {
   test('cursor paging with filters returns each filtered hit once', () {
     final groups = {'a', 'c'};
     final kinds = {'page', 'bookmark'};
-    final whole =
-        ids(index.search(fear, groups: groups, kinds: kinds, limit: 100));
+    final whole = ids(
+      index.search(fear, groups: groups, kinds: kinds, limit: 100),
+    );
     final paged = <String>[];
     SearchIndexCursor? after;
     do {
@@ -291,24 +298,26 @@ void main() {
       {'page:a:1', 'page:a:2', 'page:c:1', 'page:c:2', 'bm-c'},
     );
   });
-  test('records without group and kind fields match no group or kind filter',
-      () {
-    final plain = Searchlight.create(
-      schema: Schema({'body': const TypedField(SchemaType.string)}),
-    )..insert({'id': 'x', 'body': 'fear'});
-    final mixed = SearchIndex([Retriever.records(plain)]);
-    final ranked = mixed.search(fear);
-    expect(ids(ranked), ['x']);
-    expect(ranked.hits.single.kind, isNull);
-    expect(
-      mixed.search(fear, groups: {'a'}).hits,
-      isEmpty,
-    );
-    expect(
-      mixed.search(fear, kinds: {'note'}).hits,
-      isEmpty,
-    );
-  });
+  test(
+    'records without group and kind fields match no group or kind filter',
+    () {
+      final plain = Searchlight.create(
+        schema: Schema({'body': const TypedField(SchemaType.string)}),
+      )..insert({'id': 'x', 'body': 'fear'});
+      final mixed = SearchIndex([Retriever.records(plain)]);
+      final ranked = mixed.search(fear);
+      expect(ids(ranked), ['x']);
+      expect(ranked.hits.single.kind, isNull);
+      expect(
+        mixed.search(fear, groups: {'a'}).hits,
+        isEmpty,
+      );
+      expect(
+        mixed.search(fear, kinds: {'note'}).hits,
+        isEmpty,
+      );
+    },
+  );
 
   test('a zero limit gives counts and no cursor', () {
     final result = index.search(fear, limit: 0);

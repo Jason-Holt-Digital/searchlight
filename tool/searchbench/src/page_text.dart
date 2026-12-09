@@ -172,7 +172,8 @@ int? _letterSpacedRunEnd(
   while (i < out.length && _isUpper(out[i])) {
     if (i + 1 < out.length && out[i + 1] != _space) break;
     letters++;
-    final continues = i + 2 < out.length &&
+    final continues =
+        i + 2 < out.length &&
         offsets[i + 2] - offsets[i] == 2 &&
         raw.codeUnitAt(offsets[i + 1]) == _space;
     i += 2;

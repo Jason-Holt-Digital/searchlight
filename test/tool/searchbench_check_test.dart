@@ -32,33 +32,33 @@ void main() {
   tearDownAll(() => diskDir.deleteSync(recursive: true));
 
   List<String?> failures(List<GoldenCase> cases, {List<Engine>? using}) => [
-        for (final r in check(
-          books: books,
-          cases: cases,
-          corpusName: 'public',
-          engines: using ?? engines,
-        ))
-          if (r.failure != null) '${r.golden.id}: ${r.failure}',
-      ];
+    for (final r in check(
+      books: books,
+      cases: cases,
+      corpusName: 'public',
+      engines: using ?? engines,
+    ))
+      if (r.failure != null) '${r.golden.id}: ${r.failure}',
+  ];
 
   GoldenCase copy(
     GoldenCase c, {
     Set<String>? pages,
     int? count,
     bool? knownFail,
-  }) =>
-      GoldenCase(
-        id: c.id,
-        query: c.query,
-        corpus: c.corpus,
-        knownFail: knownFail ?? c.knownFail,
-        pages: pages ?? c.pages,
-        count: count ?? c.count,
-      );
+  }) => GoldenCase(
+    id: c.id,
+    query: c.query,
+    corpus: c.corpus,
+    knownFail: knownFail ?? c.knownFail,
+    pages: pages ?? c.pages,
+    count: count ?? c.count,
+  );
 
   test('unchanged pass and known-fail cases hold', () {
-    final unchanged =
-        golden.where((c) => c.id == 'fireball' || c.id == 'dragon');
+    final unchanged = golden.where(
+      (c) => c.id == 'fireball' || c.id == 'dragon',
+    );
     expect(failures(unchanged.toList()), isEmpty);
   });
 
@@ -201,17 +201,17 @@ final class _Shifted implements Engine {
 
   @override
   List<Hit> matches(String query) => [
-        for (final hit in engine.matches(query))
-          (
-            id: hit.id,
-            ranges: {
-              for (final MapEntry(:key, :value) in hit.ranges!.entries)
-                key: [
-                  for (final r in value) (start: r.start + 1, end: r.end + 1),
-                ],
-            },
-          ),
-      ];
+    for (final hit in engine.matches(query))
+      (
+        id: hit.id,
+        ranges: {
+          for (final MapEntry(:key, :value) in hit.ranges!.entries)
+            key: [
+              for (final r in value) (start: r.start + 1, end: r.end + 1),
+            ],
+        },
+      ),
+  ];
 
   @override
   void addBook(Book book) {}

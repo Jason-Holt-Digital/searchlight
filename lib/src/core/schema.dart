@@ -116,8 +116,8 @@ final class Schema {
         return switch (field) {
           TypedField(:final type) => type,
           NestedField() => throw SchemaValidationException(
-              "Field '$path' is a nested object, not a leaf field",
-            ),
+            "Field '$path' is a nested object, not a leaf field",
+          ),
         };
       }
 

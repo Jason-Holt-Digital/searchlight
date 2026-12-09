@@ -9,30 +9,30 @@ void main() {
       return SearchlightPlugin(
         name: name,
         afterCreate: (_) => add('afterCreate'),
-        beforeInsert: (_, __, ___) => add('beforeInsert'),
-        afterInsert: (_, __, ___) => add('afterInsert'),
-        beforeRemove: (_, __, ___) => add('beforeRemove'),
-        afterRemove: (_, __, ___) => add('afterRemove'),
-        beforeUpdate: (_, __, ___) => add('beforeUpdate'),
-        afterUpdate: (_, __, ___) => add('afterUpdate'),
-        beforeUpsert: (_, __, ___) => add('beforeUpsert'),
-        afterUpsert: (_, __, ___) => add('afterUpsert'),
-        afterInsertMultiple: (_, __) => add('afterInsertMultiple'),
-        beforeRemoveMultiple: (_, __) => add('beforeRemoveMultiple'),
-        afterRemoveMultiple: (_, __) => add('afterRemoveMultiple'),
-        beforeUpdateMultiple: (_, __) => add('beforeUpdateMultiple'),
-        afterUpdateMultiple: (_, __) => add('afterUpdateMultiple'),
-        beforeUpsertMultiple: (_, __) => add('beforeUpsertMultiple'),
-        afterUpsertMultiple: (_, __) => add('afterUpsertMultiple'),
-        beforeSearch: (_, __, ___) => add('beforeSearch'),
-        afterSearch: (_, __, ___, ____) => add('afterSearch'),
+        beforeInsert: (_, _, _) => add('beforeInsert'),
+        afterInsert: (_, _, _) => add('afterInsert'),
+        beforeRemove: (_, _, _) => add('beforeRemove'),
+        afterRemove: (_, _, _) => add('afterRemove'),
+        beforeUpdate: (_, _, _) => add('beforeUpdate'),
+        afterUpdate: (_, _, _) => add('afterUpdate'),
+        beforeUpsert: (_, _, _) => add('beforeUpsert'),
+        afterUpsert: (_, _, _) => add('afterUpsert'),
+        afterInsertMultiple: (_, _) => add('afterInsertMultiple'),
+        beforeRemoveMultiple: (_, _) => add('beforeRemoveMultiple'),
+        afterRemoveMultiple: (_, _) => add('afterRemoveMultiple'),
+        beforeUpdateMultiple: (_, _) => add('beforeUpdateMultiple'),
+        afterUpdateMultiple: (_, _) => add('afterUpdateMultiple'),
+        beforeUpsertMultiple: (_, _) => add('beforeUpsertMultiple'),
+        afterUpsertMultiple: (_, _) => add('afterUpsertMultiple'),
+        beforeSearch: (_, _, _) => add('beforeSearch'),
+        afterSearch: (_, _, _, _) => add('afterSearch'),
       );
     }
 
     Searchlight.create(
-      schema: Schema({'title': const TypedField(SchemaType.string)}),
-      plugins: [plugin('a'), plugin('b')],
-    )
+        schema: Schema({'title': const TypedField(SchemaType.string)}),
+        plugins: [plugin('a'), plugin('b')],
+      )
       ..insert({'id': '1', 'title': 'one'})
       ..update('1', {'id': '1', 'title': 'uno'})
       ..upsert({'id': '1', 'title': 'one'})

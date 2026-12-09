@@ -26,32 +26,35 @@ void main() {
       expect(result.hits, isEmpty);
     });
 
-    test('search with empty string term returns all documents with score 0',
-        () {
-      db
-        ..insert({'id': 'a', 'title': 'Alpha', 'body': 'First', 'price': 10})
-        ..insert({'id': 'b', 'title': 'Beta', 'body': 'Second', 'price': 20})
-        ..insert({'id': 'c', 'title': 'Gamma', 'body': 'Third', 'price': 30});
+    test(
+      'search with empty string term returns all documents with score 0',
+      () {
+        db
+          ..insert({'id': 'a', 'title': 'Alpha', 'body': 'First', 'price': 10})
+          ..insert({'id': 'b', 'title': 'Beta', 'body': 'Second', 'price': 20})
+          ..insert({'id': 'c', 'title': 'Gamma', 'body': 'Third', 'price': 30});
 
-      final result = db.search();
-      expect(result.count, 3);
-      expect(result.hits, hasLength(3));
-      for (final hit in result.hits) {
-        expect(hit.score, 0.0);
-      }
-    });
+        final result = db.search();
+        expect(result.count, 3);
+        expect(result.hits, hasLength(3));
+        for (final hit in result.hits) {
+          expect(hit.score, 0.0);
+        }
+      },
+    );
 
-    test('insert duplicate data creates separate documents with different IDs',
-        () {
-      final id1 = db.insert({'title': 'Same Title', 'body': 'Same body'});
-      final id2 = db.insert({'title': 'Same Title', 'body': 'Same body'});
-      expect(id1, isNot(equals(id2)));
-      expect(db.count, 2);
+    test(
+      'insert duplicate data creates separate documents with different IDs',
+      () {
+        final id1 = db.insert({'title': 'Same Title', 'body': 'Same body'});
+        final id2 = db.insert({'title': 'Same Title', 'body': 'Same body'});
+        expect(id1, isNot(equals(id2)));
+        expect(db.count, 2);
 
-      // Both documents are searchable
-      final result = db.search(query: Query.parse('Same Title'));
-      expect(result.count, 2);
-    });
+        final result = db.search(query: Query.parse('Same Title'));
+        expect(result.count, 2);
+      },
+    );
 
     test('remove non-existent ID returns false', () {
       db.insert({'id': 'exists', 'title': 'Hello', 'body': 'World'});

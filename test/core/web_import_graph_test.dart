@@ -11,8 +11,9 @@ void main() {
       r"""^(?:import|export)\s+'([^']+)'((?:\s+if\s*\([^)]*\)\s*'[^']+')*)""",
       multiLine: true,
     );
-    final webBranch =
-        RegExp(r"""if\s*\(dart\.library\.js_interop\)\s*'([^']+)'""");
+    final webBranch = RegExp(
+      r"""if\s*\(dart\.library\.js_interop\)\s*'([^']+)'""",
+    );
     final seen = <String>{};
     final native = <String>[];
 

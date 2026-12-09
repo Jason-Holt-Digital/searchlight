@@ -28,7 +28,7 @@ by group and kind (`SearchIndex`).
 
 ## Installation
 
-Requires Dart `^3.3.0`. Add `searchlight` to `pubspec.yaml`.
+Requires Dart `^3.14.0`. Add `searchlight` to `pubspec.yaml`.
 
 ```yaml
 dependencies:

@@ -54,8 +54,7 @@ void main() {
       );
     });
 
-    test(
-        'validates merged result — rejects invalid merged data without '
+    test('validates merged result — rejects invalid merged data without '
         'modifying original', () {
       db.insert({
         'id': 'valid-doc',

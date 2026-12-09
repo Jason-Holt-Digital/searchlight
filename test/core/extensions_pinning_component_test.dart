@@ -78,33 +78,34 @@ void main() {
   group('extension pinning component', () {
     test('search applies pinning before pagination, facets, and groups', () {
       final store = _RecordingPinningStore();
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'category': const TypedField(SchemaType.string),
-        }),
-        components: SearchlightComponents(
-          pinning: SearchlightPinningComponent(
-            id: 'test.pinning.recording',
-            create: () => store,
-          ),
-        ),
-      )
-        ..insert({
-          'id': 'doc-1',
-          'title': 'Red Shirt',
-          'category': 'tops',
-        })
-        ..insert({
-          'id': 'doc-2',
-          'title': 'Blue Jeans',
-          'category': 'bottoms',
-        })
-        ..insert({
-          'id': 'doc-3',
-          'title': 'Green Hat',
-          'category': 'accessories',
-        });
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'category': const TypedField(SchemaType.string),
+              }),
+              components: SearchlightComponents(
+                pinning: SearchlightPinningComponent(
+                  id: 'test.pinning.recording',
+                  create: () => store,
+                ),
+              ),
+            )
+            ..insert({
+              'id': 'doc-1',
+              'title': 'Red Shirt',
+              'category': 'tops',
+            })
+            ..insert({
+              'id': 'doc-2',
+              'title': 'Blue Jeans',
+              'category': 'bottoms',
+            })
+            ..insert({
+              'id': 'doc-3',
+              'title': 'Green Hat',
+              'category': 'accessories',
+            });
       expect(
         db.insertPin(
           const SearchlightPinRule(
@@ -147,27 +148,28 @@ void main() {
     });
 
     test('pinning is applied after sort order', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )
-        ..insert({'id': 'doc-1', 'title': 'Alpha Guide'})
-        ..insert({'id': 'doc-2', 'title': 'Beta Guide'})
-        ..insert({'id': 'doc-3', 'title': 'Gamma Guide'})
-        ..insertPin(
-          const SearchlightPinRule(
-            id: 'pin-a',
-            conditions: [
-              SearchlightPinCondition.contains('guide'),
-            ],
-            consequence: SearchlightPinConsequence(
-              promote: [
-                SearchlightPinPromotion(docId: 'doc-3', position: 0),
-              ],
-            ),
-          ),
-        );
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+            )
+            ..insert({'id': 'doc-1', 'title': 'Alpha Guide'})
+            ..insert({'id': 'doc-2', 'title': 'Beta Guide'})
+            ..insert({'id': 'doc-3', 'title': 'Gamma Guide'})
+            ..insertPin(
+              const SearchlightPinRule(
+                id: 'pin-a',
+                conditions: [
+                  SearchlightPinCondition.contains('guide'),
+                ],
+                consequence: SearchlightPinConsequence(
+                  promote: [
+                    SearchlightPinPromotion(docId: 'doc-3', position: 0),
+                  ],
+                ),
+              ),
+            );
 
       final results = db.search(
         query: Query.parse('guide'),
@@ -183,32 +185,33 @@ void main() {
 
     test('pinning rules round-trip through JSON restore', () {
       final store = _RecordingPinningStore();
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        components: SearchlightComponents(
-          pinning: SearchlightPinningComponent(
-            id: 'test.pinning.recording',
-            create: () => store,
-          ),
-        ),
-      )
-        ..insert({'id': 'doc-1', 'title': 'Red Shirt'})
-        ..insert({'id': 'doc-2', 'title': 'Green Hat'})
-        ..insertPin(
-          const SearchlightPinRule(
-            id: 'pin-shirt',
-            conditions: [
-              SearchlightPinCondition.contains('shirt'),
-            ],
-            consequence: SearchlightPinConsequence(
-              promote: [
-                SearchlightPinPromotion(docId: 'doc-2', position: 0),
-              ],
-            ),
-          ),
-        );
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              components: SearchlightComponents(
+                pinning: SearchlightPinningComponent(
+                  id: 'test.pinning.recording',
+                  create: () => store,
+                ),
+              ),
+            )
+            ..insert({'id': 'doc-1', 'title': 'Red Shirt'})
+            ..insert({'id': 'doc-2', 'title': 'Green Hat'})
+            ..insertPin(
+              const SearchlightPinRule(
+                id: 'pin-shirt',
+                conditions: [
+                  SearchlightPinCondition.contains('shirt'),
+                ],
+                consequence: SearchlightPinConsequence(
+                  promote: [
+                    SearchlightPinPromotion(docId: 'doc-2', position: 0),
+                  ],
+                ),
+              ),
+            );
 
       final json = db.toJson();
 
@@ -235,31 +238,32 @@ void main() {
     });
 
     test('restore rejects mismatched pinning component IDs', () {
-      final original = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        components: const SearchlightComponents(
-          pinning: SearchlightPinningComponent(
-            id: 'test.pinning.original',
-            create: _RecordingPinningStore.new,
-          ),
-        ),
-      )
-        ..insert({'id': 'doc-1', 'title': 'Red Shirt'})
-        ..insertPin(
-          const SearchlightPinRule(
-            id: 'pin-shirt',
-            conditions: [
-              SearchlightPinCondition.contains('shirt'),
-            ],
-            consequence: SearchlightPinConsequence(
-              promote: [
-                SearchlightPinPromotion(docId: 'doc-1', position: 0),
-              ],
-            ),
-          ),
-        );
+      final original =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              components: const SearchlightComponents(
+                pinning: SearchlightPinningComponent(
+                  id: 'test.pinning.original',
+                  create: _RecordingPinningStore.new,
+                ),
+              ),
+            )
+            ..insert({'id': 'doc-1', 'title': 'Red Shirt'})
+            ..insertPin(
+              const SearchlightPinRule(
+                id: 'pin-shirt',
+                conditions: [
+                  SearchlightPinCondition.contains('shirt'),
+                ],
+                consequence: SearchlightPinConsequence(
+                  promote: [
+                    SearchlightPinPromotion(docId: 'doc-1', position: 0),
+                  ],
+                ),
+              ),
+            );
       expect(
         () => Searchlight.fromJson(
           original.toJson(),

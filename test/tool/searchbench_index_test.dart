@@ -49,15 +49,14 @@ void main() {
       List<JudgedHit> hits, {
       int? total,
       Map<String, int> counts = const {'a': 2, 'b': 1, 'c': 1},
-    }) =>
-        indexFailures(
-          hits: hits,
-          groupOf: groupOf,
-          total: total ?? hits.length,
-          countsByGroup: counts,
-          plainPages: plainPages,
-          plainRecords: plainRecords,
-        );
+    }) => indexFailures(
+      hits: hits,
+      groupOf: groupOf,
+      total: total ?? hits.length,
+      countsByGroup: counts,
+      plainPages: plainPages,
+      plainRecords: plainRecords,
+    );
 
     test('a correct result has no failures', () {
       expect(judge(good), isEmpty);

@@ -13,11 +13,11 @@ void main() {
       );
 
       Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [plugin.plugin],
-      )
+          schema: Schema({
+            'title': const TypedField(SchemaType.string),
+          }),
+          plugins: [plugin.plugin],
+        )
         ..insert({'id': 'doc-1', 'title': 'Hello'})
         ..search(query: Query.parse('Hello'));
 

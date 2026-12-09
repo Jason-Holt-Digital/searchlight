@@ -17,7 +17,7 @@ Future<PdfPageIndex> openBookPages(
 }) async {
   directory ??= '${(await getApplicationSupportDirectory()).path}/pages';
   final stamp = File('$directory/fingerprint');
-  var pages = PdfPageIndex.disk(directory);
+  var pages = PdfPageIndex.disk(directory, tokenizer: libraryTokenizer);
   // An index from another format or analyzer reads as empty, and indexing
   // would skip its books as already indexed, as it would books whose PDFs
   // changed.
@@ -25,7 +25,7 @@ Future<PdfPageIndex> openBookPages(
       !stamp.existsSync() ||
       stamp.readAsStringSync() != fingerprint) {
     Directory(directory).deleteSync(recursive: true);
-    pages = PdfPageIndex.disk(directory);
+    pages = PdfPageIndex.disk(directory, tokenizer: libraryTokenizer);
     // Stamped before indexing, so a run that stops early resumes.
     stamp.writeAsStringSync(fingerprint);
   }

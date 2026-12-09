@@ -1,21 +1,21 @@
 import 'package:searchlight/searchlight.dart';
 import 'package:searchlight_pdf/searchlight_pdf.dart';
 
+import 'book_pages.dart';
+
 /// One search over the books' pages and the reader's notes.
 final class Library {
   Library(this.pages, List<Map<String, Object?>> notes)
-      : _notes = Searchlight.create(
-          // The analyzer the page index uses by default, so a query
-          // matches the same words in pages and notes.
-          tokenizer: Tokenizer(stemming: true, useDefaultStopWords: true),
-          schema: Schema({
-            'kind': const TypedField(SchemaType.enumType),
-            'bookId': const TypedField(SchemaType.enumType),
-            'page': const TypedField(SchemaType.number),
-            'title': const TypedField(SchemaType.string),
-            'body': const TypedField(SchemaType.string),
-          }),
-        ) {
+    : _notes = Searchlight.create(
+        tokenizer: libraryTokenizer,
+        schema: Schema({
+          'kind': const TypedField(SchemaType.enumType),
+          'bookId': const TypedField(SchemaType.enumType),
+          'page': const TypedField(SchemaType.number),
+          'title': const TypedField(SchemaType.string),
+          'body': const TypedField(SchemaType.string),
+        }),
+      ) {
     notes.forEach(_notes.insert);
     _index = SearchIndex([
       pages.retriever,

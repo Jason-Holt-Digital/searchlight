@@ -162,8 +162,7 @@ void main() {
       expect(db.getById('new-1')!.getString('title'), 'Updated First');
       expect(db.getById('new-2')!.getString('title'), 'Updated Second');
     });
-    test(
-        'validates ALL docs before any removes — '
+    test('validates ALL docs before any removes — '
         'invalid doc prevents operation', () {
       db
         ..insert({
@@ -195,8 +194,7 @@ void main() {
       expect(db.getById('doc-1')!.getString('title'), 'First');
       expect(db.getById('doc-2')!.getString('title'), 'Second');
     });
-    test(
-        'with one invalid doc in a batch of three '
+    test('with one invalid doc in a batch of three '
         'throws and no docs are removed', () {
       final id1 = db.insert({
         'id': 'a',

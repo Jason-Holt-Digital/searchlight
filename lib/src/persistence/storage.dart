@@ -12,6 +12,9 @@ import 'package:searchlight/src/persistence/file_bytes.dart'
 /// Implementations handle the actual I/O — file system, in-memory buffer,
 /// network, etc.
 abstract class SearchlightStorage {
+  /// Creates a storage.
+  const SearchlightStorage();
+
   /// Saves [data] to the backing store.
   Future<void> save(Uint8List data);
 

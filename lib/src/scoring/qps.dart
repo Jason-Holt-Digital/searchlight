@@ -213,7 +213,8 @@ void qpsSearchString({
 
       final occurrence = countFromPacked(tokenQuantumDescriptor);
       final bitMask = bitmask20(tokenQuantumDescriptor);
-      final score = ((occurrence * occurrence) / numberOfQuantums +
+      final score =
+          ((occurrence * occurrence) / numberOfQuantums +
               (isExactMatch ? 1 : 0)) *
           boostPerProp;
 

@@ -41,8 +41,7 @@ void main() {
         create: ({
           required schema,
           required algorithm,
-        }) =>
-            IndexManager.create(schema: schema, algorithm: algorithm),
+        }) => IndexManager.create(schema: schema, algorithm: algorithm),
       );
 
       final resolved = resolveExtensions(
@@ -141,9 +140,9 @@ void main() {
                 getComponents: (_) => SearchlightComponents(
                   formatElapsedTime: (elapsedNanoseconds) =>
                       SearchlightElapsedTime(
-                    raw: elapsedNanoseconds,
-                    formatted: 'plugin',
-                  ),
+                        raw: elapsedNanoseconds,
+                        formatted: 'plugin',
+                      ),
                 ),
               ),
             ],
@@ -165,16 +164,14 @@ void main() {
         create: ({
           required schema,
           required algorithm,
-        }) =>
-            IndexManager.create(schema: schema, algorithm: algorithm),
+        }) => IndexManager.create(schema: schema, algorithm: algorithm),
       );
       final pluginIndex = SearchlightIndexComponent(
         id: 'test.index.plugin',
         create: ({
           required schema,
           required algorithm,
-        }) =>
-            IndexManager.create(schema: schema, algorithm: algorithm),
+        }) => IndexManager.create(schema: schema, algorithm: algorithm),
       );
 
       expect(
@@ -205,16 +202,14 @@ void main() {
         create: ({
           required schema,
           required algorithm,
-        }) =>
-            IndexManager.create(schema: schema, algorithm: algorithm),
+        }) => IndexManager.create(schema: schema, algorithm: algorithm),
       );
       final secondIndex = SearchlightIndexComponent(
         id: 'test.index.second',
         create: ({
           required schema,
           required algorithm,
-        }) =>
-            IndexManager.create(schema: schema, algorithm: algorithm),
+        }) => IndexManager.create(schema: schema, algorithm: algorithm),
       );
 
       expect(
@@ -250,14 +245,15 @@ void main() {
 
       final indexComponent = SearchlightIndexComponent(
         id: 'test.index.runtime',
-        create: ({
-          required schema,
-          required algorithm,
-        }) {
-          indexCreateCalls++;
-          capturedAlgorithm = algorithm;
-          return IndexManager.create(schema: schema, algorithm: algorithm);
-        },
+        create:
+            ({
+              required schema,
+              required algorithm,
+            }) {
+              indexCreateCalls++;
+              capturedAlgorithm = algorithm;
+              return IndexManager.create(schema: schema, algorithm: algorithm);
+            },
       );
       final sorterComponent = SearchlightSorterComponent(
         id: 'test.sorter.runtime',
@@ -293,13 +289,14 @@ void main() {
 
       final indexComponent = SearchlightIndexComponent(
         id: 'test.index.reindex',
-        create: ({
-          required schema,
-          required algorithm,
-        }) {
-          indexCreateCalls++;
-          return IndexManager.create(schema: schema, algorithm: algorithm);
-        },
+        create:
+            ({
+              required schema,
+              required algorithm,
+            }) {
+              indexCreateCalls++;
+              return IndexManager.create(schema: schema, algorithm: algorithm);
+            },
       );
       final sorterComponent = SearchlightSorterComponent(
         id: 'test.sorter.reindex',
@@ -351,21 +348,22 @@ void main() {
     });
 
     test('reindex preserves plugin-provided index components', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          testIndexPlugin(
-            name: 'plugin-index',
-            componentId: 'test.index.plugin',
-            forcedAlgorithm: SearchAlgorithm.pt15,
-          ),
-        ],
-      )..insert({
-          'id': 'doc-1',
-          'title': 'Ember Lance',
-        });
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            plugins: [
+              testIndexPlugin(
+                name: 'plugin-index',
+                componentId: 'test.index.plugin',
+                forcedAlgorithm: SearchAlgorithm.pt15,
+              ),
+            ],
+          )..insert({
+            'id': 'doc-1',
+            'title': 'Ember Lance',
+          });
       final reindexed = db.reindex(algorithm: SearchAlgorithm.qps);
       expect(reindexed.indexAlgorithm, SearchAlgorithm.pt15);
       expect(reindexed.getById('doc-1'), isNotNull);

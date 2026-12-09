@@ -18,11 +18,11 @@ final _wordChar = RegExp(r'[\p{L}\p{M}\p{N}]', unicode: true);
 // Lowercase, then drop the combining accents left by canonical
 // decomposition, and spell `ß` as `ss` as German does.
 String _fold(String word) => unorm.nfc(
-      unorm
-          .nfd(word.toLowerCase())
-          .replaceAll(RegExp('[\u0300-\u036f]'), '')
-          .replaceAll('ß', 'ss'),
-    );
+  unorm
+      .nfd(word.toLowerCase())
+      .replaceAll(RegExp('[\u0300-\u036f]'), '')
+      .replaceAll('ß', 'ss'),
+);
 
 void main() {
   group('Tokenizer.analyze', () {

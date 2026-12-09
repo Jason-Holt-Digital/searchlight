@@ -74,8 +74,8 @@ void main() {
       );
       expect(rareScore, greaterThan(commonScore));
     });
-    test('with default params k=1.2, b=0.75, d=0.5 matches known computation',
-        () {
+    test('with default params k=1.2, b=0.75, d=0.5 matches known '
+        'computation', () {
       // Known values: tf=0.25, matchingCount=2, docsCount=10,
       // fieldLength=8, avgFieldLength=5, k=1.2, b=0.75, d=0.5
       //

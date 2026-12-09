@@ -15,8 +15,7 @@ SearchlightIndexComponent _testIndexComponent(String id) {
     create: ({
       required schema,
       required algorithm,
-    }) =>
-        IndexManager.create(schema: schema, algorithm: algorithm),
+    }) => IndexManager.create(schema: schema, algorithm: algorithm),
   );
 }
 
@@ -119,14 +118,15 @@ void main() {
     });
 
     test('round-trip with documents preserves count and getById', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'rating': const TypedField(SchemaType.number),
-        }),
-      )
-        ..insert({'id': 'doc1', 'title': 'Hello World', 'rating': 5})
-        ..insert({'id': 'doc2', 'title': 'Goodbye Moon', 'rating': 3});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'rating': const TypedField(SchemaType.number),
+              }),
+            )
+            ..insert({'id': 'doc1', 'title': 'Hello World', 'rating': 5})
+            ..insert({'id': 'doc2', 'title': 'Goodbye Moon', 'rating': 3});
 
       final json = db.toJson();
       final restored = Searchlight.fromJson(json);
@@ -177,14 +177,15 @@ void main() {
         componentId: 'test.index.plugin',
         forcedAlgorithm: SearchAlgorithm.pt15,
       );
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [plugin],
-      )
-        ..insert({'id': 'doc-1', 'title': 'Ember Lance'})
-        ..insert({'id': 'doc-2', 'title': 'Iron Boar'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              plugins: [plugin],
+            )
+            ..insert({'id': 'doc-1', 'title': 'Ember Lance'})
+            ..insert({'id': 'doc-2', 'title': 'Iron Boar'});
 
       expect(db.algorithm, SearchAlgorithm.bm25);
       expect(db.indexAlgorithm, SearchAlgorithm.pt15);
@@ -269,15 +270,24 @@ void main() {
     });
 
     test('round-trip search works on restored database (BM25)', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'body': const TypedField(SchemaType.string),
-        }),
-      )
-        ..insert({'id': 'doc1', 'title': 'Dart language', 'body': 'Fast'})
-        ..insert({'id': 'doc2', 'title': 'Flutter framework', 'body': 'Dart'})
-        ..insert({'id': 'doc3', 'title': 'Python scripting', 'body': 'Slow'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'body': const TypedField(SchemaType.string),
+              }),
+            )
+            ..insert({'id': 'doc1', 'title': 'Dart language', 'body': 'Fast'})
+            ..insert({
+              'id': 'doc2',
+              'title': 'Flutter framework',
+              'body': 'Dart',
+            })
+            ..insert({
+              'id': 'doc3',
+              'title': 'Python scripting',
+              'body': 'Slow',
+            });
 
       final json = db.toJson();
       final restored = Searchlight.fromJson(json);
@@ -295,16 +305,17 @@ void main() {
     test(
       'fromJson restores serialized components without revalidating documents',
       () {
-        final db = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-            'rating': const TypedField(SchemaType.number),
-          }),
-        )..insert({
-            'id': 'doc1',
-            'title': 'Dart Programming',
-            'rating': 5,
-          });
+        final db =
+            Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'rating': const TypedField(SchemaType.number),
+              }),
+            )..insert({
+              'id': 'doc1',
+              'title': 'Dart Programming',
+              'rating': 5,
+            });
 
         final json = db.toJson();
         final documents = json['documents']! as Map<String, Object?>;
@@ -322,22 +333,23 @@ void main() {
     test(
       'fromJson restores serialized sort state without revalidating documents',
       () {
-        final db = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-            'rating': const TypedField(SchemaType.number),
-          }),
-        )
-          ..insert({
-            'id': 'doc1',
-            'title': 'Dart Patterns',
-            'rating': 10,
-          })
-          ..insert({
-            'id': 'doc2',
-            'title': 'Dart Cookbook',
-            'rating': 1,
-          });
+        final db =
+            Searchlight.create(
+                schema: Schema({
+                  'title': const TypedField(SchemaType.string),
+                  'rating': const TypedField(SchemaType.number),
+                }),
+              )
+              ..insert({
+                'id': 'doc1',
+                'title': 'Dart Patterns',
+                'rating': 10,
+              })
+              ..insert({
+                'id': 'doc2',
+                'title': 'Dart Cookbook',
+                'rating': 1,
+              });
 
         final json = db.toJson();
         final documents = json['documents']! as Map<String, Object?>;
@@ -358,16 +370,22 @@ void main() {
     );
 
     test('round-trip filters work on restored database', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'rating': const TypedField(SchemaType.number),
-          'active': const TypedField(SchemaType.boolean),
-        }),
-      )
-        ..insert({'id': 'a', 'title': 'Alpha', 'rating': 5, 'active': true})
-        ..insert({'id': 'b', 'title': 'Beta', 'rating': 2, 'active': false})
-        ..insert({'id': 'c', 'title': 'Gamma', 'rating': 8, 'active': true});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'rating': const TypedField(SchemaType.number),
+                'active': const TypedField(SchemaType.boolean),
+              }),
+            )
+            ..insert({'id': 'a', 'title': 'Alpha', 'rating': 5, 'active': true})
+            ..insert({'id': 'b', 'title': 'Beta', 'rating': 2, 'active': false})
+            ..insert({
+              'id': 'c',
+              'title': 'Gamma',
+              'rating': 8,
+              'active': true,
+            });
 
       final json = db.toJson();
       final restored = Searchlight.fromJson(json);
@@ -390,14 +408,15 @@ void main() {
     });
 
     test('round-trip QPS algorithm preserved', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.qps,
-      )
-        ..insert({'id': 'q1', 'title': 'Quantum computing is exciting.'})
-        ..insert({'id': 'q2', 'title': 'Classical computing is boring.'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              algorithm: SearchAlgorithm.qps,
+            )
+            ..insert({'id': 'q1', 'title': 'Quantum computing is exciting.'})
+            ..insert({'id': 'q2', 'title': 'Classical computing is boring.'});
 
       final json = db.toJson();
       final restored = Searchlight.fromJson(json);
@@ -411,14 +430,15 @@ void main() {
     });
 
     test('round-trip PT15 algorithm preserved', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.pt15,
-      )
-        ..insert({'id': 'p1', 'title': 'Positional text indexing'})
-        ..insert({'id': 'p2', 'title': 'Random unrelated topic'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              algorithm: SearchAlgorithm.pt15,
+            )
+            ..insert({'id': 'p1', 'title': 'Positional text indexing'})
+            ..insert({'id': 'p2', 'title': 'Random unrelated topic'});
 
       final json = db.toJson();
       final restored = Searchlight.fromJson(json);
@@ -461,27 +481,29 @@ void main() {
       expect(restored.search(query: Query.parse('owlbear')).count, equals(1));
     });
 
-    test('a current snapshot without positions is rejected and must be rebuilt',
-        () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )..insert({'id': 'doc1', 'title': 'Hello'});
-      final json = db.toJson();
-      (json['index']! as Map<String, Object?>).remove('positions');
+    test(
+      'a current snapshot without positions is rejected and must be rebuilt',
+      () {
+        final db = Searchlight.create(
+          schema: Schema({
+            'title': const TypedField(SchemaType.string),
+          }),
+        )..insert({'id': 'doc1', 'title': 'Hello'});
+        final json = db.toJson();
+        (json['index']! as Map<String, Object?>).remove('positions');
 
-      expect(
-        () => Searchlight.fromJson(json),
-        throwsA(
-          isA<SerializationException>().having(
-            (e) => e.message,
-            'message',
-            contains('Rebuild the index from the source records'),
+        expect(
+          () => Searchlight.fromJson(json),
+          throwsA(
+            isA<SerializationException>().having(
+              (e) => e.message,
+              'message',
+              contains('Rebuild the index from the source records'),
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
 
     for (final version in [1, 2]) {
       test('a version $version snapshot is rejected and must be rebuilt', () {
@@ -505,121 +527,116 @@ void main() {
       });
     }
 
-    test('fromJson with corrupt/missing data throws SerializationException',
-        () {
-      // Missing formatVersion
-      expect(
-        () => Searchlight.fromJson(<String, Object?>{}),
-        throwsA(isA<SerializationException>()),
-      );
+    test(
+      'fromJson with corrupt/missing data throws SerializationException',
+      () {
+        expect(
+          () => Searchlight.fromJson(<String, Object?>{}),
+          throwsA(isA<SerializationException>()),
+        );
 
-      // Missing algorithm
-      expect(
-        () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': currentFormatVersion,
-        }),
-        throwsA(isA<SerializationException>()),
-      );
+        expect(
+          () => Searchlight.fromJson(<String, Object?>{
+            'formatVersion': currentFormatVersion,
+          }),
+          throwsA(isA<SerializationException>()),
+        );
 
-      // Missing language
-      expect(
-        () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': currentFormatVersion,
-          'algorithm': 'bm25',
-        }),
-        throwsA(isA<SerializationException>()),
-      );
+        expect(
+          () => Searchlight.fromJson(<String, Object?>{
+            'formatVersion': currentFormatVersion,
+            'algorithm': 'bm25',
+          }),
+          throwsA(isA<SerializationException>()),
+        );
 
-      // Missing schema
-      expect(
-        () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': currentFormatVersion,
-          'algorithm': 'bm25',
-          'language': 'en',
-        }),
-        throwsA(isA<SerializationException>()),
-      );
+        expect(
+          () => Searchlight.fromJson(<String, Object?>{
+            'formatVersion': currentFormatVersion,
+            'algorithm': 'bm25',
+            'language': 'en',
+          }),
+          throwsA(isA<SerializationException>()),
+        );
 
-      // Invalid algorithm name
-      expect(
-        () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': currentFormatVersion,
-          'algorithm': 'nonexistent',
-          'language': 'en',
-          'schema': <String, Object?>{
-            'title': {'type': 'string'},
-          },
-        }),
-        throwsA(isA<SerializationException>()),
-      );
+        expect(
+          () => Searchlight.fromJson(<String, Object?>{
+            'formatVersion': currentFormatVersion,
+            'algorithm': 'nonexistent',
+            'language': 'en',
+            'schema': <String, Object?>{
+              'title': {'type': 'string'},
+            },
+          }),
+          throwsA(isA<SerializationException>()),
+        );
 
-      // Invalid language
-      expect(
-        () => Searchlight.fromJson(<String, Object?>{
-          'formatVersion': currentFormatVersion,
-          'algorithm': 'bm25',
-          'language': 'klingon',
-          'schema': <String, Object?>{
-            'title': {'type': 'string'},
-          },
-          'documents': <String, Object?>{},
-        }),
-        throwsA(isA<SerializationException>()),
-      );
-    });
+        expect(
+          () => Searchlight.fromJson(<String, Object?>{
+            'formatVersion': currentFormatVersion,
+            'algorithm': 'bm25',
+            'language': 'klingon',
+            'schema': <String, Object?>{
+              'title': {'type': 'string'},
+            },
+            'documents': <String, Object?>{},
+          }),
+          throwsA(isA<SerializationException>()),
+        );
+      },
+    );
 
     test(
-        'toJson produces valid JSON (round-trip through jsonEncode/jsonDecode)',
-        () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'rating': const TypedField(SchemaType.number),
-          'active': const TypedField(SchemaType.boolean),
-          'meta': const NestedField({
-            'tags': TypedField(SchemaType.stringArray),
-          }),
-        }),
-      )
-        ..insert({
-          'id': 'doc1',
-          'title': 'Test document',
-          'rating': 4.5,
-          'active': true,
-          'meta': {
-            'tags': ['dart', 'flutter'],
-          },
-        })
-        ..insert({
-          'id': 'doc2',
-          'title': 'Another document',
-          'rating': 2,
-          'active': false,
-          'meta': {
-            'tags': ['python'],
-          },
-        });
+      'toJson produces valid JSON (round-trip through jsonEncode/jsonDecode)',
+      () {
+        final db =
+            Searchlight.create(
+                schema: Schema({
+                  'title': const TypedField(SchemaType.string),
+                  'rating': const TypedField(SchemaType.number),
+                  'active': const TypedField(SchemaType.boolean),
+                  'meta': const NestedField({
+                    'tags': TypedField(SchemaType.stringArray),
+                  }),
+                }),
+              )
+              ..insert({
+                'id': 'doc1',
+                'title': 'Test document',
+                'rating': 4.5,
+                'active': true,
+                'meta': {
+                  'tags': ['dart', 'flutter'],
+                },
+              })
+              ..insert({
+                'id': 'doc2',
+                'title': 'Another document',
+                'rating': 2,
+                'active': false,
+                'meta': {
+                  'tags': ['python'],
+                },
+              });
 
-      final map = db.toJson();
+        final map = db.toJson();
 
-      // Should not throw — the map must be JSON-encodable
-      final jsonString = jsonEncode(map);
-      expect(jsonString, isA<String>());
-      expect(jsonString.isNotEmpty, isTrue);
+        final jsonString = jsonEncode(map);
+        expect(jsonString, isA<String>());
+        expect(jsonString.isNotEmpty, isTrue);
 
-      // Decode back and restore
-      final decoded = jsonDecode(jsonString) as Map<String, Object?>;
-      final restored = Searchlight.fromJson(decoded);
+        final decoded = jsonDecode(jsonString) as Map<String, Object?>;
+        final restored = Searchlight.fromJson(decoded);
 
-      expect(restored.count, equals(2));
-      expect(restored.getById('doc1'), isNotNull);
-      expect(restored.getById('doc2'), isNotNull);
+        expect(restored.count, equals(2));
+        expect(restored.getById('doc1'), isNotNull);
+        expect(restored.getById('doc2'), isNotNull);
 
-      // Verify search still works after full JSON string round-trip
-      final results = restored.search(query: Query.parse('test'));
-      expect(results.count, greaterThanOrEqualTo(1));
-      expect(results.hits.first.id, equals('doc1'));
-    });
+        final results = restored.search(query: Query.parse('test'));
+        expect(results.count, greaterThanOrEqualTo(1));
+        expect(results.hits.first.id, equals('doc1'));
+      },
+    );
 
     test('round-trip keeps an injected tokenizer', () {
       final tokenizer = Tokenizer(
@@ -628,21 +645,22 @@ void main() {
         stopWords: ['der'],
         tokenizeSkipProperties: {'sku'},
       );
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'sku': const TypedField(SchemaType.string),
-        }),
-        tokenizer: tokenizer,
-      )
-        ..insert({'id': 'a', 'title': 'der laufende Hund', 'sku': 'AB 12'})
-        ..insert({'id': 'b', 'title': 'Hunde', 'sku': 'CD 34'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'sku': const TypedField(SchemaType.string),
+              }),
+              tokenizer: tokenizer,
+            )
+            ..insert({'id': 'a', 'title': 'der laufende Hund', 'sku': 'AB 12'})
+            ..insert({'id': 'b', 'title': 'Hunde', 'sku': 'CD 34'});
 
       final restored = Searchlight.fromJson(db.toJson());
       List<String> ids(String input) => [
-            for (final hit in restored.search(query: Query.parse(input)).hits)
-              hit.id,
-          ]..sort();
+        for (final hit in restored.search(query: Query.parse(input)).hits)
+          hit.id,
+      ]..sort();
       // Stemming: "Hunde" and "Hund" share a stem, even quoted.
       expect(ids('"hunde"'), ['a', 'b']);
       // Stop words: "der" drops out of a query with other words.
@@ -674,17 +692,18 @@ void main() {
     });
 
     test('round-trip preserves useDefaultStopWords config flag', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(
-          useDefaultStopWords: true,
-        ),
-      )..insert({
-          'id': 'doc1',
-          'title': 'the cat is here',
-        });
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            tokenizer: Tokenizer(
+              useDefaultStopWords: true,
+            ),
+          )..insert({
+            'id': 'doc1',
+            'title': 'the cat is here',
+          });
 
       final restored = Searchlight.fromJson(db.toJson());
       final tokenizerConfig =
@@ -763,14 +782,15 @@ void main() {
     });
 
     test('round-trip with enum fields preserves enum data', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'name': const TypedField(SchemaType.string),
-          'color': const TypedField(SchemaType.enumType),
-        }),
-      )
-        ..insert({'id': 'a', 'name': 'Apple', 'color': 'red'})
-        ..insert({'id': 'b', 'name': 'Banana', 'color': 'yellow'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'name': const TypedField(SchemaType.string),
+                'color': const TypedField(SchemaType.enumType),
+              }),
+            )
+            ..insert({'id': 'a', 'name': 'Apple', 'color': 'red'})
+            ..insert({'id': 'b', 'name': 'Banana', 'color': 'yellow'});
 
       final jsonString = jsonEncode(db.toJson());
       final decoded = jsonDecode(jsonString) as Map<String, Object?>;
@@ -790,25 +810,26 @@ void main() {
     });
 
     test('round-trip with array fields preserves array data', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'name': const TypedField(SchemaType.string),
-          'tags': const TypedField(SchemaType.stringArray),
-          'scores': const TypedField(SchemaType.numberArray),
-        }),
-      )
-        ..insert({
-          'id': 'doc1',
-          'name': 'Widget',
-          'tags': ['dart', 'flutter'],
-          'scores': [95, 87, 91],
-        })
-        ..insert({
-          'id': 'doc2',
-          'name': 'Plugin',
-          'tags': ['python'],
-          'scores': [72],
-        });
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'name': const TypedField(SchemaType.string),
+                'tags': const TypedField(SchemaType.stringArray),
+                'scores': const TypedField(SchemaType.numberArray),
+              }),
+            )
+            ..insert({
+              'id': 'doc1',
+              'name': 'Widget',
+              'tags': ['dart', 'flutter'],
+              'scores': [95, 87, 91],
+            })
+            ..insert({
+              'id': 'doc2',
+              'name': 'Plugin',
+              'tags': ['python'],
+              'scores': [72],
+            });
 
       final jsonString = jsonEncode(db.toJson());
       final decoded = jsonDecode(jsonString) as Map<String, Object?>;
@@ -822,25 +843,26 @@ void main() {
     });
 
     test('round-trip with nested fields preserves nested data', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'meta': const NestedField({
-            'author': TypedField(SchemaType.string),
-            'rating': TypedField(SchemaType.number),
-          }),
-        }),
-      )
-        ..insert({
-          'id': 'doc1',
-          'title': 'Dart Guide',
-          'meta': {'author': 'Alice', 'rating': 5},
-        })
-        ..insert({
-          'id': 'doc2',
-          'title': 'Flutter Book',
-          'meta': {'author': 'Bob', 'rating': 3},
-        });
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'meta': const NestedField({
+                  'author': TypedField(SchemaType.string),
+                  'rating': TypedField(SchemaType.number),
+                }),
+              }),
+            )
+            ..insert({
+              'id': 'doc1',
+              'title': 'Dart Guide',
+              'meta': {'author': 'Alice', 'rating': 5},
+            })
+            ..insert({
+              'id': 'doc2',
+              'title': 'Flutter Book',
+              'meta': {'author': 'Bob', 'rating': 3},
+            });
 
       final jsonString = jsonEncode(db.toJson());
       final decoded = jsonDecode(jsonString) as Map<String, Object?>;
@@ -858,15 +880,16 @@ void main() {
     });
 
     test('delete-then-persist preserves correct IDs (sparse IDs)', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )
-        ..insert({'id': 'a', 'title': 'Alpha'})
-        ..insert({'id': 'b', 'title': 'Beta'})
-        ..insert({'id': 'c', 'title': 'Gamma'})
-        ..insert({'id': 'd', 'title': 'Delta'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+            )
+            ..insert({'id': 'a', 'title': 'Alpha'})
+            ..insert({'id': 'b', 'title': 'Beta'})
+            ..insert({'id': 'c', 'title': 'Gamma'})
+            ..insert({'id': 'd', 'title': 'Delta'});
 
       // Delete middle documents to create sparse internal IDs
       expect(db.remove('b'), isTrue);
@@ -889,15 +912,16 @@ void main() {
     });
 
     test('fromJson corrects sparse nextInternalId floor from max doc ID', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )
-        ..insert({'id': 'a', 'title': 'Alpha'})
-        ..insert({'id': 'b', 'title': 'Beta'})
-        ..insert({'id': 'c', 'title': 'Gamma'})
-        ..insert({'id': 'd', 'title': 'Delta'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+            )
+            ..insert({'id': 'a', 'title': 'Alpha'})
+            ..insert({'id': 'b', 'title': 'Beta'})
+            ..insert({'id': 'c', 'title': 'Gamma'})
+            ..insert({'id': 'd', 'title': 'Delta'});
 
       expect(db.remove('b'), isTrue);
       expect(db.remove('c'), isTrue);
@@ -918,22 +942,23 @@ void main() {
     });
 
     test('round-trip with geopoint fields through jsonEncode/jsonDecode', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'name': const TypedField(SchemaType.string),
-          'location': const TypedField(SchemaType.geopoint),
-        }),
-      )
-        ..insert({
-          'id': 'nyc',
-          'name': 'New York',
-          'location': const GeoPoint(lat: 40.7128, lon: -74.0060),
-        })
-        ..insert({
-          'id': 'london',
-          'name': 'London',
-          'location': const GeoPoint(lat: 51.5074, lon: -0.1278),
-        });
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'name': const TypedField(SchemaType.string),
+                'location': const TypedField(SchemaType.geopoint),
+              }),
+            )
+            ..insert({
+              'id': 'nyc',
+              'name': 'New York',
+              'location': const GeoPoint(lat: 40.7128, lon: -74.0060),
+            })
+            ..insert({
+              'id': 'london',
+              'name': 'London',
+              'location': const GeoPoint(lat: 51.5074, lon: -0.1278),
+            });
 
       // Must survive full JSON string round-trip (the real test of I4)
       final jsonMap = db.toJson();

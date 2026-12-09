@@ -26,20 +26,21 @@ void main() {
       // This test verifies QPS wiring by checking that QPS-specific
       // scoring is used. We verify by checking the IndexManager was
       // created with the correct algorithm and that search still works.
-      final db = Searchlight.create(
-        schema: Schema({
-          'body': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.qps,
-      )
-        ..insert({
-          'id': 'doc1',
-          'body': 'The quick brown fox jumps over the lazy dog.',
-        })
-        ..insert({
-          'id': 'doc2',
-          'body': 'A lazy cat sleeps on the mat.',
-        });
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'body': const TypedField(SchemaType.string),
+              }),
+              algorithm: SearchAlgorithm.qps,
+            )
+            ..insert({
+              'id': 'doc1',
+              'body': 'The quick brown fox jumps over the lazy dog.',
+            })
+            ..insert({
+              'id': 'doc2',
+              'body': 'A lazy cat sleeps on the mat.',
+            });
 
       // Basic search must work with QPS
       final result = db.search(query: Query.parse('quick brown'));
@@ -53,22 +54,21 @@ void main() {
     });
 
     test('QPS: proximity scoring — same sentence scores higher', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'body': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.qps,
-      )
-        // "brown" and "fox" in the same sentence
-        ..insert({
-          'id': 'close',
-          'body': 'The quick brown fox jumps over the lazy dog.',
-        })
-        // "brown" and "fox" in different sentences
-        ..insert({
-          'id': 'far',
-          'body': 'The brown bear sleeps. A fox runs through the forest.',
-        });
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'body': const TypedField(SchemaType.string),
+              }),
+              algorithm: SearchAlgorithm.qps,
+            )
+            ..insert({
+              'id': 'close',
+              'body': 'The quick brown fox jumps over the lazy dog.',
+            })
+            ..insert({
+              'id': 'far',
+              'body': 'The brown bear sleeps. A fox runs through the forest.',
+            });
 
       final result = db.search(query: Query.parse('brown fox'));
       expect(result.count, 2);
@@ -78,45 +78,57 @@ void main() {
       expect(result.hits[0].score, greaterThan(result.hits[1].score));
     });
 
-    test('PT15: create with algorithm, insert docs, search returns results',
-        () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'body': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.pt15,
-      )
-        ..insert({'id': 'doc1', 'title': 'hello world', 'body': 'foo bar'})
-        ..insert({'id': 'doc2', 'title': 'goodbye moon', 'body': 'baz qux'});
+    test(
+      'PT15: create with algorithm, insert docs, search returns results',
+      () {
+        final db =
+            Searchlight.create(
+                schema: Schema({
+                  'title': const TypedField(SchemaType.string),
+                  'body': const TypedField(SchemaType.string),
+                }),
+                algorithm: SearchAlgorithm.pt15,
+              )
+              ..insert({
+                'id': 'doc1',
+                'title': 'hello world',
+                'body': 'foo bar',
+              })
+              ..insert({
+                'id': 'doc2',
+                'title': 'goodbye moon',
+                'body': 'baz qux',
+              });
 
-      final result = db.search(query: Query.parse('hello'));
-      expect(result.count, 1);
-      expect(result.hits.first.id, 'doc1');
-      expect(result.hits.first.score, greaterThan(0));
-      expect(db.algorithm, SearchAlgorithm.pt15);
-      expect(db.indexAlgorithm, SearchAlgorithm.pt15);
-    });
+        final result = db.search(query: Query.parse('hello'));
+        expect(result.count, 1);
+        expect(result.hits.first.id, 'doc1');
+        expect(result.hits.first.score, greaterThan(0));
+        expect(db.algorithm, SearchAlgorithm.pt15);
+        expect(db.indexAlgorithm, SearchAlgorithm.pt15);
+      },
+    );
 
     test('PT15: positional scoring — term at start scores higher', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'body': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.pt15,
-      )
-        // "hello" at the start of a longer document
-        ..insert({
-          'id': 'start',
-          'body':
-              'hello world this is a document with many words to fill up space',
-        })
-        // "hello" at the end of a longer document
-        ..insert({
-          'id': 'end',
-          'body':
-              'this is a document with many words to fill up space hello world',
-        });
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'body': const TypedField(SchemaType.string),
+              }),
+              algorithm: SearchAlgorithm.pt15,
+            )
+            ..insert({
+              'id': 'start',
+              'body':
+                  'hello world this is a document with many words to fill up '
+                  'space',
+            })
+            ..insert({
+              'id': 'end',
+              'body':
+                  'this is a document with many words to fill up space hello '
+                  'world',
+            });
 
       final result = db.search(query: Query.parse('hello'));
       expect(result.count, 2);
@@ -126,14 +138,15 @@ void main() {
     });
 
     test('PT15: prefix matching works', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.pt15,
-      )
-        ..insert({'id': 'doc1', 'title': 'hello world'})
-        ..insert({'id': 'doc2', 'title': 'goodbye moon'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              algorithm: SearchAlgorithm.pt15,
+            )
+            ..insert({'id': 'doc1', 'title': 'hello world'})
+            ..insert({'id': 'doc2', 'title': 'goodbye moon'});
 
       // PT15 stores all prefixes, so "hel" should find "hello"
       final result = db.search(query: Query.parse('hel'));
@@ -143,29 +156,30 @@ void main() {
 
     test('All algorithms: non-string fields work identically', () {
       for (final algo in SearchAlgorithm.values) {
-        final db = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-            'price': const TypedField(SchemaType.number),
-            'active': const TypedField(SchemaType.boolean),
-            'category': const TypedField(SchemaType.enumType),
-          }),
-          algorithm: algo,
-        )
-          ..insert({
-            'id': 'doc1',
-            'title': 'hello world',
-            'price': 10,
-            'active': true,
-            'category': 'books',
-          })
-          ..insert({
-            'id': 'doc2',
-            'title': 'goodbye moon',
-            'price': 20,
-            'active': false,
-            'category': 'movies',
-          });
+        final db =
+            Searchlight.create(
+                schema: Schema({
+                  'title': const TypedField(SchemaType.string),
+                  'price': const TypedField(SchemaType.number),
+                  'active': const TypedField(SchemaType.boolean),
+                  'category': const TypedField(SchemaType.enumType),
+                }),
+                algorithm: algo,
+              )
+              ..insert({
+                'id': 'doc1',
+                'title': 'hello world',
+                'price': 10,
+                'active': true,
+                'category': 'books',
+              })
+              ..insert({
+                'id': 'doc2',
+                'title': 'goodbye moon',
+                'price': 20,
+                'active': false,
+                'category': 'movies',
+              });
 
         // Number filter
         final priceResult = db.search(
@@ -203,18 +217,19 @@ void main() {
     });
 
     test('reindex: switch from BM25 to QPS, search still works', () {
-      final bm25 = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'body': const TypedField(SchemaType.string),
-        }),
-      )
-        ..insert({'id': 'doc1', 'title': 'hello world', 'body': 'foo bar'})
-        ..insert({
-          'id': 'doc2',
-          'title': 'goodbye moon',
-          'body': 'baz qux',
-        });
+      final bm25 =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'body': const TypedField(SchemaType.string),
+              }),
+            )
+            ..insert({'id': 'doc1', 'title': 'hello world', 'body': 'foo bar'})
+            ..insert({
+              'id': 'doc2',
+              'title': 'goodbye moon',
+              'body': 'baz qux',
+            });
 
       final qps = bm25.reindex(algorithm: SearchAlgorithm.qps);
 
@@ -229,14 +244,15 @@ void main() {
     });
 
     test('reindex: switch from QPS to PT15, search still works', () {
-      final qps = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        algorithm: SearchAlgorithm.qps,
-      )
-        ..insert({'id': 'doc1', 'title': 'hello world'})
-        ..insert({'id': 'doc2', 'title': 'goodbye moon'});
+      final qps =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              algorithm: SearchAlgorithm.qps,
+            )
+            ..insert({'id': 'doc1', 'title': 'hello world'})
+            ..insert({'id': 'doc2', 'title': 'goodbye moon'});
 
       final pt15 = qps.reindex(algorithm: SearchAlgorithm.pt15);
 
@@ -251,31 +267,32 @@ void main() {
     });
 
     test('reindex: document count preserved after reindex', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'price': const TypedField(SchemaType.number),
-          'active': const TypedField(SchemaType.boolean),
-        }),
-      )
-        ..insert({
-          'id': 'doc1',
-          'title': 'hello',
-          'price': 10,
-          'active': true,
-        })
-        ..insert({
-          'id': 'doc2',
-          'title': 'world',
-          'price': 20,
-          'active': false,
-        })
-        ..insert({
-          'id': 'doc3',
-          'title': 'test',
-          'price': 30,
-          'active': true,
-        });
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'price': const TypedField(SchemaType.number),
+                'active': const TypedField(SchemaType.boolean),
+              }),
+            )
+            ..insert({
+              'id': 'doc1',
+              'title': 'hello',
+              'price': 10,
+              'active': true,
+            })
+            ..insert({
+              'id': 'doc2',
+              'title': 'world',
+              'price': 20,
+              'active': false,
+            })
+            ..insert({
+              'id': 'doc3',
+              'title': 'test',
+              'price': 30,
+              'active': true,
+            });
 
       expect(db.count, 3);
 
@@ -295,17 +312,18 @@ void main() {
     });
 
     test('reindex: preserves built-in tokenizer stemming config', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(
-          stemming: true,
-        ),
-      )..insert({
-          'id': 'doc1',
-          'title': 'studies',
-        });
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            tokenizer: Tokenizer(
+              stemming: true,
+            ),
+          )..insert({
+            'id': 'doc1',
+            'title': 'studies',
+          });
 
       final reindexed = db.reindex(algorithm: SearchAlgorithm.qps);
       final result = reindexed.search(
@@ -318,16 +336,17 @@ void main() {
     });
 
     test('reindex: preserves built-in default stop-word config', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        tokenizer: Tokenizer(
-          useDefaultStopWords: true,
-        ),
-      )
-        ..insert({'id': 'doc1', 'title': 'the cat is here'})
-        ..insert({'id': 'doc2', 'title': 'cat nap'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              tokenizer: Tokenizer(
+                useDefaultStopWords: true,
+              ),
+            )
+            ..insert({'id': 'doc1', 'title': 'the cat is here'})
+            ..insert({'id': 'doc2', 'title': 'cat nap'});
 
       final reindexed = db.reindex(algorithm: SearchAlgorithm.qps);
       final result = reindexed.search(

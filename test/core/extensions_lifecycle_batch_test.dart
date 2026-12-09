@@ -89,62 +89,66 @@ void main() {
       },
     );
 
-    test('removeMultiple runs beforeRemoveMultiple then afterRemoveMultiple',
-        () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeRemoveMultiple: (_, ids) {
-              calls.add('beforeRemoveMultiple:${ids.join(",")}');
-            },
-            afterRemoveMultiple: (_, ids) {
-              calls.add('afterRemoveMultiple:${ids.join(",")}');
-            },
-          ),
-        ],
-      )
-        ..insert({'id': 'doc-1', 'title': 'One'})
-        ..insert({'id': 'doc-2', 'title': 'Two'});
-      calls.clear();
+    test(
+      'removeMultiple runs beforeRemoveMultiple then afterRemoveMultiple',
+      () {
+        db =
+            Searchlight.create(
+                schema: Schema({
+                  'title': const TypedField(SchemaType.string),
+                }),
+                plugins: [
+                  SearchlightPlugin(
+                    name: 'hooks',
+                    beforeRemoveMultiple: (_, ids) {
+                      calls.add('beforeRemoveMultiple:${ids.join(",")}');
+                    },
+                    afterRemoveMultiple: (_, ids) {
+                      calls.add('afterRemoveMultiple:${ids.join(",")}');
+                    },
+                  ),
+                ],
+              )
+              ..insert({'id': 'doc-1', 'title': 'One'})
+              ..insert({'id': 'doc-2', 'title': 'Two'});
+        calls.clear();
 
-      final removed = db.removeMultiple(<String>['doc-1', 'doc-2']);
+        final removed = db.removeMultiple(<String>['doc-1', 'doc-2']);
 
-      expect(removed, 2);
-      expect(calls, <String>[
-        'beforeRemoveMultiple:doc-1,doc-2',
-        'afterRemoveMultiple:doc-1,doc-2',
-      ]);
-    });
+        expect(removed, 2);
+        expect(calls, <String>[
+          'beforeRemoveMultiple:doc-1,doc-2',
+          'afterRemoveMultiple:doc-1,doc-2',
+        ]);
+      },
+    );
 
     test('updateMultiple runs updateMultiple hooks and nested batch hooks', () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeUpdateMultiple: (_, ids) =>
-                calls.add('beforeUpdateMultiple:${ids.join(",")}'),
-            afterUpdateMultiple: (_, ids) =>
-                calls.add('afterUpdateMultiple:${ids.join(",")}'),
-            beforeRemoveMultiple: (_, ids) =>
-                calls.add('beforeRemoveMultiple:${ids.join(",")}'),
-            afterRemoveMultiple: (_, ids) =>
-                calls.add('afterRemoveMultiple:${ids.join(",")}'),
-            afterInsertMultiple: (_, docs) {
-              final ids = docs.map((doc) => doc['id']).join(',');
-              calls.add('afterInsertMultiple:$ids');
-            },
-          ),
-        ],
-      )
-        ..insert({'id': 'old-1', 'title': 'Old 1'})
-        ..insert({'id': 'old-2', 'title': 'Old 2'});
+      db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              plugins: [
+                SearchlightPlugin(
+                  name: 'hooks',
+                  beforeUpdateMultiple: (_, ids) =>
+                      calls.add('beforeUpdateMultiple:${ids.join(",")}'),
+                  afterUpdateMultiple: (_, ids) =>
+                      calls.add('afterUpdateMultiple:${ids.join(",")}'),
+                  beforeRemoveMultiple: (_, ids) =>
+                      calls.add('beforeRemoveMultiple:${ids.join(",")}'),
+                  afterRemoveMultiple: (_, ids) =>
+                      calls.add('afterRemoveMultiple:${ids.join(",")}'),
+                  afterInsertMultiple: (_, docs) {
+                    final ids = docs.map((doc) => doc['id']).join(',');
+                    calls.add('afterInsertMultiple:$ids');
+                  },
+                ),
+              ],
+            )
+            ..insert({'id': 'old-1', 'title': 'Old 1'})
+            ..insert({'id': 'old-2', 'title': 'Old 2'});
       calls.clear();
 
       final ids = db.updateMultiple(
@@ -165,53 +169,55 @@ void main() {
       ]);
     });
 
-    test('upsertMultiple runs upsertMultiple hooks around nested operations',
-        () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeUpsertMultiple: (_, docs) =>
-                calls.add('beforeUpsertMultiple:${docs.length}'),
-            afterUpsertMultiple: (_, ids) =>
-                calls.add('afterUpsertMultiple:${ids.join(",")}'),
-            beforeUpdateMultiple: (_, ids) =>
-                calls.add('beforeUpdateMultiple:${ids.join(",")}'),
-            afterUpdateMultiple: (_, ids) =>
-                calls.add('afterUpdateMultiple:${ids.join(",")}'),
-            beforeRemoveMultiple: (_, ids) =>
-                calls.add('beforeRemoveMultiple:${ids.join(",")}'),
-            afterRemoveMultiple: (_, ids) =>
-                calls.add('afterRemoveMultiple:${ids.join(",")}'),
-            afterInsertMultiple: (_, docs) {
-              final ids = docs.map((doc) => doc['id']).join(',');
-              calls.add('afterInsertMultiple:$ids');
-            },
-          ),
-        ],
-      )..insert({'id': 'doc-1', 'title': 'Old'});
-      calls.clear();
+    test(
+      'upsertMultiple runs upsertMultiple hooks around nested operations',
+      () {
+        db = Searchlight.create(
+          schema: Schema({
+            'title': const TypedField(SchemaType.string),
+          }),
+          plugins: [
+            SearchlightPlugin(
+              name: 'hooks',
+              beforeUpsertMultiple: (_, docs) =>
+                  calls.add('beforeUpsertMultiple:${docs.length}'),
+              afterUpsertMultiple: (_, ids) =>
+                  calls.add('afterUpsertMultiple:${ids.join(",")}'),
+              beforeUpdateMultiple: (_, ids) =>
+                  calls.add('beforeUpdateMultiple:${ids.join(",")}'),
+              afterUpdateMultiple: (_, ids) =>
+                  calls.add('afterUpdateMultiple:${ids.join(",")}'),
+              beforeRemoveMultiple: (_, ids) =>
+                  calls.add('beforeRemoveMultiple:${ids.join(",")}'),
+              afterRemoveMultiple: (_, ids) =>
+                  calls.add('afterRemoveMultiple:${ids.join(",")}'),
+              afterInsertMultiple: (_, docs) {
+                final ids = docs.map((doc) => doc['id']).join(',');
+                calls.add('afterInsertMultiple:$ids');
+              },
+            ),
+          ],
+        )..insert({'id': 'doc-1', 'title': 'Old'});
+        calls.clear();
 
-      final ids = db.upsertMultiple([
-        {'id': 'doc-1', 'title': 'Updated'},
-        {'id': 'doc-2', 'title': 'Inserted'},
-      ]);
+        final ids = db.upsertMultiple([
+          {'id': 'doc-1', 'title': 'Updated'},
+          {'id': 'doc-2', 'title': 'Inserted'},
+        ]);
 
-      expect(ids, <String>['doc-1', 'doc-2']);
-      expect(calls, <String>[
-        'beforeUpsertMultiple:2',
-        'beforeUpdateMultiple:doc-1',
-        'beforeRemoveMultiple:doc-1',
-        'afterRemoveMultiple:doc-1',
-        'afterInsertMultiple:doc-1',
-        'afterUpdateMultiple:doc-1',
-        'afterInsertMultiple:doc-2',
-        'afterUpsertMultiple:doc-1,doc-2',
-      ]);
-    });
+        expect(ids, <String>['doc-1', 'doc-2']);
+        expect(calls, <String>[
+          'beforeUpsertMultiple:2',
+          'beforeUpdateMultiple:doc-1',
+          'beforeRemoveMultiple:doc-1',
+          'afterRemoveMultiple:doc-1',
+          'afterInsertMultiple:doc-1',
+          'afterUpdateMultiple:doc-1',
+          'afterInsertMultiple:doc-2',
+          'afterUpsertMultiple:doc-1,doc-2',
+        ]);
+      },
+    );
 
     test('upsertMultiple reuses generated IDs for inserted documents', () {
       db = Searchlight.create(
@@ -242,7 +248,7 @@ void main() {
           plugins: [
             SearchlightPlugin(
               name: 'hooks',
-              afterInsertMultiple: (_, __) async {
+              afterInsertMultiple: (_, _) async {
                 sideEffectRan = true;
               },
             ),
@@ -260,32 +266,34 @@ void main() {
       },
     );
 
-    test('insertMultiple rejects non-async Future-returning top-level hooks',
-        () {
-      Future<void> futureHook(Object _, List<SearchlightRecord> __) {
-        return Future<void>.value();
-      }
+    test(
+      'insertMultiple rejects non-async Future-returning top-level hooks',
+      () {
+        Future<void> futureHook(Object _, List<SearchlightRecord> _) {
+          return Future<void>.value();
+        }
 
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            afterInsertMultiple: futureHook,
-          ),
-        ],
-      );
+        db = Searchlight.create(
+          schema: Schema({
+            'title': const TypedField(SchemaType.string),
+          }),
+          plugins: [
+            SearchlightPlugin(
+              name: 'hooks',
+              afterInsertMultiple: futureHook,
+            ),
+          ],
+        );
 
-      expect(
-        () => db.insertMultiple([
-          {'id': 'doc-1', 'title': 'One'},
-        ]),
-        throwsA(isA<UnsupportedError>()),
-      );
-      expect(db.count, 0);
-    });
+        expect(
+          () => db.insertMultiple([
+            {'id': 'doc-1', 'title': 'One'},
+          ]),
+          throwsA(isA<UnsupportedError>()),
+        );
+        expect(db.count, 0);
+      },
+    );
 
     test(
       'upsertMultiple rejects async nested batch hooks before any hook runs',
@@ -299,10 +307,10 @@ void main() {
           plugins: [
             SearchlightPlugin(
               name: 'hooks',
-              beforeUpsertMultiple: (_, __) {
+              beforeUpsertMultiple: (_, _) {
                 beforeUpsertMultipleRan = true;
               },
-              afterUpdateMultiple: (_, __) async {},
+              afterUpdateMultiple: (_, _) async {},
             ),
           ],
         )..insert({'id': 'doc-1', 'title': 'Old'});
@@ -328,7 +336,7 @@ void main() {
         plugins: [
           SearchlightPlugin(
             name: 'hooks',
-            afterInsert: (_, __, ___) async {
+            afterInsert: (_, _, _) async {
               sideEffectRan = true;
             },
           ),
@@ -353,7 +361,7 @@ void main() {
         plugins: [
           SearchlightPlugin(
             name: 'hooks',
-            afterRemove: (_, __, ___) async {
+            afterRemove: (_, _, _) async {
               sideEffectRan = true;
             },
           ),
@@ -378,7 +386,7 @@ void main() {
         plugins: [
           SearchlightPlugin(
             name: 'hooks',
-            afterUpdate: (_, __, ___) async {
+            afterUpdate: (_, _, _) async {
               sideEffectRan = true;
             },
           ),
@@ -399,21 +407,22 @@ void main() {
       () {
         var sideEffectRan = false;
 
-        db = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-          }),
-          plugins: [
-            SearchlightPlugin(
-              name: 'hooks',
-              afterRemoveMultiple: (_, __) async {
-                sideEffectRan = true;
-              },
-            ),
-          ],
-        )
-          ..insert({'id': 'doc-1', 'title': 'One'})
-          ..insert({'id': 'doc-2', 'title': 'Two'});
+        db =
+            Searchlight.create(
+                schema: Schema({
+                  'title': const TypedField(SchemaType.string),
+                }),
+                plugins: [
+                  SearchlightPlugin(
+                    name: 'hooks',
+                    afterRemoveMultiple: (_, _) async {
+                      sideEffectRan = true;
+                    },
+                  ),
+                ],
+              )
+              ..insert({'id': 'doc-1', 'title': 'One'})
+              ..insert({'id': 'doc-2', 'title': 'Two'});
 
         expect(
           () => db.removeMultiple(<String>['doc-1', 'doc-2']),
@@ -429,21 +438,22 @@ void main() {
       () {
         var sideEffectRan = false;
 
-        db = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-          }),
-          plugins: [
-            SearchlightPlugin(
-              name: 'hooks',
-              afterUpdateMultiple: (_, __) async {
-                sideEffectRan = true;
-              },
-            ),
-          ],
-        )
-          ..insert({'id': 'old-1', 'title': 'Old 1'})
-          ..insert({'id': 'old-2', 'title': 'Old 2'});
+        db =
+            Searchlight.create(
+                schema: Schema({
+                  'title': const TypedField(SchemaType.string),
+                }),
+                plugins: [
+                  SearchlightPlugin(
+                    name: 'hooks',
+                    afterUpdateMultiple: (_, _) async {
+                      sideEffectRan = true;
+                    },
+                  ),
+                ],
+              )
+              ..insert({'id': 'old-1', 'title': 'Old 1'})
+              ..insert({'id': 'old-2', 'title': 'Old 2'});
 
         expect(
           () => db.updateMultiple(

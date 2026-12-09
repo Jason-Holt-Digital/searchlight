@@ -97,8 +97,10 @@ Future<void> main(List<String> args) async {
         }
         ..['cases'] = results;
       for (final r in failures) {
-        stderr.writeln('FAIL ${r['id']}: missed ${r['missed']}, '
-            'wrong ${r['wrong']}, counts match ${r['countsMatchHits']}');
+        stderr.writeln(
+          'FAIL ${r['id']}: missed ${r['missed']}, '
+          'wrong ${r['wrong']}, counts match ${r['countsMatchHits']}',
+        );
       }
       if (failures.isNotEmpty) exitCode = 1;
     case 'check':
@@ -121,8 +123,9 @@ Future<void> main(List<String> args) async {
               pages: (engines[2] as DiskEngine).collection,
             ),
       ];
-      final indexFailures =
-          indexCases.where((r) => r['result'] != 'ok').toList();
+      final indexFailures = indexCases
+          .where((r) => r['result'] != 'ok')
+          .toList();
       report
         ..addAll(_corpusSize(books))
         ..['summary'] = {
@@ -145,8 +148,12 @@ Future<void> main(List<String> args) async {
     case 'diff':
       final books = loadCorpus(corpusDir);
       final [searchlight, fts5, disk] = await _buildEngines(books);
-      final (report: diff, :differ) =
-          diffEngines(queries, searchlight, fts5, disk);
+      final (report: diff, :differ) = diffEngines(
+        queries,
+        searchlight,
+        fts5,
+        disk,
+      );
       report
         ..addAll(_corpusSize(books))
         ..addAll(diff);
@@ -163,12 +170,13 @@ Future<void> main(List<String> args) async {
           rounds: int.parse(options['rounds'] ?? '5'),
           engines: (options['engines'] ?? 'searchlight,fts5,disk').split(','),
           addBook: options['add-book'],
-          dataDir: options['data'] ??
+          dataDir:
+              options['data'] ??
               Directory.systemTemp.createTempSync('searchbench').path,
           baseline: baseline == null
               ? null
               : jsonDecode(File(baseline).readAsStringSync())
-                  as Map<String, Object?>,
+                    as Map<String, Object?>,
         ),
       );
     case 'expect':
@@ -214,13 +222,13 @@ Future<void> main(List<String> args) async {
 Directory? _diskDir;
 
 Object? _withoutExcerpts(Object? json) => switch (json) {
-      Map() => {
-          for (final MapEntry(:key, :value) in json.entries)
-            if (key != 'excerpt') key: _withoutExcerpts(value),
-        },
-      List() => json.map(_withoutExcerpts).toList(),
-      _ => json,
-    };
+  Map() => {
+    for (final MapEntry(:key, :value) in json.entries)
+      if (key != 'excerpt') key: _withoutExcerpts(value),
+  },
+  List() => json.map(_withoutExcerpts).toList(),
+  _ => json,
+};
 
 Future<List<Engine>> _buildEngines(List<Book> books) async {
   final engines = <Engine>[
@@ -237,6 +245,6 @@ Future<List<Engine>> _buildEngines(List<Book> books) async {
 }
 
 Map<String, Object?> _corpusSize(List<Book> books) => {
-      'books': books.length,
-      'pages': books.fold<int>(0, (n, b) => n + b.pages.length),
-    };
+  'books': books.length,
+  'pages': books.fold<int>(0, (n, b) => n + b.pages.length),
+};

@@ -25,10 +25,9 @@ Map<String, Ranges> _matches(Searchlight db, String query, String id) => db
     .matches;
 
 Set<String> _ids(Searchlight db, String query) => {
-      for (final hit
-          in db.search(query: Query.parse(query), limit: db.count).hits)
-        hit.id,
-    };
+  for (final hit in db.search(query: Query.parse(query), limit: db.count).hits)
+    hit.id,
+};
 
 void main() {
   group('search(Query) match ranges', () {
@@ -53,8 +52,7 @@ void main() {
       });
     });
 
-    test(
-        'a hyphenated word also indexes its joined form, which spans '
+    test('a hyphenated word also indexes its joined form, which spans '
         'both halves', () {
       final db = _db()..insert({'id': 'a', 'body': 'grid-based movement'});
       expect(_matches(db, 'gridbased', 'a'), {
@@ -91,24 +89,25 @@ void main() {
     });
 
     test('a field a property resolver reads from elsewhere has no ranges', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'body': const TypedField(SchemaType.string),
-        }),
-        components: SearchlightComponents(
-          getDocumentProperties: (doc, paths) => {
-            for (final path in paths)
-              path: path == 'title'
-                  ? (doc['payload']! as Map<String, Object?>)['headline']
-                  : doc[path],
-          },
-        ),
-      )..insert({
-          'id': 'a',
-          'payload': {'headline': 'Ember Lance'},
-          'body': 'ember',
-        });
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'body': const TypedField(SchemaType.string),
+            }),
+            components: SearchlightComponents(
+              getDocumentProperties: (doc, paths) => {
+                for (final path in paths)
+                  path: path == 'title'
+                      ? (doc['payload']! as Map<String, Object?>)['headline']
+                      : doc[path],
+              },
+            ),
+          )..insert({
+            'id': 'a',
+            'payload': {'headline': 'Ember Lance'},
+            'body': 'ember',
+          });
       expect(_matches(db, 'ember', 'a'), {
         'body': [(start: 0, end: 5)],
       });
@@ -188,17 +187,19 @@ void main() {
       expect(_ids(db, 'studies'), {'a'});
     });
 
-    test('a removed document stops matching, and adding it back restores it',
-        () {
-      final db = _db()
-        ..insert({'id': 'a', 'body': 'owlbear den'})
-        ..insert({'id': 'b', 'body': 'owlbear tracks'})
-        ..remove('a');
-      expect(_ids(db, 'owlbear den'), isEmpty);
-      expect(_ids(db, 'owlbear'), {'b'});
-      db.insert({'id': 'a', 'body': 'owlbear den'});
-      expect(_ids(db, 'owlbear den'), {'a'});
-    });
+    test(
+      'a removed document stops matching, and adding it back restores it',
+      () {
+        final db = _db()
+          ..insert({'id': 'a', 'body': 'owlbear den'})
+          ..insert({'id': 'b', 'body': 'owlbear tracks'})
+          ..remove('a');
+        expect(_ids(db, 'owlbear den'), isEmpty);
+        expect(_ids(db, 'owlbear'), {'b'});
+        db.insert({'id': 'a', 'body': 'owlbear den'});
+        expect(_ids(db, 'owlbear den'), {'a'});
+      },
+    );
 
     test('a query with no words matches nothing', () {
       final db = _db()..insert({'id': 'a', 'body': 'anything'});

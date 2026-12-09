@@ -63,7 +63,7 @@ final class GroupReduce<T> {
 
   /// Reduces a list of search hits into a custom aggregation.
   final T Function(List<Object> values, T acc, SearchHit res, int index)
-      reducer;
+  reducer;
 
   /// Returns the initial accumulator value for a group of the given length.
   final T Function(int length) getInitialValue;
@@ -74,13 +74,12 @@ final class GroupReduce<T> {
 /// Supports multi-property grouping with Cartesian product, matching Orama's
 /// `GroupByParams` which accepts `properties: string[]`.
 final class GroupBy {
-  /// Creates a [GroupBy] on a single [field] with the given [limit] per group.
+  /// Creates a [GroupBy] on a single `field` with the given [limit] per group.
   ///
   /// This is the backward-compatible constructor. For multi-property grouping,
   /// use [GroupBy.properties].
-  const GroupBy({required String field, required this.limit, this.reduce})
-      : properties = null,
-        _field = field;
+  const GroupBy({required String this._field, required this.limit, this.reduce})
+    : properties = null;
 
   /// Creates a [GroupBy] on multiple [properties] with the given [limit].
   ///

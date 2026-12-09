@@ -149,8 +149,7 @@ List<GroupResult> getGroups({
         List<SearchHit> acc,
         SearchHit res,
         int index,
-      ) =>
-          reduce.reducer(group.values, acc, res, index);
+      ) => reduce.reducer(group.values, acc, res, index);
       var accumulator = reduce.getInitialValue(docs.length);
       for (var i = 0; i < docs.length; i++) {
         accumulator = func(accumulator, docs[i], i);

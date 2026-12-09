@@ -32,32 +32,32 @@ void main() {
       expect(words, isEmpty);
     });
 
-    test('default Tokenizer does NOT auto-apply stop words (matches Orama)',
-        () {
-      // Orama's tokenizer defaults to NO stop word filtering.
-      // Stop words must be explicitly opted in.
-      final tokenizer = Tokenizer(language: 'german');
-      final tokens = tokenizer.tokenize('der hund die katze');
-      // All tokens preserved — no auto-filtering
-      expect(tokens, contains('der'));
-      expect(tokens, contains('die'));
-      expect(tokens, contains('hund'));
-      expect(tokens, contains('katze'));
-    });
+    test(
+      'default Tokenizer does NOT auto-apply stop words (matches Orama)',
+      () {
+        final tokenizer = Tokenizer(language: 'german');
+        final tokens = tokenizer.tokenize('der hund die katze');
+        expect(tokens, contains('der'));
+        expect(tokens, contains('die'));
+        expect(tokens, contains('hund'));
+        expect(tokens, contains('katze'));
+      },
+    );
 
-    test('Tokenizer with useDefaultStopWords: true auto-filters stop words',
-        () {
-      final tokenizer = Tokenizer(
-        language: 'german',
-        useDefaultStopWords: true,
-      );
-      // 'der' and 'die' are German stop words, should be filtered
-      final tokens = tokenizer.tokenize('der hund die katze');
-      expect(tokens, isNot(contains('der')));
-      expect(tokens, isNot(contains('die')));
-      expect(tokens, contains('hund'));
-      expect(tokens, contains('katze'));
-    });
+    test(
+      'Tokenizer with useDefaultStopWords: true auto-filters stop words',
+      () {
+        final tokenizer = Tokenizer(
+          language: 'german',
+          useDefaultStopWords: true,
+        );
+        final tokens = tokenizer.tokenize('der hund die katze');
+        expect(tokens, isNot(contains('der')));
+        expect(tokens, isNot(contains('die')));
+        expect(tokens, contains('hund'));
+        expect(tokens, contains('katze'));
+      },
+    );
 
     test('Tokenizer with explicit stopWords overrides built-in list', () {
       // German built-in has 'der', 'die', 'das'. Override with custom list.
@@ -133,13 +133,14 @@ void main() {
     });
 
     test('"a" drops out of a search that has other words', () {
-      final db = Searchlight.create(
-        schema: Schema({'title': const TypedField(SchemaType.string)}),
-        tokenizer: englishTokenizer(),
-      )
-        ..insert({'title': 'a dragon'})
-        ..insert({'title': 'dragon rider'})
-        ..insert({'title': 'an apple'});
+      final db =
+          Searchlight.create(
+              schema: Schema({'title': const TypedField(SchemaType.string)}),
+              tokenizer: englishTokenizer(),
+            )
+            ..insert({'title': 'a dragon'})
+            ..insert({'title': 'dragon rider'})
+            ..insert({'title': 'an apple'});
 
       expect(db.search(query: Query.parse('a dragon')).hits, hasLength(2));
       // Alone, it is searched as a plain word.

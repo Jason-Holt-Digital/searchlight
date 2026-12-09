@@ -6,13 +6,14 @@ void main() {
     test(
       'raw HTML is indexed as plain text, including markup tokens',
       () async {
-        final db = Searchlight.create(
-          schema: Schema({
-            'content': const TypedField(SchemaType.string),
-          }),
-        )..insert({
-            'content': '<h1 class="hero">Ember Lance</h1><p>Fire spell</p>',
-          });
+        final db =
+            Searchlight.create(
+              schema: Schema({
+                'content': const TypedField(SchemaType.string),
+              }),
+            )..insert({
+              'content': '<h1 class="hero">Ember Lance</h1><p>Fire spell</p>',
+            });
 
         final visibleText = db.search(
           query: Query.parse('ember'),
@@ -37,14 +38,15 @@ void main() {
       'raw Markdown is indexed as plain text, '
       'including link destination tokens',
       () async {
-        final db = Searchlight.create(
-          schema: Schema({
-            'content': const TypedField(SchemaType.string),
-          }),
-        )..insert({
-            'content':
-                '# Ember Lance\n\nSee [spell notes](/spells/ember-lance).',
-          });
+        final db =
+            Searchlight.create(
+              schema: Schema({
+                'content': const TypedField(SchemaType.string),
+              }),
+            )..insert({
+              'content':
+                  '# Ember Lance\n\nSee [spell notes](/spells/ember-lance).',
+            });
 
         final visibleText = db.search(
           query: Query.parse('notes'),
