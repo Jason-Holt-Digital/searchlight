@@ -136,9 +136,7 @@ void main() {
       final db = Searchlight.create(
         schema: Schema({'title': const TypedField(SchemaType.string)}),
         tokenizer: englishTokenizer(),
-      );
-      addTearDown(db.dispose);
-      db
+      )
         ..insert({'title': 'a dragon'})
         ..insert({'title': 'dragon rider'})
         ..insert({'title': 'an apple'});

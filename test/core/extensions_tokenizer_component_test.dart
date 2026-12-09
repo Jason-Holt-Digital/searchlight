@@ -14,8 +14,6 @@ void main() {
       )
         ..insert({'id': 'doc-1', 'title': 'the ember lance'})
         ..insert({'id': 'doc-2', 'title': 'lance'});
-      addTearDown(db.dispose);
-
       expect(
         db.search(
           query: Query.parse('the lance'),
@@ -59,8 +57,6 @@ void main() {
           'id': 'doc-1',
           'title': 'Ember Lance',
         });
-      addTearDown(original.dispose);
-
       expect(
         () => Searchlight.fromJson(
           original.toJson(),

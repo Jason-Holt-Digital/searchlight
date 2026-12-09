@@ -101,85 +101,57 @@ void main() {
       };
     });
 
-    test('title match query', () async {
+    test('title match query', () {
       final db = _createDbFromFixture(fixture);
-      try {
-        _assertExpectation(db, _expectationByName(byName, 'title match query'));
-      } finally {
-        await db.dispose();
-      }
+      _assertExpectation(db, _expectationByName(byName, 'title match query'));
     });
 
-    test('content match query', () async {
+    test('content match query', () {
       final db = _createDbFromFixture(fixture);
-      try {
-        _assertExpectation(
-          db,
-          _expectationByName(byName, 'content match query'),
-        );
-      } finally {
-        await db.dispose();
-      }
+      _assertExpectation(
+        db,
+        _expectationByName(byName, 'content match query'),
+      );
     });
 
-    test('mixed properties query', () async {
+    test('mixed properties query', () {
       final db = _createDbFromFixture(fixture);
-      try {
-        _assertExpectation(
-          db,
-          _expectationByName(byName, 'mixed properties query'),
-        );
-      } finally {
-        await db.dispose();
-      }
+      _assertExpectation(
+        db,
+        _expectationByName(byName, 'mixed properties query'),
+      );
     });
 
-    test('enum filter and highlight query', () async {
+    test('enum filter and highlight query', () {
       final db = _createDbFromFixture(fixture);
-      try {
-        _assertExpectation(
-          db,
-          _expectationByName(byName, 'enum filter and highlight query'),
-        );
-      } finally {
-        await db.dispose();
-      }
+      _assertExpectation(
+        db,
+        _expectationByName(byName, 'enum filter and highlight query'),
+      );
     });
 
-    test('properties exclude url yields no hits', () async {
+    test('properties exclude url yields no hits', () {
       final db = _createDbFromFixture(fixture);
-      try {
-        _assertExpectation(
-          db,
-          _expectationByName(byName, 'properties exclude url yields no hits'),
-        );
-      } finally {
-        await db.dispose();
-      }
+      _assertExpectation(
+        db,
+        _expectationByName(byName, 'properties exclude url yields no hits'),
+      );
     });
 
-    test('properties include url yields hit', () async {
+    test('properties include url yields hit', () {
       final db = _createDbFromFixture(fixture);
-      try {
-        _assertExpectation(
-          db,
-          _expectationByName(byName, 'properties include url yields hit'),
-        );
-      } finally {
-        await db.dispose();
-      }
+      _assertExpectation(
+        db,
+        _expectationByName(byName, 'properties include url yields hit'),
+      );
     });
 
-    test('where filter excludes natural match', () async {
+    test('where filter excludes natural match', () {
       final db = _createDbFromFixture(fixture);
-      try {
-        _assertExpectation(
-          db,
-          _expectationByName(byName, 'where filter excludes natural match'),
-        );
-      } finally {
-        await db.dispose();
-      }
+      _assertExpectation(
+        db,
+        _expectationByName(byName, 'where filter excludes natural match'),
+      );
     });
   });
 }

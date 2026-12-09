@@ -18,8 +18,6 @@ void main() {
           ),
         ],
       );
-      addTearDown(db.dispose);
-
       expect(db.algorithm, SearchAlgorithm.bm25);
       expect(db.indexAlgorithm, SearchAlgorithm.pt15);
     });
@@ -37,8 +35,6 @@ void main() {
           ),
         ],
       )..insert({'id': 'doc-1', 'title': 'hello world'});
-      addTearDown(db.dispose);
-
       final results = db.search(query: Query.parse('hel'));
 
       expect(results.count, 1);

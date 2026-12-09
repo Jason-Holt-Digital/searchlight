@@ -12,10 +12,6 @@ void main() {
       calls = <String>[];
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
-
     test('insert runs beforeInsert then afterInsert', () {
       db = Searchlight.create(
         schema: Schema({

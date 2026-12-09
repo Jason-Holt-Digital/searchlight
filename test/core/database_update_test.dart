@@ -18,10 +18,6 @@ void main() {
       );
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
-
     test('replaces a document and returns a new ID', () {
       db.insert({
         'id': 'doc-1',
@@ -131,10 +127,6 @@ void main() {
           'price': const TypedField(SchemaType.number),
         }),
       );
-    });
-
-    tearDown(() async {
-      await db.dispose();
     });
 
     test('replaces multiple documents and returns new IDs', () {

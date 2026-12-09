@@ -51,7 +51,7 @@ with `Query.parse`, and slice matched word ranges straight from `hit.matches`:
 ```dart
 import 'package:searchlight/searchlight.dart';
 
-Future<void> main() async {
+void main() {
   final db = Searchlight.create(
     stemming: true,
     useDefaultStopWords: true,
@@ -89,8 +89,6 @@ Future<void> main() async {
     print('$title (${hit.score.toStringAsFixed(2)}): $words');
     // Ember Lance (...): [ignites, brush]
   }
-
-  await db.dispose();
 }
 ```
 
@@ -373,7 +371,6 @@ Future<void> saveAndRestore(Searchlight db, String path) async {
   final restored = await Searchlight.restore(storage: storage);
   final hits = restored.search(query: Query.parse('ember')).hits;
   print('Restored ${restored.count} docs, found ${hits.length}');
-  await restored.dispose();
 }
 ```
 
@@ -740,8 +737,6 @@ Constraints:
 
 - Hooks are synchronous only; registering an `async` hook throws
   `UnsupportedError` before mutations or search run.
-- `beforeInsertMultiple`, `beforeLoad`, and `afterLoad` exist on
-  `SearchlightPlugin` but are not dispatched.
 - Conflicting component registrations throw `ExtensionResolutionException`.
 - Providing both a direct `tokenizer` and `components.tokenizer`, or combining
   either with `language` or built-in tokenizer options on `Searchlight.create`,

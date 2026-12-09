@@ -25,16 +25,14 @@ still incomplete.
 
 `SearchlightPlugin` currently exposes these callback shapes:
 
-- `afterCreate`: `(db) -> FutureOr<void>`
-- single-record hooks:
-  `(db, id, doc) -> FutureOr<void>`
-- multiple-doc hooks:
-  `(db, docs) -> FutureOr<void>`
-- multiple-id hooks:
-  `(db, ids) -> FutureOr<void>`
-- `beforeSearch`: `(db, params, language) -> FutureOr<void>`
-- `afterSearch`: `(db, params, language, results) -> FutureOr<void>`
-- load hooks: `(db, raw) -> FutureOr<void>`
+- `afterCreate`: `(db) -> void`
+- single-record hooks: `(db, id, doc) -> void`
+- multiple-doc hooks: `(db, docs) -> void`
+- multiple-id hooks: `(db, ids) -> void`
+- `beforeSearch`: `(db, params, language) -> void`
+- `afterSearch`: `(db, params, language, results) -> void`
+
+An async hook throws `UnsupportedError` before the operation runs.
 
 ### Runtime behavior that is working
 
@@ -136,22 +134,11 @@ Searchlight's pinning component now participates in persistence:
 
 ## Important gaps and non-parity areas
 
-### Public hook names that are not fully wired
+### Orama hooks Searchlight omits
 
-These hooks are publicly declared but not currently dispatched by Searchlight's
-database runtime:
-
-- `beforeInsertMultiple`
-- `beforeLoad`
-- `afterLoad`
-
-`beforeInsertMultiple` is intentionally left reserved because the current
-Orama source declares it but does not dispatch it inside `insertMultiple()`.
-
-### Missing Orama hook names
-
-No currently-tracked hook names are missing from Searchlight's public
-extension surface. The remaining gaps are about dispatch behavior, not naming.
+`beforeInsertMultiple`, `beforeLoad` and `afterLoad` are not offered. Orama
+declares them but does not dispatch them, so Searchlight removed them in
+0.4.0 rather than accept hooks that never run.
 
 ### Async plugin/component initialization
 

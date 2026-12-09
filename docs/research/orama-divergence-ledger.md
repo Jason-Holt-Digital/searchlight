@@ -95,15 +95,14 @@ intentional divergence or an unresolved gap.
   path. Searchlight records extension compatibility metadata and fails fast on
   mismatched restore graphs instead of relying on the caller to recreate the
   right plugin/component setup manually.
+- Searchlight omits `beforeInsertMultiple`, `beforeLoad` and `afterLoad`.
+  Orama declares them but does not dispatch them.
 - Searchlight intentionally keeps async plugins and async component factories
   unsupported. Orama's types allow them, but the current runtime does not
   await them during `create()`, so Searchlight treats them as non-contractual.
 
 ## Remaining gaps before publish-ready parity claims
 
-- `beforeInsertMultiple`, `beforeLoad`, and `afterLoad` are public in the
-  Searchlight hook surface but are not currently dispatched because the current
-  Orama runtime does not visibly dispatch them either
 
 ## Extension detail
 

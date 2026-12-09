@@ -99,7 +99,7 @@ final class SearchlightEngine implements Engine {
   Future<void> save() => _db.persist(storage: FileStorage(path: _file!));
 
   @override
-  Future<void> close() => _db.dispose();
+  Future<void> close() async {}
 }
 
 /// The disk collection, one group per book. [addBook] writes a book whole;

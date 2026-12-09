@@ -18,10 +18,6 @@ void main() {
       );
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
-
     test('insert returns a String external ID and increments count', () {
       final id = db.insert({'title': 'Hello', 'price': 9.99});
       expect(id, isA<String>());

@@ -143,38 +143,6 @@ void main() {
       expect(doc2.getNumber('rating'), equals(3));
     });
 
-    test('fromJson restores without dispatching load hooks', () {
-      final calls = <String>[];
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeLoad: (_, __) => calls.add('beforeLoad'),
-            afterLoad: (_, __) => calls.add('afterLoad'),
-          ),
-        ],
-      )..insert({'id': 'doc-1', 'title': 'Hello'});
-      final json = db.toJson();
-
-      final restored = Searchlight.fromJson(
-        json,
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeLoad: (_, __) => calls.add('beforeLoad'),
-            afterLoad: (_, __) => calls.add('afterLoad'),
-          ),
-        ],
-      );
-
-      expect(calls, isEmpty);
-      expect(restored.count, 1);
-      expect(restored.getById('doc-1'), isNotNull);
-    });
-
     test('fromJson restores with a compatible plugin and component graph', () {
       final index = _testIndexComponent('test.index.compat');
       final sorter = _testSorterComponent('test.sorter.compat');
@@ -298,39 +266,6 @@ void main() {
           ),
         ),
       );
-    });
-
-    test('fromJson ignores async load hooks because load hooks are not wired',
-        () {
-      var sideEffectRan = false;
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeLoad: (_, __) async {
-              sideEffectRan = true;
-            },
-          ),
-        ],
-      )..insert({'id': 'doc-1', 'title': 'Hello'});
-      final json = db.toJson();
-
-      final restored = Searchlight.fromJson(
-        json,
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeLoad: (_, __) async {
-              sideEffectRan = true;
-            },
-          ),
-        ],
-      );
-      expect(sideEffectRan, isFalse);
-      expect(restored.count, 1);
     });
 
     test('round-trip search works on restored database (BM25)', () {

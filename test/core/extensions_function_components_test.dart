@@ -12,8 +12,6 @@ void main() {
           getDocumentIndexId: (doc) => 'slug:${doc['slug']}',
         ),
       );
-      addTearDown(db.dispose);
-
       final id = db.insert({
         'slug': 'ember-lance',
         'title': 'Ember Lance',
@@ -38,8 +36,6 @@ void main() {
           },
         ),
       );
-      addTearDown(db.dispose);
-
       expect(
         () => db.insert({
           'id': 'doc-1',
@@ -72,15 +68,12 @@ void main() {
               };
             },
           ),
-        );
-        addTearDown(db.dispose);
-
-        db.insert({
-          'id': 'doc-1',
-          'payload': {
-            'headline': 'Ember Lance',
-          },
-        });
+        )..insert({
+            'id': 'doc-1',
+            'payload': {
+              'headline': 'Ember Lance',
+            },
+          });
 
         final results = db.search(
           query: Query.parse('ember'),
@@ -103,13 +96,10 @@ void main() {
             formatted: 'custom:${elapsedNanoseconds >= 0}',
           ),
         ),
-      );
-      addTearDown(db.dispose);
-
-      db.insert({
-        'id': 'doc-1',
-        'title': 'Ember Lance',
-      });
+      )..insert({
+          'id': 'doc-1',
+          'title': 'Ember Lance',
+        });
 
       final results = db.search(
         query: Query.parse('ember'),

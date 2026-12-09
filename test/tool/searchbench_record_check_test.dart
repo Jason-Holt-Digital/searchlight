@@ -24,7 +24,6 @@ void main() {
         fields: record.fields,
       ),
     ]);
-    addTearDown(db.dispose);
     final [result] = checkRecords(
       records: [record],
       db: db,

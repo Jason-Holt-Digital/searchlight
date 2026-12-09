@@ -293,7 +293,7 @@ void main() {
         },
       );
 
-      final db = Searchlight.create(
+      Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
@@ -304,8 +304,6 @@ void main() {
           sorter: sorterComponent,
         ),
       );
-      addTearDown(db.dispose);
-
       expect(indexCreateCalls, 1);
       expect(sorterCreateCalls, 1);
       expect(capturedAlgorithm, SearchAlgorithm.qps);
@@ -343,11 +341,7 @@ void main() {
           sorter: sorterComponent,
         ),
       )..insert({'id': 'doc-1', 'title': 'One'});
-      addTearDown(db.dispose);
-
       final reindexed = db.reindex(algorithm: SearchAlgorithm.qps);
-      addTearDown(reindexed.dispose);
-
       expect(indexCreateCalls, 2);
       expect(sorterCreateCalls, 2);
       expect(reindexed.indexAlgorithm, SearchAlgorithm.qps);
@@ -368,7 +362,7 @@ void main() {
         );
       }
 
-      final db = Searchlight.create(
+      Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
           'meta': const NestedField({
@@ -377,7 +371,6 @@ void main() {
         }),
         plugins: [buildPlugin()],
       );
-      addTearDown(db.dispose);
     });
 
     test('reindex preserves plugin-provided index components', () {
@@ -396,11 +389,7 @@ void main() {
           'id': 'doc-1',
           'title': 'Ember Lance',
         });
-      addTearDown(db.dispose);
-
       final reindexed = db.reindex(algorithm: SearchAlgorithm.qps);
-      addTearDown(reindexed.dispose);
-
       expect(reindexed.indexAlgorithm, SearchAlgorithm.pt15);
       expect(reindexed.getById('doc-1'), isNotNull);
     });

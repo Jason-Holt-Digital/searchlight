@@ -6,8 +6,7 @@ void main() {
     Searchlight? db;
     Searchlight activeDb() => db!;
 
-    tearDown(() async {
-      await db?.dispose();
+    tearDown(() {
       db = null;
     });
 
@@ -188,8 +187,6 @@ void main() {
         ..insert({'id': 'doc2', 'title': 'more studies'});
 
       final restored = Searchlight.fromJson(activeDb().toJson());
-      addTearDown(restored.dispose);
-
       final stopWordResult = restored.search(
         query: Query.parse('the studies'),
         properties: const ['title'],
@@ -239,8 +236,6 @@ void main() {
             'id': 'doc1',
             'title': 'hello hello world',
           });
-        addTearDown(noDuplicatesDb.dispose);
-
         final allowDuplicatesDb = Searchlight.create(
           schema: Schema({
             'title': const TypedField(SchemaType.string),
@@ -250,8 +245,6 @@ void main() {
             'id': 'doc1',
             'title': 'hello hello world',
           });
-        addTearDown(allowDuplicatesDb.dispose);
-
         final noDuplicatesResult = noDuplicatesDb.search(
           query: Query.parse('hello'),
           properties: const ['title'],
