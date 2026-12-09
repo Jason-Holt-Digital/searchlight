@@ -3,4 +3,10 @@
 // found in the LICENSE file.
 
 /// A zero-cost type-safe wrapper for document identifiers.
-extension type const DocId(int id) implements int {}
+extension type const DocId(
+  /// The internal document id the wrapper holds.
+  int id,
+) implements int {
+  /// Wraps the internal document id [id].
+  this;
+}

@@ -46,6 +46,9 @@ abstract interface class SearchlightDocumentsStore {
 /// Default in-memory implementation used by Searchlight.
 final class InMemorySearchlightDocumentsStore
     implements SearchlightDocumentsStore {
+  /// Creates an empty store.
+  InMemorySearchlightDocumentsStore();
+
   final Map<DocId, Document> _documents = {};
   final Map<String, DocId> _externalToInternal = {};
   final Map<DocId, String> _internalToExternal = {};
@@ -87,10 +90,9 @@ final class InMemorySearchlightDocumentsStore
 
   @override
   Map<String, Object?> save() => <String, Object?>{
-        for (final entry in _documents.entries)
-          entry.key.id.toString():
-              Map<String, Object?>.from(entry.value.toMap()),
-      };
+    for (final entry in _documents.entries)
+      entry.key.id.toString(): Map<String, Object?>.from(entry.value.toMap()),
+  };
 
   @override
   bool store({

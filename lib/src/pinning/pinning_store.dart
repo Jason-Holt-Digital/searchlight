@@ -16,7 +16,7 @@ final class SearchlightPinCondition {
 
   /// Creates a contains-style query match.
   const SearchlightPinCondition.contains(this.pattern)
-      : anchoring = SearchlightPinAnchoring.contains;
+    : anchoring = SearchlightPinAnchoring.contains;
 
   /// Restores a condition from persisted JSON-compatible data.
   factory SearchlightPinCondition.fromJson(Map<String, Object?> json) {
@@ -47,9 +47,9 @@ final class SearchlightPinCondition {
 
   /// Serializes this condition to a JSON-compatible map.
   Map<String, Object?> toJson() => <String, Object?>{
-        'anchoring': anchoring.name,
-        'pattern': pattern,
-      };
+    'anchoring': anchoring.name,
+    'pattern': pattern,
+  };
 }
 
 /// A single document promotion within a pinning consequence.
@@ -82,9 +82,9 @@ final class SearchlightPinPromotion {
 
   /// Serializes this promotion to a JSON-compatible map.
   Map<String, Object?> toJson() => <String, Object?>{
-        'docId': docId,
-        'position': position,
-      };
+    'docId': docId,
+    'position': position,
+  };
 }
 
 /// The effect applied when a pinning rule matches a query.
@@ -116,10 +116,10 @@ final class SearchlightPinConsequence {
 
   /// Serializes this consequence to a JSON-compatible map.
   Map<String, Object?> toJson() => <String, Object?>{
-        'promote': [
-          for (final promotion in promote) promotion.toJson(),
-        ],
-      };
+    'promote': [
+      for (final promotion in promote) promotion.toJson(),
+    ],
+  };
 }
 
 /// A complete result-pinning rule.
@@ -165,11 +165,11 @@ final class SearchlightPinRule {
 
   /// Serializes this rule body to a JSON-compatible map.
   Map<String, Object?> toJson() => <String, Object?>{
-        'conditions': [
-          for (final condition in conditions) condition.toJson(),
-        ],
-        'consequence': consequence.toJson(),
-      };
+    'conditions': [
+      for (final condition in conditions) condition.toJson(),
+    ],
+    'consequence': consequence.toJson(),
+  };
 }
 
 /// Public contract for Searchlight pinning stores.
@@ -202,6 +202,9 @@ abstract interface class SearchlightPinningStore {
 
 /// Default in-memory pinning implementation used by Searchlight.
 final class InMemorySearchlightPinningStore implements SearchlightPinningStore {
+  /// Creates an empty store.
+  InMemorySearchlightPinningStore();
+
   final Map<String, SearchlightPinRule> _rules = {};
 
   @override
@@ -232,8 +235,8 @@ final class InMemorySearchlightPinningStore implements SearchlightPinningStore {
 
   @override
   List<Object?> save() => <Object?>[
-        for (final rule in _rules.values) [rule.id, rule.toJson()],
-      ];
+    for (final rule in _rules.values) [rule.id, rule.toJson()],
+  ];
 
   @override
   bool updatePin(SearchlightPinRule rule) {
