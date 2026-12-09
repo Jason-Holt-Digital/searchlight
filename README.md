@@ -353,9 +353,8 @@ Searchlight buildWithQps(Schema schema) {
 }
 ```
 
-`reindex` copies all documents and pinning rules into a new instance (leaving
-the original unchanged) and throws `StateError` if the database was created
-with an injected `tokenizer` or custom `stemmer`.
+`reindex` copies all documents and pinning rules into a new instance with the
+same tokenizer, leaving the original unchanged.
 
 ### Persistence
 
@@ -381,11 +380,10 @@ Future<void> saveAndRestore(Searchlight db, String path) async {
 - For web or custom stores, implement `SearchlightStorage`, or call `toJson()` /
   `Searchlight.fromJson(...)` or CBOR `serialize()` /
   `Searchlight.deserialize(...)` directly.
-- Tokenizer options passed to `Searchlight.create` (`stemming`, `stopWords`,
-  `useDefaultStopWords`, `allowDuplicates`, `tokenizeSkipProperties`,
-  `stemmerSkipProperties`) round-trip through snapshots. Databases created with
-  an injected `tokenizer` instance or custom `stemmer` callback throw
-  `SerializationException` on `toJson`, `serialize`, and `persist`.
+- The tokenizer passed to `Searchlight.create` round-trips through snapshots:
+  language, stemming, stop words, `allowDuplicates`, `tokenizeSkipProperties`
+  and `stemmerSkipProperties`. A tokenizer with a custom `stemmer` callback
+  throws `SerializationException` on `toJson`, `serialize`, and `persist`.
 - Snapshot format version is `currentFormatVersion` (`3`). Older snapshots from
   0.2.x throw `SerializationException` and must be rebuilt from source records.
 
@@ -493,8 +491,9 @@ void indexAndSearchPages(String directory) {
   `language`, or `stemming`), or corrupt JSON, `open` and `refresh` open empty
   (`groups` is empty) with `needsRebuild == true`. Re-index all groups; the
   next write starts a fresh index and clears `needsRebuild`. Stop-word settings
-  do not trigger a rebuild because pages are indexed with stop words kept;
-  custom `stemmer` callbacks cannot be distinguished from built-in stemmers.
+  do not trigger a rebuild because pages are indexed with stop words kept.
+  `open` throws `ArgumentError` for a tokenizer with a custom `stemmer` or
+  skip properties, which the manifest cannot record.
 - **Missing or damaged segment files**: Segments are validated lazily when
   `search`, `pageText`, `putBatch`, or `finishGroup` reads them (not on
   `open`). Instead of crashing or clearing the collection, `DiskCollection`
@@ -729,7 +728,7 @@ Pass `plugins` (`List<SearchlightPlugin<Object?>>`) or `components`
   `afterUpdateMultiple`, `beforeUpsertMultiple`, `afterUpsertMultiple`,
   `beforeSearch`, `afterSearch`.
 - **Component overrides** (`SearchlightComponents` or
-  `SearchlightPlugin.getComponents`): `tokenizer`, `index`, `sorter`,
+  `SearchlightPlugin.getComponents`): `index`, `sorter`,
   `documentsStore`, `pinning`, `validateSchema`, `getDocumentIndexId`,
   `getDocumentProperties`, `formatElapsedTime`.
 

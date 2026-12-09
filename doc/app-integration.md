@@ -25,15 +25,13 @@ If you also want snippets, marked ranges, or HTML `<mark>` output, install the
 companion package `searchlight_highlight`. If you want reusable Markdown or
 HTML extraction, install `searchlight_parsedoc`.
 
-At the `Searchlight` database level, `Searchlight.create()` supports both the
-core database configuration (`schema`, `algorithm`, `language`) and the built-in
-tokenizer configuration (`stemming`, `stemmer`, `stopWords`,
-`useDefaultStopWords`, `allowDuplicates`, `tokenizeSkipProperties`, and
-`stemmerSkipProperties`).
+At the `Searchlight` database level, `Searchlight.create()` takes `schema`,
+`algorithm` and a `tokenizer`, which sets language, stemming, stop words and
+the per-field skip settings.
 
-By default, stemming is off. Persisted snapshots can restore those built-in
-tokenizer settings. Injected `Tokenizer` instances and custom stemmer
-callbacks must be recreated by the app instead of serialized.
+By default, stemming is off. Persisted snapshots restore the tokenizer, except
+a custom stemmer callback, which the app must supply again; `toJson`,
+`serialize` and `persist` throw for one.
 
 ## Source and File-Type Support
 

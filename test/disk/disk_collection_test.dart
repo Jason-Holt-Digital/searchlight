@@ -1022,6 +1022,13 @@ void main() {
 
     test('accepts a two-letter language code without a rebuild', () {
       DiskCollection.open(dir).replaceGroup('book', [page(1, 'running')]);
+      // The analyzer string 0.3.0 wrote; a change here forces every
+      // existing collection to rebuild.
+      final manifest = File('$dir/manifest.json').readAsStringSync();
+      expect(
+        (jsonDecode(manifest) as Map<String, Object?>)['analyzer'],
+        '1/english/stem',
+      );
 
       final reopened = DiskCollection.open(
         dir,

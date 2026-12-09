@@ -1,8 +1,23 @@
+import 'package:searchlight/src/text/languages.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
 import 'package:test/test.dart';
 
 void main() {
   group('Tokenizer', () {
+    test('accepts two-letter language codes', () {
+      for (final MapEntry(key: code, value: name) in languageCodes.entries) {
+        final tokenizer = Tokenizer(
+          language: code,
+          stemming: true,
+          useDefaultStopWords: true,
+        );
+        expect(tokenizer.language, name);
+        expect(tokenizer.stemmingEnabled, isTrue, reason: code);
+        expect(tokenizer.stopWords, isNotEmpty, reason: code);
+        expect(tokenizer.tokenize('123', language: code), ['123']);
+      }
+      expect(() => Tokenizer(language: 'xx'), throwsArgumentError);
+    });
     test('tokenizes basic English text', () {
       final tokenizer = Tokenizer();
       expect(tokenizer.tokenize('hello world'), equals(['hello', 'world']));

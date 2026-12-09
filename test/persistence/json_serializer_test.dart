@@ -634,16 +634,22 @@ void main() {
           'sku': const TypedField(SchemaType.string),
         }),
         tokenizer: tokenizer,
-      )..insert({'id': 'a', 'title': 'der laufende Hund', 'sku': 'AB 12'});
+      )
+        ..insert({'id': 'a', 'title': 'der laufende Hund', 'sku': 'AB 12'})
+        ..insert({'id': 'b', 'title': 'Hunde', 'sku': 'CD 34'});
 
       final restored = Searchlight.fromJson(db.toJson());
-      for (final input in ['laufen', 'der', 'AB 12', 'hunde']) {
-        expect(
-          restored.search(query: Query.parse(input)).count,
-          db.search(query: Query.parse(input)).count,
-          reason: input,
-        );
-      }
+      List<String> ids(String input) => [
+            for (final hit in restored.search(query: Query.parse(input)).hits)
+              hit.id,
+          ]..sort();
+      // Stemming: "Hunde" and "Hund" share a stem, even quoted.
+      expect(ids('"hunde"'), ['a', 'b']);
+      // Stop words: "der" drops out of a query with other words.
+      expect(ids('der hunde'), ['a', 'b']);
+      // Tokenize-skip: the SKU matches only as a whole value.
+      expect(ids('AB 12'), ['a']);
+      expect(ids('12'), isEmpty);
       expect(restored.language, 'german');
       expect(
         restored.toJson()['tokenizerConfig'],

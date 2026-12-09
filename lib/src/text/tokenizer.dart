@@ -273,7 +273,8 @@ final class Tokenizer {
     String? language,
   }) {
     // Item 7: Orama validates language && language !== this.language
-    if (language != null && language != this.language) {
+    if (language != null &&
+        (languageCodes[language] ?? language) != this.language) {
       throw ArgumentError(
         'Language mismatch: tokenizer language is "${this.language}", '
         'but tokenize was called with "$language".',
