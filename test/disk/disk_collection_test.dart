@@ -5,7 +5,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:searchlight/searchlight.dart';
-import 'package:searchlight/src/disk/disk_collection.dart'
+import 'package:searchlight/src/disk/disk_collection_io.dart'
     show DiskFiles, debugReaderRetries, openDiskCollection, realDiskFiles;
 import 'package:test/test.dart';
 

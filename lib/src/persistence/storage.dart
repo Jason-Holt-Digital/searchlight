@@ -2,8 +2,10 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:searchlight/src/persistence/file_bytes.dart'
+    if (dart.library.js_interop) 'package:searchlight/src/persistence/file_bytes_web.dart';
 
 /// Abstract interface for persisting serialized Searchlight data.
 ///
@@ -21,7 +23,7 @@ abstract class SearchlightStorage {
 
 /// A [SearchlightStorage] backed by a single file on disk.
 ///
-/// Writes bytes with [File.writeAsBytes] and reads with [File.readAsBytes].
+/// Native only: on the web, [save] and [load] throw [UnsupportedError].
 final class FileStorage implements SearchlightStorage {
   /// Creates a [FileStorage] that reads/writes to the file at [path].
   FileStorage({required this.path});
@@ -30,14 +32,8 @@ final class FileStorage implements SearchlightStorage {
   final String path;
 
   @override
-  Future<void> save(Uint8List data) async {
-    await File(path).writeAsBytes(data);
-  }
+  Future<void> save(Uint8List data) => writeFileBytes(path, data);
 
   @override
-  Future<Uint8List?> load() async {
-    final file = File(path);
-    if (!file.existsSync()) return null;
-    return file.readAsBytes();
-  }
+  Future<Uint8List?> load() => readFileBytes(path);
 }

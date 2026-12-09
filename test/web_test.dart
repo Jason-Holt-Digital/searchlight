@@ -1,6 +1,8 @@
 @TestOn('browser || node')
 library;
 
+import 'dart:typed_data';
+
 import 'package:searchlight/searchlight.dart';
 import 'package:test/test.dart';
 
@@ -32,5 +34,18 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('FileStorage is native only', () async {
+    final storage = FileStorage(path: 'db.json');
+    final unsupported = throwsA(
+      isA<UnsupportedError>().having(
+        (e) => e.message,
+        'message',
+        'FileStorage needs dart:io',
+      ),
+    );
+    await expectLater(storage.load(), unsupported);
+    await expectLater(storage.save(Uint8List(0)), unsupported);
   });
 }
