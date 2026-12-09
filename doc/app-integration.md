@@ -29,9 +29,10 @@ At the `Searchlight` database level, `Searchlight.create()` takes `schema`,
 `algorithm` and a `tokenizer`, which sets language, stemming, stop words and
 the per-field skip settings.
 
-By default, stemming is off. Persisted snapshots restore the tokenizer, except
-a custom stemmer callback, which the app must supply again; `toJson`,
-`serialize` and `persist` throw for one.
+By default, stemming is off. Snapshots save and restore the tokenizer. A
+tokenizer with a custom stemmer callback cannot be saved: `toJson`,
+`serialize` and `persist` throw, so rebuild such a database from the source
+records.
 
 ## Source and File-Type Support
 

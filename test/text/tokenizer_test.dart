@@ -4,6 +4,13 @@ import 'package:test/test.dart';
 
 void main() {
   group('Tokenizer', () {
+    test('keeps its own copy of the skip properties', () {
+      final skip = {'sku'};
+      final tokenizer = Tokenizer(tokenizeSkipProperties: skip);
+      skip.add('title');
+      expect(tokenizer.tokenizeSkipProperties, {'sku'});
+    });
+
     test('accepts two-letter language codes', () {
       for (final MapEntry(key: code, value: name) in languageCodes.entries) {
         final tokenizer = Tokenizer(

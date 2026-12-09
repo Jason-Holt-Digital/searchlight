@@ -117,9 +117,12 @@ final class Tokenizer {
     List<String>? stopWords,
     bool? useDefaultStopWords,
     this.allowDuplicates = false,
-    this.tokenizeSkipProperties = const {},
-    this.stemmerSkipProperties = const {},
+    Set<String> tokenizeSkipProperties = const {},
+    Set<String> stemmerSkipProperties = const {},
   })  : language = _validateLanguage(language),
+        // Copies, so a caller's later change cannot drift from the index.
+        tokenizeSkipProperties = Set.unmodifiable(tokenizeSkipProperties),
+        stemmerSkipProperties = Set.unmodifiable(stemmerSkipProperties),
         hasCustomStemmer = stemmer != null,
         _stemmer = stemmer ??
             (stemming ? createStemmer(_validateLanguage(language)) : null),

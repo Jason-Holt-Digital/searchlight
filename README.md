@@ -493,7 +493,9 @@ void indexAndSearchPages(String directory) {
   next write starts a fresh index and clears `needsRebuild`. Stop-word settings
   do not trigger a rebuild because pages are indexed with stop words kept.
   `open` throws `ArgumentError` for a tokenizer with a custom `stemmer` or
-  skip properties, which the manifest cannot record.
+  skip properties, which the manifest cannot record. A collection written by
+  0.3.x with a custom stemmer opens without `needsRebuild`; delete its
+  directory and index again.
 - **Missing or damaged segment files**: Segments are validated lazily when
   `search`, `pageText`, `putBatch`, or `finishGroup` reads them (not on
   `open`). Instead of crashing or clearing the collection, `DiskCollection`
