@@ -1,0 +1,142 @@
+[
+ {
+  "id": 1,
+  "asTyped": "same",
+  "asTypedWhy": "Neither finds Fate Core's concession rules. Text: 1 page (The One Ring p.55, starting gear). Hybrid rank 3 is Fabula Ultima core p.88, which opens the 0 HP defeat options but is not the yielding rule itself. Graded same, not better, because neither answers the question.",
+  "keywords": "same",
+  "keywordsWhy": "Both rank Fate Core p.227 (conceding) first; text has 5 concession pages, hybrid 4."
+ },
+ {
+  "id": 2,
+  "asTyped": "same",
+  "asTypedWhy": "Both rank Daggerheart core p.183 (choosing a death move) first.",
+  "keywords": "better",
+  "keywordsWhy": "Text for `death move` ranks TBE and Nimble pages that hold the words apart; no Daggerheart page in its top 5. Hybrid ranks Daggerheart p.183 and p.107 (death moves) first and second."
+ },
+ {
+  "id": 3,
+  "asTyped": "better",
+  "asTypedWhy": "Text: 1 page, Mythic Magazine 70 p.5, which mentions fate questions in passing. Hybrid keeps it first and adds Ironsworn's Ask the Oracle and yes/no question pages (rulebook p.34, p.119). Mythic's fate chart page was not in either top 5.",
+  "keywords": "same",
+  "keywordsWhy": "Both find Mythic fate chart and fate check pages in the top 5 (text 4, hybrid 5)."
+ },
+ {
+  "id": 4,
+  "asTyped": "better",
+  "asTypedWhy": "Text: 1 page, Mythic Variations p.32 (adventure outlines), off topic. Hybrid adds Mythic Magazine Compilation 3 p.113 and Compilation 7 p.75 (NPC behavior), the Universal NPC Emulator p.5, and Daggerheart's running-NPCs page.",
+  "keywords": "same",
+  "keywordsWhy": "Both return 5 NPC behavior pages from Mythic Magazine compilations."
+ },
+ {
+  "id": 5,
+  "asTyped": "same",
+  "asTypedWhy": "Both rank Ironsworn p.17 (moves and the action roll) first; text has 3 relevant pages, hybrid 4.",
+  "keywords": "better",
+  "keywordsWhy": "Text for `action roll` matched pages with both words apart (Legend in the Mist, Buffy, a Nimble update); none explain an action roll. Hybrid returns Daggerheart action roll pages (p.96, p.98) and Mythic's character action roll. Ironsworn's own page missed the top 5 in both."
+ },
+ {
+  "id": 6,
+  "asTyped": "better",
+  "asTypedWhy": "Text: 0 pages. Hybrid: The One Ring core p.114 and p.118 (journey sheet, fatigue), TBE core p.212 and p.238 (travel fatigue and hazards), Mythic journey events.",
+  "keywords": "same",
+  "keywordsWhy": "Both return 5 One Ring journey pages."
+ },
+ {
+  "id": 7,
+  "asTyped": "better",
+  "asTypedWhy": "Text: 0 pages. Hybrid ranks Fabula Ultima core p.303 (boss phases and forms) and p.302 (Ultima points) first and second.",
+  "keywords": "same",
+  "keywordsWhy": "Both return villain or phase pages from Mythic Magazine 69 and a Fabula Ultima Atlas."
+ },
+ {
+  "id": 8,
+  "asTyped": "better",
+  "asTypedWhy": "Text: 1 page (The One Ring p.139, sneaking as a skill use). Hybrid keeps it first and adds Fate Core's Stealth skill (p.134), Cyberdark's hiding rules (p.39) and a Nimble sneak attack page: 4 relevant against 1.",
+  "keywords": "same",
+  "keywordsWhy": "Both return 5 stealth pages."
+ },
+ {
+  "id": 9,
+  "asTyped": "same",
+  "asTypedWhy": "Neither answers it. Text's 12 pages are unrelated spell and combat pages. Hybrid adds Fabula Ultima class pages that mention Mind Points, but none covers running out.",
+  "keywords": "better",
+  "keywordsWhy": "Text for `magic points` ranks Fate Core aspects and Buffy intro pages first. Hybrid ranks Fabula Ultima core p.39 (Hit, Mind and Inventory Points) first."
+ },
+ {
+  "id": 10,
+  "asTyped": "better",
+  "asTypedWhy": "Text's first relevant page is rank 3 (Mythic damage recovery). Hybrid's top 5 are all recovery rules (Mythic Magazine 52 p.13 and p.43, Compilations 6 and 9).",
+  "keywords": "same",
+  "keywordsWhy": "Both rank TBE core rest and recovery pages (p.186, p.220) first."
+ },
+ {
+  "id": 11,
+  "asTyped": "same",
+  "asTypedWhy": "Text: 2 pages; Fate Core p.14 (accepting a compel) is rank 2. Hybrid has Fate Core p.14 at rank 3 and p.42 (invoked or compelled) at rank 5.",
+  "keywords": "same",
+  "keywordsWhy": "Both return 5 Fate Core compel pages."
+ },
+ {
+  "id": 12,
+  "asTyped": "worse",
+  "asTypedWhy": "All 5 text pages are Mythic advice for feeling stuck (Interrupt scenes, reading answers loosely). Hybrid keeps 3 of them and swaps in 2 Ironsworn flow-of-play pages that do not address it.",
+  "keywords": "same",
+  "keywordsWhy": "Both return Mythic pages on being stuck; text 5, hybrid 4."
+ },
+ {
+  "id": 13,
+  "asTyped": "better",
+  "asTypedWhy": "Text: 0 pages. Hybrid: The One Ring core p.75 and p.26 (Miserable) and p.145 (Shadow flaws and corruption), plus Ironsworn on corruption.",
+  "keywords": "better",
+  "keywordsWhy": "Text for `shadow points` ranks an Ironsworn foe and a Daggerheart demon first; its first One Ring page is missing. Hybrid's top 5 are One Ring Shadow point pages (core p.141 to 143, p.29, Starter Set 2 rules p.14)."
+ },
+ {
+  "id": 14,
+  "asTyped": "better",
+  "asTypedWhy": "Text: 0 pages. Hybrid ranks Daggerheart core p.198 (Battle Points encounter budget) first and Nimble GM Guide p.27 (tuning encounter difficulty) fifth.",
+  "keywords": "same",
+  "keywordsWhy": "Both rank an encounter-balance page first (text: Nimble GM Guide p.27; hybrid: Daggerheart p.198, then Nimble)."
+ },
+ {
+  "id": 15,
+  "asTyped": "same",
+  "asTypedWhy": "Both return 5 Mythic chaos factor pages, including how it moves up and down.",
+  "keywords": "same",
+  "keywordsWhy": "Both return 5 Mythic chaos factor pages."
+ },
+ {
+  "id": 16,
+  "asTyped": "better",
+  "asTypedWhy": "Text: 0 pages. Hybrid: Ironsworn vows (rulebook p.223, spreads p.112), progress tracks (spreads p.13) and milestones (p.225).",
+  "keywords": "same",
+  "keywordsWhy": "Both return 5 Ironsworn vow and progress pages."
+ },
+ {
+  "id": 17,
+  "asTyped": "better",
+  "asTypedWhy": "Text: 2 pages, one relevant (Fate Core p.180). Hybrid adds Fate Core p.178 and p.179 (advantages in a conflict, altering the environment) and p.231 (situation aspects): 4 relevant.",
+  "keywords": "same",
+  "keywordsWhy": "Both return 4 Fate Core create-an-advantage pages."
+ },
+ {
+  "id": 18,
+  "asTyped": "same",
+  "asTypedWhy": "Both rank Mythic Magazine 44 p.19 (dungeon crawl region sheet) first; hybrid adds Mythic Magazine 43's dungeon delve loop, text adds two unrelated Mythic pages.",
+  "keywords": "same",
+  "keywordsWhy": "Text has Mythic Variations p.26 (what is in the room) and Mythic room tables; hybrid has Mythic Magazine 69 (Room Crafter, room elements table) and area generation pages. Both answer it."
+ },
+ {
+  "id": 19,
+  "asTyped": "same",
+  "asTypedWhy": "Neither finds falling rules. Text: 0 pages. Hybrid returns damage pages from Fate Core and Daggerheart and a bow card.",
+  "keywords": "same",
+  "keywordsWhy": "Both have the Terramancy falling damage line and The One Ring core p.138 (falling damage by height) in the top 3."
+ },
+ {
+  "id": 20,
+  "asTyped": "same",
+  "asTypedWhy": "Both return XP and session reward pages (One Ring Strider Mode p.7, Fabula Ultima p.233, Daggerheart p.177).",
+  "keywords": "better",
+  "keywordsWhy": "Text for `experience points` returns Buffy p.152 and then stat blocks that list an Experience trait. Hybrid's top 5 are XP award and levelling pages (Buffy p.153, Fabula Ultima p.228 and p.229, TBE p.125)."
+ }
+]

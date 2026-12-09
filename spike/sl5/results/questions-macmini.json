@@ -1,0 +1,1304 @@
+{
+  "vectorSectionLoadMs": 7,
+  "pagesScanned": 10619,
+  "results": [
+    {
+      "id": 1,
+      "question": "can a player give up a fight before their character is beaten",
+      "keywords": "concession",
+      "expect": "Fate Core: conceding a conflict",
+      "runs": {
+        "question": {
+          "input": "can a player give up a fight before their character is beaten",
+          "textTotal": 1,
+          "text": [
+            "the-one-ring-core-rules-2401-third-printing:55"
+          ],
+          "vector": [
+            "fabula-ultima-core-rulebook:143",
+            "fabula-ultima-core-rulebook:88",
+            "fabula-ultima-atlas-high-fantasy:123",
+            "mythic-magazine-063:33",
+            "ironsworn-rulebook:93"
+          ],
+          "hybrid": [
+            "the-one-ring-core-rules-2401-third-printing:55",
+            "fabula-ultima-core-rulebook:143",
+            "fabula-ultima-core-rulebook:88",
+            "fabula-ultima-atlas-high-fantasy:123",
+            "mythic-magazine-063:33"
+          ],
+          "ms": {
+            "text": 80.031,
+            "embedQuery": 1.339,
+            "scan": 10.959
+          }
+        },
+        "keywords": {
+          "input": "concession",
+          "textTotal": 17,
+          "text": [
+            "fate-core:227",
+            "fate-core:90",
+            "fate-core:181",
+            "ironsworn-rulebook:20",
+            "ironsworn-rulebook:106"
+          ],
+          "vector": [
+            "fate-core:227",
+            "fate-core:175",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:267",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:393",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:120"
+          ],
+          "hybrid": [
+            "fate-core:227",
+            "fate-core:175",
+            "fate-core:90",
+            "fate-core:181",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:267"
+          ],
+          "ms": {
+            "text": 1.555,
+            "embedQuery": 0.873,
+            "scan": 11.829
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "question": "what happens when a character runs out of hit points in Daggerheart",
+      "keywords": "death move",
+      "expect": "Daggerheart: death moves",
+      "runs": {
+        "question": {
+          "input": "what happens when a character runs out of hit points in Daggerheart",
+          "textTotal": 1,
+          "text": [
+            "daggerheart-core-set:183"
+          ],
+          "vector": [
+            "daggerheart-srd:19",
+            "daggerheart-core-set:147",
+            "daggerheart-core-set:103",
+            "fabula-ultima-core-rulebook:88",
+            "daggerheart-core-set:90"
+          ],
+          "hybrid": [
+            "daggerheart-core-set:183",
+            "daggerheart-srd:19",
+            "daggerheart-core-set:147",
+            "daggerheart-core-set:103",
+            "fabula-ultima-core-rulebook:88"
+          ],
+          "ms": {
+            "text": 6.43,
+            "embedQuery": 1.352,
+            "scan": 6.701
+          }
+        },
+        "keywords": {
+          "input": "death move",
+          "textTotal": 443,
+          "text": [
+            "TBE-Starter-Set-Rulebook---High-Resolution:68",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:300",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:480",
+            "gmg-2-0-3-pages:31",
+            "gmg-2-0-3-printer-friendly:31"
+          ],
+          "vector": [
+            "daggerheart-core-set:183",
+            "daggerheart-core-set:107",
+            "ironsworn-rulebook:67",
+            "ironsworn-rulebook:59",
+            "mythic-magazine-059:21"
+          ],
+          "hybrid": [
+            "daggerheart-core-set:183",
+            "daggerheart-core-set:107",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:450",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:457",
+            "TBE-Starter-Set-Rulebook---High-Resolution:68"
+          ],
+          "ms": {
+            "text": 27.015,
+            "embedQuery": 0.945,
+            "scan": 4.492
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "question": "how does the oracle decide whether the answer to my question is yes or no",
+      "keywords": "fate chart",
+      "expect": "Mythic GME: fate questions, fate chart or fate check",
+      "runs": {
+        "question": {
+          "input": "how does the oracle decide whether the answer to my question is yes or no",
+          "textTotal": 1,
+          "text": [
+            "mythic-magazine-070:5"
+          ],
+          "vector": [
+            "ironsworn-rulebook-spreads:60",
+            "ironsworn-rulebook:34",
+            "ironsworn-rulebook:119",
+            "ironsworn-rulebook-spreads:17",
+            "mythic-magazine-068:4"
+          ],
+          "hybrid": [
+            "mythic-magazine-070:5",
+            "ironsworn-rulebook-spreads:60",
+            "ironsworn-rulebook:34",
+            "ironsworn-rulebook:119",
+            "ironsworn-rulebook-spreads:17"
+          ],
+          "ms": {
+            "text": 20.521,
+            "embedQuery": 1.386,
+            "scan": 4.896
+          }
+        },
+        "keywords": {
+          "input": "fate chart",
+          "textTotal": 130,
+          "text": [
+            "mythic-magazine-compilation-5:176",
+            "mythic-magazine-compilation-3:11",
+            "fate-core:27",
+            "mythic-magazine-068:7",
+            "mythic-game-master-emulator-second-edition:6"
+          ],
+          "vector": [
+            "mythic-gme-2e-quick-reference:3",
+            "mythic-magazine-compilation-1:122",
+            "mythic-variations-2:7",
+            "mythic-game-master-emulator-second-edition:148",
+            "mythic-magazine-compilation-7:181"
+          ],
+          "hybrid": [
+            "mythic-magazine-compilation-5:176",
+            "mythic-game-master-emulator-second-edition:148",
+            "mythic-magazine-068:7",
+            "mythic-gme-2e-quick-reference:3",
+            "mythic-magazine-compilation-1:122"
+          ],
+          "ms": {
+            "text": 8.773,
+            "embedQuery": 0.839,
+            "scan": 4.45
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "question": "how do I decide what an NPC does when I'm playing solo without a GM",
+      "keywords": "NPC behavior",
+      "expect": "Mythic GME or Mythic Variations: NPC behavior; Adventure Crafter characters",
+      "runs": {
+        "question": {
+          "input": "how do I decide what an NPC does when I'm playing solo without a GM",
+          "textTotal": 1,
+          "text": [
+            "mythic-variations-1:32"
+          ],
+          "vector": [
+            "daggerheart-core-set:167",
+            "mythic-magazine-compilation-3:113",
+            "une-the-universal-npc-emulator:5",
+            "mythic-magazine-compilation-7:75",
+            "patreon-update-jun:1"
+          ],
+          "hybrid": [
+            "mythic-variations-1:32",
+            "daggerheart-core-set:167",
+            "mythic-magazine-compilation-3:113",
+            "une-the-universal-npc-emulator:5",
+            "mythic-magazine-compilation-7:75"
+          ],
+          "ms": {
+            "text": 21.164,
+            "embedQuery": 1.303,
+            "scan": 4.469
+          }
+        },
+        "keywords": {
+          "input": "NPC behavior",
+          "textTotal": 122,
+          "text": [
+            "mythic-magazine-compilation-2:96",
+            "mythic-magazine-compilation-2:92",
+            "mythic-magazine-compilation-2:104",
+            "mythic-magazine-compilation-2:114",
+            "mythic-magazine-compilation-7:114"
+          ],
+          "vector": [
+            "mythic-magazine-compilation-7:114",
+            "mythic-magazine-compilation-3:113",
+            "une-the-universal-npc-emulator:6",
+            "mythic-magazine-compilation-7:115",
+            "mythic-magazine-compilation-1:128"
+          ],
+          "hybrid": [
+            "mythic-magazine-compilation-7:114",
+            "mythic-magazine-compilation-2:90",
+            "mythic-magazine-compilation-2:114",
+            "mythic-magazine-compilation-3:113",
+            "mythic-magazine-compilation-5:182"
+          ],
+          "ms": {
+            "text": 6.013,
+            "embedQuery": 0.915,
+            "scan": 4.885
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "question": "what do I roll when my character does something risky in Ironsworn",
+      "keywords": "action roll",
+      "expect": "Ironsworn: action roll and challenge dice",
+      "runs": {
+        "question": {
+          "input": "what do I roll when my character does something risky in Ironsworn",
+          "textTotal": 5,
+          "text": [
+            "ironsworn-rulebook:17",
+            "ironsworn-rulebook:218",
+            "ironsworn-rulebook-spreads:9",
+            "ironsworn-rulebook-spreads:10",
+            "ironsworn-rulebook-spreads:109"
+          ],
+          "vector": [
+            "ironsworn-rulebook:13",
+            "ironsworn-rulebook-spreads:30",
+            "ironsworn-rulebook:60",
+            "ironsworn-rulebook:39",
+            "ironsworn-rulebook-spreads:121"
+          ],
+          "hybrid": [
+            "ironsworn-rulebook:17",
+            "ironsworn-rulebook-spreads:9",
+            "ironsworn-rulebook:13",
+            "ironsworn-rulebook:218",
+            "ironsworn-rulebook-spreads:30"
+          ],
+          "ms": {
+            "text": 2.17,
+            "embedQuery": 1.13,
+            "scan": 4.566
+          }
+        },
+        "keywords": {
+          "input": "action roll",
+          "textTotal": 2190,
+          "text": [
+            "legend-in-the-mist-ttrpg-core-rules:272",
+            "patreon-update-jun:1",
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:233",
+            "legend-in-the-mist-ttrpg-core-rules:479",
+            "wilderfeast-quickstart-guide-v1-6:19"
+          ],
+          "vector": [
+            "daggerheart-core-set:97",
+            "ironsworn-rulebook:19",
+            "mythic-magazine-compilation-1:38",
+            "daggerheart-core-set:98",
+            "ironsworn-rulebook:18"
+          ],
+          "hybrid": [
+            "mythic-magazine-compilation-1:38",
+            "the-one-ring-core-rules-2401-third-printing:27",
+            "daggerheart-core-set:96",
+            "daggerheart-core-set:98",
+            "legend-in-the-mist-ttrpg-core-rules:272"
+          ],
+          "ms": {
+            "text": 20.844,
+            "embedQuery": 0.79,
+            "scan": 4.486
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "question": "what can go wrong while the company travels across the wilderness",
+      "keywords": "journey event",
+      "expect": "The One Ring: journeys and journey events",
+      "runs": {
+        "question": {
+          "input": "what can go wrong while the company travels across the wilderness",
+          "textTotal": 0,
+          "text": [],
+          "vector": [
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:212",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:238",
+            "the-one-ring-core-rules-2401-third-printing:118",
+            "mythic-magazine-compilation-5:124",
+            "the-one-ring-core-rules-2401-third-printing:114"
+          ],
+          "hybrid": [
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:212",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:238",
+            "the-one-ring-core-rules-2401-third-printing:118",
+            "mythic-magazine-compilation-5:124",
+            "the-one-ring-core-rules-2401-third-printing:114"
+          ],
+          "ms": {
+            "text": 9.31,
+            "embedQuery": 1.164,
+            "scan": 6.543
+          }
+        },
+        "keywords": {
+          "input": "journey event",
+          "textTotal": 336,
+          "text": [
+            "the-one-ring-core-rules-2401-third-printing:117",
+            "mythic-magazine-compilation-5:114",
+            "tor-ss2-adventure-booklet-2506:10",
+            "mythic-magazine-compilation-5:124",
+            "mythic-magazine-compilation-5:119"
+          ],
+          "vector": [
+            "tor-starter-set-stance-and-journey-card-2202:5",
+            "tor-starter-set-stance-and-journey-card-2202:8",
+            "tor-starter-set-stance-and-journey-card-2202:7",
+            "tor-starter-set-stance-and-journey-card-2202:6",
+            "the-one-ring-core-rules-2401-third-printing:244"
+          ],
+          "hybrid": [
+            "the-one-ring-core-rules-2401-third-printing:244",
+            "tor-journey-log-fillable:1",
+            "tor-journey-log:1",
+            "tor-ss2-journey-log-sheet-2506:1",
+            "tor-starter-set-stance-and-journey-card-2202:5"
+          ],
+          "ms": {
+            "text": 10.918,
+            "embedQuery": 1.037,
+            "scan": 4.717
+          }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "question": "how do I make a boss fight get harder as the villain loses health",
+      "keywords": "villain phases",
+      "expect": "Fabula Ultima: villains, multi-phase fights, Ultima points; similar boss rules elsewhere",
+      "runs": {
+        "question": {
+          "input": "how do I make a boss fight get harder as the villain loses health",
+          "textTotal": 0,
+          "text": [],
+          "vector": [
+            "fabula-ultima-core-rulebook:303",
+            "fabula-ultima-core-rulebook:302",
+            "fabula-ultima-core-rulebook:29",
+            "mythic-magazine-compilation-9:90",
+            "mythic-magazine-052:25"
+          ],
+          "hybrid": [
+            "fabula-ultima-core-rulebook:303",
+            "fabula-ultima-core-rulebook:302",
+            "fabula-ultima-core-rulebook:29",
+            "mythic-magazine-compilation-9:90",
+            "mythic-magazine-052:25"
+          ],
+          "ms": {
+            "text": 10.038,
+            "embedQuery": 1.139,
+            "scan": 4.451
+          }
+        },
+        "keywords": {
+          "input": "villain phases",
+          "textTotal": 33,
+          "text": [
+            "mythic-magazine-069:23",
+            "fabula-ultima-atlas-high-fantasy:195",
+            "mythic-magazine-069:20",
+            "mythic-magazine-069:18",
+            "mythic-magazine-069:3"
+          ],
+          "vector": [
+            "mythic-magazine-069:20",
+            "fabula-ultima-core-rulebook:102",
+            "fabula-ultima-atlas-high-fantasy:195",
+            "mythic-magazine-069:18",
+            "mythic-magazine-069:34"
+          ],
+          "hybrid": [
+            "mythic-magazine-069:20",
+            "fabula-ultima-atlas-high-fantasy:195",
+            "mythic-magazine-069:18",
+            "mythic-magazine-069:34",
+            "mythic-magazine-069:21"
+          ],
+          "ms": {
+            "text": 3.183,
+            "embedQuery": 0.821,
+            "scan": 4.446
+          }
+        }
+      }
+    },
+    {
+      "id": 8,
+      "question": "rules for sneaking past guards without being seen",
+      "keywords": "stealth",
+      "expect": "Any system's stealth or sneaking rules",
+      "runs": {
+        "question": {
+          "input": "rules for sneaking past guards without being seen",
+          "textTotal": 1,
+          "text": [
+            "the-one-ring-core-rules-2401-third-printing:139"
+          ],
+          "vector": [
+            "fate-core:134",
+            "cyberdark-quickstart-the-halo:39",
+            "mythic-variations-2:25",
+            "heroes-2-0-3-pages:17",
+            "heroes-2-0-3-printer-friendly:17"
+          ],
+          "hybrid": [
+            "the-one-ring-core-rules-2401-third-printing:139",
+            "fate-core:134",
+            "cyberdark-quickstart-the-halo:39",
+            "mythic-variations-2:25",
+            "heroes-2-0-3-pages:17"
+          ],
+          "ms": {
+            "text": 9.823,
+            "embedQuery": 1.202,
+            "scan": 4.424
+          }
+        },
+        "keywords": {
+          "input": "stealth",
+          "textTotal": 388,
+          "text": [
+            "return-to-daggerworld:2",
+            "return-to-daggerworld:33",
+            "mythic-magazine-compilation-5:159",
+            "fabula-ultima-atlas-high-fantasy:63",
+            "the-one-ring-core-rules-2401-third-printing:69"
+          ],
+          "vector": [
+            "fate-core:134",
+            "cyberdark-quickstart-the-halo:39",
+            "heroes-2-0-3-printer-friendly:17",
+            "heroes-2-0-3-pages:17",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:35"
+          ],
+          "hybrid": [
+            "fate-core:134",
+            "mythic-magazine-compilation-5:159",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:35",
+            "return-to-daggerworld:33",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:153"
+          ],
+          "ms": {
+            "text": 6.094,
+            "embedQuery": 0.748,
+            "scan": 4.421
+          }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "question": "what can a spellcaster do after running out of magic points",
+      "keywords": "magic points",
+      "expect": "Any system's rules for spending or running out of MP or mana",
+      "runs": {
+        "question": {
+          "input": "what can a spellcaster do after running out of magic points",
+          "textTotal": 12,
+          "text": [
+            "daggerheart-core-set:333",
+            "fate-core:160",
+            "daggerheart-srd:60",
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:164",
+            "daggerheart-srd:10"
+          ],
+          "vector": [
+            "fabula-ultima-core-rulebook:209",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:293",
+            "fabula-ultima-press-start-v1-1:29",
+            "fabula-ultima-atlas-high-fantasy:149",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:317"
+          ],
+          "hybrid": [
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:164",
+            "fabula-ultima-core-rulebook:209",
+            "daggerheart-core-set:333",
+            "fate-core:160",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:293"
+          ],
+          "ms": {
+            "text": 3.421,
+            "embedQuery": 1.079,
+            "scan": 4.442
+          }
+        },
+        "keywords": {
+          "input": "magic points",
+          "textTotal": 910,
+          "text": [
+            "fate-core:64",
+            "fabula-ultima-core-rulebook:289",
+            "berserker-update-v0-1:7",
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:12",
+            "fabula-ultima-atlas-techno-fantasy:82"
+          ],
+          "vector": [
+            "fabula-ultima-core-rulebook:39",
+            "the-adventure-crafter:34",
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:112",
+            "fate-core:63",
+            "fabula-ultima-core-rulebook:209"
+          ],
+          "hybrid": [
+            "fabula-ultima-core-rulebook:39",
+            "fabula-ultima-core-rulebook:209",
+            "the-one-ring-core-rules-2401-third-printing:175",
+            "fabula-ultima-core-rulebook:189",
+            "fabula-ultima-core-rulebook:193"
+          ],
+          "ms": {
+            "text": 5.807,
+            "embedQuery": 0.706,
+            "scan": 4.458
+          }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "question": "how do characters recover after a fight",
+      "keywords": "rest recover",
+      "expect": "Any system's resting and recovery rules",
+      "runs": {
+        "question": {
+          "input": "how do characters recover after a fight",
+          "textTotal": 89,
+          "text": [
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:177",
+            "fate-core:51",
+            "mythic-magazine-052:13",
+            "mythic-magazine-compilation-9:78",
+            "mythic-magazine-compilation-6:84"
+          ],
+          "vector": [
+            "mythic-magazine-compilation-9:78",
+            "mythic-magazine-052:13",
+            "mythic-magazine-compilation-5:42",
+            "mythic-magazine-compilation-6:121",
+            "mythic-magazine-compilation-6:84"
+          ],
+          "hybrid": [
+            "mythic-magazine-compilation-9:78",
+            "mythic-magazine-052:13",
+            "mythic-magazine-compilation-6:84",
+            "mythic-magazine-052:43",
+            "mythic-magazine-compilation-9:262"
+          ],
+          "ms": {
+            "text": 5.386,
+            "embedQuery": 1.046,
+            "scan": 4.413
+          }
+        },
+        "keywords": {
+          "input": "rest recover",
+          "textTotal": 225,
+          "text": [
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:186",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:220",
+            "TBE-Starter-Set-Rulebook---High-Resolution:39",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:218",
+            "tor-ss2-rules-booklet-2506:13"
+          ],
+          "vector": [
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:220",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:186",
+            "core-rules-2-0-3-printer-friendly:17",
+            "core-rules-2-0-3-pages:17",
+            "core-rules-2-0-3-spreads:9"
+          ],
+          "hybrid": [
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:220",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:186",
+            "TBE-Starter-Set-Rulebook---High-Resolution:39",
+            "the-one-ring-core-rules-2401-third-printing:75",
+            "tor-ss2-rules-booklet-2506:13"
+          ],
+          "ms": {
+            "text": 3.169,
+            "embedQuery": 0.78,
+            "scan": 4.424
+          }
+        }
+      }
+    },
+    {
+      "id": 11,
+      "question": "how do I tempt players into making trouble for their own characters",
+      "keywords": "compel",
+      "expect": "Fate Core: compels",
+      "runs": {
+        "question": {
+          "input": "how do I tempt players into making trouble for their own characters",
+          "textTotal": 2,
+          "text": [
+            "fate-core:39",
+            "fate-core:14"
+          ],
+          "vector": [
+            "fabula-ultima-core-rulebook:143",
+            "fate-core:43",
+            "fate-core:42",
+            "mythic-magazine-compilation-4:173",
+            "mythic-game-master-emulator-second-edition:142"
+          ],
+          "hybrid": [
+            "fate-core:39",
+            "fabula-ultima-core-rulebook:143",
+            "fate-core:14",
+            "fate-core:43",
+            "fate-core:42"
+          ],
+          "ms": {
+            "text": 6.421,
+            "embedQuery": 1.113,
+            "scan": 4.415
+          }
+        },
+        "keywords": {
+          "input": "compel",
+          "textTotal": 279,
+          "text": [
+            "legend-in-the-mist-ttrpg-core-rules:491",
+            "fate-core:61",
+            "fate-core:79",
+            "fate-core:82",
+            "ironsworn-rulebook:99"
+          ],
+          "vector": [
+            "fate-core:22",
+            "fate-core:220",
+            "fate-core:80",
+            "fate-core:219",
+            "fate-core:79"
+          ],
+          "hybrid": [
+            "fate-core:22",
+            "fate-core:79",
+            "fate-core:80",
+            "fate-core:82",
+            "fate-core:220"
+          ],
+          "ms": {
+            "text": 1.552,
+            "embedQuery": 0.722,
+            "scan": 8.865
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "question": "what should I do when the players are stuck and don't know where to go next",
+      "keywords": "stuck",
+      "expect": "GM advice about stalled players or clues",
+      "runs": {
+        "question": {
+          "input": "what should I do when the players are stuck and don't know where to go next",
+          "textTotal": 9,
+          "text": [
+            "mythic-magazine-compilation-9:102",
+            "mythic-magazine-049:41",
+            "mythic-game-master-emulator-second-edition:81",
+            "mythic-game-master-emulator-second-edition:146",
+            "mythic-magazine-compilation-2:23"
+          ],
+          "vector": [
+            "ironsworn-rulebook:38",
+            "ironsworn-rulebook-spreads:19",
+            "mythic-magazine-068:29",
+            "ironsworn-rulebook:211",
+            "gmg-2-0-3-pages:17"
+          ],
+          "hybrid": [
+            "mythic-magazine-compilation-9:102",
+            "ironsworn-rulebook:38",
+            "mythic-magazine-049:41",
+            "ironsworn-rulebook-spreads:19",
+            "mythic-game-master-emulator-second-edition:81"
+          ],
+          "ms": {
+            "text": 8.427,
+            "embedQuery": 1.257,
+            "scan": 4.778
+          }
+        },
+        "keywords": {
+          "input": "stuck",
+          "textTotal": 188,
+          "text": [
+            "mythic-magazine-compilation-2:95",
+            "the-adventure-crafter:45",
+            "mythic-magazine-067:8",
+            "mythic-magazine-070:25",
+            "mythic-magazine-044:53"
+          ],
+          "vector": [
+            "mythic-magazine-062:40",
+            "mythic-magazine-054:29",
+            "tor-starter-set-the-adventures-2202:22",
+            "cyberdark-pregen-characters:4",
+            "mythic-magazine-compilation-9:277"
+          ],
+          "hybrid": [
+            "mythic-magazine-compilation-6:88",
+            "legend-in-the-mist-ttrpg-core-rules:387",
+            "mythic-magazine-compilation-2:95",
+            "mythic-magazine-062:40",
+            "the-adventure-crafter:45"
+          ],
+          "ms": {
+            "text": 1.839,
+            "embedQuery": 0.741,
+            "scan": 4.425
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "question": "how does despair and darkness slowly corrupt the heroes",
+      "keywords": "shadow points",
+      "expect": "The One Ring: Shadow, Shadow points, Miserable",
+      "runs": {
+        "question": {
+          "input": "how does despair and darkness slowly corrupt the heroes",
+          "textTotal": 0,
+          "text": [],
+          "vector": [
+            "the-one-ring-core-rules-2401-third-printing:75",
+            "the-one-ring-core-rules-2401-third-printing:145",
+            "ironsworn-rulebook-spreads:25",
+            "the-one-ring-core-rules-2401-third-printing:26",
+            "tears-of-a-parched-god:4"
+          ],
+          "hybrid": [
+            "the-one-ring-core-rules-2401-third-printing:75",
+            "the-one-ring-core-rules-2401-third-printing:145",
+            "ironsworn-rulebook-spreads:25",
+            "the-one-ring-core-rules-2401-third-printing:26",
+            "tears-of-a-parched-god:4"
+          ],
+          "ms": {
+            "text": 3.768,
+            "embedQuery": 1.034,
+            "scan": 4.416
+          }
+        },
+        "keywords": {
+          "input": "shadow points",
+          "textTotal": 324,
+          "text": [
+            "ironsworn-rulebook:150",
+            "fabula-ultima-core-rulebook:48",
+            "daggerheart-core-set:229",
+            "last-song-of-the-cloud-whales:1",
+            "ironsworn-rulebook-spreads:75"
+          ],
+          "vector": [
+            "the-one-ring-core-rules-2401-third-printing:143",
+            "tor-ss2-rules-booklet-2506:14",
+            "tor-ss2-rules-booklet-2506:15",
+            "the-one-ring-core-rules-2401-third-printing:142",
+            "the-one-ring-core-rules-2401-third-printing:141"
+          ],
+          "hybrid": [
+            "tor-ss2-rules-booklet-2506:14",
+            "the-one-ring-core-rules-2401-third-printing:143",
+            "the-one-ring-core-rules-2401-third-printing:141",
+            "the-one-ring-core-rules-2401-third-printing:29",
+            "the-one-ring-core-rules-2401-third-printing:142"
+          ],
+          "ms": {
+            "text": 3.755,
+            "embedQuery": 0.751,
+            "scan": 4.428
+          }
+        }
+      }
+    },
+    {
+      "id": 14,
+      "question": "how do I balance a combat encounter for a bigger group of players",
+      "keywords": "encounter balance",
+      "expect": "Encounter building or scaling guidance, e.g. Nimble GM guide, Daggerheart, Fabula Ultima",
+      "runs": {
+        "question": {
+          "input": "how do I balance a combat encounter for a bigger group of players",
+          "textTotal": 0,
+          "text": [],
+          "vector": [
+            "daggerheart-core-set:198",
+            "gmg-2-0-3-pages:11",
+            "gmg-2-0-3-printer-friendly:11",
+            "gmg-2-0-3-spreads:6",
+            "gmg-2-0-3-pages:27"
+          ],
+          "hybrid": [
+            "daggerheart-core-set:198",
+            "gmg-2-0-3-pages:11",
+            "gmg-2-0-3-printer-friendly:11",
+            "gmg-2-0-3-spreads:6",
+            "gmg-2-0-3-pages:27"
+          ],
+          "ms": {
+            "text": 5.648,
+            "embedQuery": 1.065,
+            "scan": 4.374
+          }
+        },
+        "keywords": {
+          "input": "encounter balance",
+          "textTotal": 70,
+          "text": [
+            "gmg-2-0-3-pages:27",
+            "gmg-2-0-3-printer-friendly:27",
+            "gmg-2-0-3-spreads:14",
+            "gmg-2-0-3-pages:110",
+            "gmg-2-0-3-printer-friendly:110"
+          ],
+          "vector": [
+            "daggerheart-core-set:198",
+            "tor-strider-mode-2205:20",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:259",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:257",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:256"
+          ],
+          "hybrid": [
+            "daggerheart-core-set:198",
+            "gmg-2-0-3-spreads:14",
+            "gmg-2-0-3-pages:27",
+            "gmg-2-0-3-printer-friendly:27",
+            "gmg-2-0-3-printer-friendly:26"
+          ],
+          "ms": {
+            "text": 2.969,
+            "embedQuery": 0.711,
+            "scan": 4.432
+          }
+        }
+      }
+    },
+    {
+      "id": 15,
+      "question": "what do I do when the chaos factor gets too high",
+      "keywords": "chaos factor",
+      "expect": "Mythic GME: chaos factor rules",
+      "runs": {
+        "question": {
+          "input": "what do I do when the chaos factor gets too high",
+          "textTotal": 48,
+          "text": [
+            "mythic-magazine-056:18",
+            "mythic-magazine-compilation-3:11",
+            "mythic-game-master-emulator-second-edition:20",
+            "mythic-magazine-compilation-4:177",
+            "mythic-game-master-emulator-second-edition:24"
+          ],
+          "vector": [
+            "mythic-magazine-compilation-3:122",
+            "mythic-game-master-emulator-second-edition:23",
+            "mythic-variations-2:8",
+            "mythic-magazine-compilation-7:158",
+            "mythic-magazine-068:13"
+          ],
+          "hybrid": [
+            "mythic-magazine-compilation-3:122",
+            "mythic-magazine-068:13",
+            "mythic-variations-2:8",
+            "mythic-magazine-compilation-7:158",
+            "mythic-game-master-emulator-second-edition:24"
+          ],
+          "ms": {
+            "text": 3.557,
+            "embedQuery": 1.004,
+            "scan": 4.41
+          }
+        },
+        "keywords": {
+          "input": "chaos factor",
+          "textTotal": 278,
+          "text": [
+            "mythic-variations-2:8",
+            "mythic-variations-2:9",
+            "mythic-magazine-compilation-6:201",
+            "mythic-magazine-compilation-3:122",
+            "mythic-magazine-compilation-3:121"
+          ],
+          "vector": [
+            "mythic-game-master-emulator-second-edition:23",
+            "mythic-magazine-compilation-3:122",
+            "mythic-magazine-compilation-6:34",
+            "mythic-magazine-compilation-5:176",
+            "mythic-magazine-068:13"
+          ],
+          "hybrid": [
+            "mythic-magazine-compilation-3:122",
+            "mythic-game-master-emulator-second-edition:23",
+            "mythic-variations-2:8",
+            "mythic-magazine-compilation-5:176",
+            "mythic-magazine-compilation-6:34"
+          ],
+          "ms": {
+            "text": 2.497,
+            "embedQuery": 0.727,
+            "scan": 8.3
+          }
+        }
+      }
+    },
+    {
+      "id": 16,
+      "question": "how do I track a long quest my character swore to complete",
+      "keywords": "vow progress",
+      "expect": "Ironsworn: iron vows and progress tracks",
+      "runs": {
+        "question": {
+          "input": "how do I track a long quest my character swore to complete",
+          "textTotal": 0,
+          "text": [],
+          "vector": [
+            "ironsworn-rulebook-spreads:112",
+            "legend-in-the-mist-ttrpg-core-rules:189",
+            "ironsworn-rulebook:223",
+            "ironsworn-rulebook-spreads:13",
+            "ironsworn-rulebook:225"
+          ],
+          "hybrid": [
+            "ironsworn-rulebook-spreads:112",
+            "legend-in-the-mist-ttrpg-core-rules:189",
+            "ironsworn-rulebook:223",
+            "ironsworn-rulebook-spreads:13",
+            "ironsworn-rulebook:225"
+          ],
+          "ms": {
+            "text": 1.918,
+            "embedQuery": 1.022,
+            "scan": 4.431
+          }
+        },
+        "keywords": {
+          "input": "vow progress",
+          "textTotal": 85,
+          "text": [
+            "ironsworn-rulebook:112",
+            "ironsworn-rulebook:232",
+            "ironsworn-rulebook-spreads:116",
+            "ironsworn-rulebook:225",
+            "ironsworn-rulebook-spreads:56"
+          ],
+          "vector": [
+            "ironsworn-rulebook:112",
+            "ironsworn-rulebook:232",
+            "ironsworn-rulebook:26",
+            "ironsworn-rulebook-spreads:55",
+            "ironsworn-rulebook-spreads:116"
+          ],
+          "hybrid": [
+            "ironsworn-rulebook:112",
+            "ironsworn-rulebook:232",
+            "ironsworn-rulebook-spreads:116",
+            "ironsworn-rulebook-spreads:55",
+            "ironsworn-rulebook-spreads:56"
+          ],
+          "ms": {
+            "text": 1.494,
+            "embedQuery": 1.1,
+            "scan": 8.872
+          }
+        }
+      }
+    },
+    {
+      "id": 17,
+      "question": "can my character use things in the room to get an advantage in a fight",
+      "keywords": "create an advantage",
+      "expect": "Fate Core: create an advantage, situation aspects; or similar",
+      "runs": {
+        "question": {
+          "input": "can my character use things in the room to get an advantage in a fight",
+          "textTotal": 2,
+          "text": [
+            "fate-core:180",
+            "gmg-2-0-3-spreads:34"
+          ],
+          "vector": [
+            "fate-core:178",
+            "fate-core:231",
+            "fate-core:179",
+            "ironsworn-rulebook:99",
+            "ironsworn-rulebook-spreads:50"
+          ],
+          "hybrid": [
+            "fate-core:180",
+            "fate-core:178",
+            "gmg-2-0-3-spreads:34",
+            "fate-core:231",
+            "fate-core:179"
+          ],
+          "ms": {
+            "text": 9.74,
+            "embedQuery": 1.116,
+            "scan": 4.385
+          }
+        },
+        "keywords": {
+          "input": "create an advantage",
+          "textTotal": 351,
+          "text": [
+            "fate-core:87",
+            "legend-in-the-mist-ttrpg-core-rules:446",
+            "legend-in-the-mist-ttrpg-core-rules:493",
+            "fate-core:144",
+            "fate-core:161"
+          ],
+          "vector": [
+            "fate-core:144",
+            "fate-core:178",
+            "fate-core:179",
+            "fate-core:161",
+            "fate-core:87"
+          ],
+          "hybrid": [
+            "fate-core:144",
+            "fate-core:87",
+            "fate-core:178",
+            "fate-core:161",
+            "ironsworn-rulebook:98"
+          ],
+          "ms": {
+            "text": 2.748,
+            "embedQuery": 0.778,
+            "scan": 4.459
+          }
+        }
+      }
+    },
+    {
+      "id": 18,
+      "question": "how do I randomly generate what is in the next room of a dungeon",
+      "keywords": "random room",
+      "expect": "Random dungeon or room tables, e.g. Mythic Magazine dungeon crawling",
+      "runs": {
+        "question": {
+          "input": "how do I randomly generate what is in the next room of a dungeon",
+          "textTotal": 9,
+          "text": [
+            "mythic-magazine-044:19",
+            "mythic-game-master-emulator-second-edition:81",
+            "mythic-game-master-emulator-second-edition:73",
+            "mythic-magazine-051:22",
+            "mythic-magazine-compilation-9:41"
+          ],
+          "vector": [
+            "mythic-magazine-043:14",
+            "mythic-magazine-043:13",
+            "mythic-magazine-044:38",
+            "mythic-magazine-compilation-1:76",
+            "mythic-magazine-compilation-1:20"
+          ],
+          "hybrid": [
+            "mythic-magazine-044:19",
+            "mythic-magazine-043:14",
+            "mythic-game-master-emulator-second-edition:81",
+            "mythic-magazine-043:13",
+            "mythic-game-master-emulator-second-edition:73"
+          ],
+          "ms": {
+            "text": 3.539,
+            "embedQuery": 1.054,
+            "scan": 4.403
+          }
+        },
+        "keywords": {
+          "input": "random room",
+          "textTotal": 191,
+          "text": [
+            "mythic-magazine-compilation-5:204",
+            "mythic-magazine-compilation-5:165",
+            "mythic-variations-1:26",
+            "patreon-update-jun:8",
+            "mythic-magazine-069:16"
+          ],
+          "vector": [
+            "mythic-magazine-069:16",
+            "mythic-magazine-compilation-7:183",
+            "mythic-magazine-069:15",
+            "mythic-magazine-069:11",
+            "mythic-game-master-emulator-second-edition:58"
+          ],
+          "hybrid": [
+            "mythic-magazine-069:16",
+            "mythic-magazine-069:11",
+            "mythic-magazine-compilation-1:74",
+            "mythic-magazine-069:4",
+            "mythic-magazine-compilation-1:73"
+          ],
+          "ms": {
+            "text": 2.968,
+            "embedQuery": 0.696,
+            "scan": 4.427
+          }
+        }
+      }
+    },
+    {
+      "id": 19,
+      "question": "how much damage does someone take falling from a great height",
+      "keywords": "falling damage",
+      "expect": "Any system's falling rules",
+      "runs": {
+        "question": {
+          "input": "how much damage does someone take falling from a great height",
+          "textTotal": 0,
+          "text": [],
+          "vector": [
+            "tor-starter-set-war-gear-cards-2202:30",
+            "fate-core:170",
+            "fate-core:171",
+            "daggerheart-core-set:199",
+            "daggerheart-srd:21"
+          ],
+          "hybrid": [
+            "tor-starter-set-war-gear-cards-2202:30",
+            "fate-core:170",
+            "fate-core:171",
+            "daggerheart-core-set:199",
+            "daggerheart-srd:21"
+          ],
+          "ms": {
+            "text": 2.637,
+            "embedQuery": 1.028,
+            "scan": 4.42
+          }
+        },
+        "keywords": {
+          "input": "falling damage",
+          "textTotal": 397,
+          "text": [
+            "terramancy-alpha-1-1:1",
+            "TBE-Starter-Set-Rulebook---High-Resolution:42",
+            "the-one-ring-core-rules-2401-third-printing:138",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:175",
+            "daggerheart-core-set:169"
+          ],
+          "vector": [
+            "the-one-ring-core-rules-2401-third-printing:138",
+            "fabula-ultima-core-rulebook:94",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:55",
+            "daggerheart-srd:21",
+            "TBE-Starter-Set-Rulebook---High-Resolution:25"
+          ],
+          "hybrid": [
+            "the-one-ring-core-rules-2401-third-printing:138",
+            "terramancy-alpha-1-1:1",
+            "TBE-Starter-Set-Rulebook---High-Resolution:25",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:55",
+            "fabula-ultima-core-rulebook:94"
+          ],
+          "ms": {
+            "text": 4.413,
+            "embedQuery": 0.677,
+            "scan": 4.424
+          }
+        }
+      }
+    },
+    {
+      "id": 20,
+      "question": "how should I reward players at the end of a session",
+      "keywords": "experience points",
+      "expect": "End-of-session XP or advancement rules",
+      "runs": {
+        "question": {
+          "input": "how should I reward players at the end of a session",
+          "textTotal": 30,
+          "text": [
+            "tor-strider-mode-2205:7",
+            "fabula-ultima-core-rulebook:233",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:126",
+            "mythic-game-master-emulator-second-edition:150",
+            "daggerheart-core-set:177"
+          ],
+          "vector": [
+            "mythic-game-master-emulator-second-edition:150",
+            "tor-starter-set-the-rules-2202:23",
+            "fabula-ultima-core-rulebook:34",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:125",
+            "fate-core:247"
+          ],
+          "hybrid": [
+            "mythic-game-master-emulator-second-edition:150",
+            "fabula-ultima-core-rulebook:233",
+            "daggerheart-core-set:177",
+            "the-one-ring-core-rules-2401-third-printing:123",
+            "tor-strider-mode-2205:7"
+          ],
+          "ms": {
+            "text": 2.812,
+            "embedQuery": 1.023,
+            "scan": 4.408
+          }
+        },
+        "keywords": {
+          "input": "experience points",
+          "textTotal": 489,
+          "text": [
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:152",
+            "fabula-ultima-atlas-techno-fantasy:41",
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:157",
+            "daggerheart-core-set:229",
+            "daggerheart-srd:47"
+          ],
+          "vector": [
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:153",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:125",
+            "fabula-ultima-core-rulebook:229",
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:279",
+            "fabula-ultima-core-rulebook:228"
+          ],
+          "hybrid": [
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:153",
+            "fabula-ultima-core-rulebook:229",
+            "fabula-ultima-core-rulebook:228",
+            "TBE-RPG-Core-Rulebook-PDF-09-04-2026:125",
+            "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:155"
+          ],
+          "ms": {
+            "text": 3.222,
+            "embedQuery": 0.713,
+            "scan": 4.42
+          }
+        }
+      }
+    }
+  ]
+}

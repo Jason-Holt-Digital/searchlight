@@ -1,0 +1,27 @@
+{
+  "books": 211,
+  "pages": 10619,
+  "textIndexBuildMs": 7201,
+  "textIndexBytes": 56469418,
+  "modelLoadMs": 871,
+  "embedAllMs": 195862,
+  "tokenizeUs": {
+    "p50": 956,
+    "p90": 1921,
+    "max": 25228
+  },
+  "inferUs": {
+    "p50": 20690,
+    "p90": 25491,
+    "max": 82023
+  },
+  "tokensPerPage": {
+    "p50": 494,
+    "p90": 511,
+    "max": 511
+  },
+  "pagesTruncatedAt512": 5027,
+  "vectorBytes": 4210631,
+  "vectorBytesPer10kPages": 3965186,
+  "maxRssMb": 599
+}
