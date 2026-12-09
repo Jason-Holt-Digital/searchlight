@@ -11,6 +11,8 @@
 ///   It needs `dart:io` and `dart:ffi`, so it is native only.
 /// * [SearchIndex] searches several stores at once, filtered by group and
 ///   kind.
+/// * [VectorCollection] stores one int8 vector per page for meaning-based
+///   search, in memory everywhere or on disk natively.
 ///
 /// Match ranges on hits are UTF-16 offsets with an exclusive end.
 ///
@@ -29,6 +31,8 @@ import 'package:searchlight/src/disk/disk_collection.dart' show DiskCollection;
 import 'package:searchlight/src/search/query.dart' show Query;
 import 'package:searchlight/src/search_index.dart' show SearchIndex;
 import 'package:searchlight/src/text/tokenizer.dart' show Tokenizer;
+import 'package:searchlight/src/vectors/vector_collection.dart'
+    show VectorCollection;
 
 export 'src/core/database.dart' show Searchlight;
 export 'src/core/doc_id.dart';
@@ -67,3 +71,5 @@ export 'src/storage/documents_store.dart';
 export 'src/text/stop_words.dart';
 export 'src/text/tokenizer.dart';
 export 'src/trees/bkd_tree.dart' show DistanceUnit;
+export 'src/vectors/vector_collection.dart'
+    show PageVector, VectorCollection, VectorGroup, VectorHit, VectorSpec;

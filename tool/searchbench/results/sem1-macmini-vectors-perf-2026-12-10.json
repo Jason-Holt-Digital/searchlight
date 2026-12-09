@@ -1,0 +1,48 @@
+{
+  "command": "vectors-perf",
+  "date": "2026-12-09T23:05:02.319733Z",
+  "machine": {
+    "os": "Version 27.2.1 (Build 26B131)",
+    "cores": 10,
+    "dart": "3.14.2 (stable) (Tue Dec 1 00:07:37 2026 -0800) on \"macos_arm64\""
+  },
+  "groups": 211,
+  "vectors": 10619,
+  "top5Matched": 198,
+  "top5Places": 200,
+  "mismatches": [
+    {
+      "query": 23,
+      "rank": 1,
+      "expected": "core-rules-2-0-3-printer-friendly:32",
+      "got": "core-rules-2-0-3-pages:32",
+      "score": 0.8322201248147063
+    },
+    {
+      "query": 23,
+      "rank": 2,
+      "expected": "core-rules-2-0-3-pages:32",
+      "got": "core-rules-2-0-3-printer-friendly:32",
+      "score": 0.8322201248147063
+    }
+  ],
+  "writeMs": 704,
+  "openMs": {
+    "p50": 3.261,
+    "p90": 3.606,
+    "max": 4.999,
+    "n": 10.0
+  },
+  "scanMs": {
+    "p50": 2.684,
+    "p90": 2.721,
+    "max": 3.108,
+    "n": 200.0
+  },
+  "scan100kMs": {
+    "p50": 24.929,
+    "p90": 25.431,
+    "max": 30.159,
+    "n": 200.0
+  }
+}

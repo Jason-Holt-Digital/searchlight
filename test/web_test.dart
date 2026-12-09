@@ -39,6 +39,28 @@ void main() {
     );
   });
 
+  test('VectorCollection works in memory and is stored natively only', () {
+    const spec = VectorSpec(
+      model: 'm',
+      modelSha256: 'm',
+      tokenizerSha256: 't',
+      runtime: 'r',
+      dims: 4,
+      windows: 'first512',
+    );
+    final store = VectorCollection.memory(spec: spec)
+      ..replaceGroup('book', [
+        PageVector(1, Float32List.fromList([1, 0, 0, 0])),
+        PageVector(2, Float32List.fromList([0, 1, 0, 0])),
+      ]);
+    final hits = store.search(Float32List.fromList([0, 1, 0, 0]));
+    expect([for (final h in hits) h.page], [2, 1]);
+    expect(
+      () => VectorCollection.open('vectors', spec: spec),
+      throwsA(isA<UnsupportedError>()),
+    );
+  });
+
   test('FileStorage is native only', () async {
     final storage = FileStorage(path: 'db.json');
     final unsupported = throwsA(

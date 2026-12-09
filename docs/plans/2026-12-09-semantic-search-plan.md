@@ -6,7 +6,7 @@ Status: draft 5, 2026-12-09: SEM-F results folded in (memory thresholds, ORT opt
 
 Add meaning-based search to Searchlight with **multilingual-e5-small**, split over two packages:
 
-- **searchlight** (pure Dart, no ONNX) gains a vector store and a merge step. `VectorCollection` keeps one int8 vector per page, on disk or in memory, with the same groups, batches and crash rules as `DiskCollection`. `Retriever.vectors` searches it, and `SearchIndex` merges text and vector hits. These are additions, so they ship as searchlight 0.4.1 and nothing that already uses 0.4.0 changes.
+- **searchlight** (pure Dart, no ONNX) gains a vector store and a merge step. `VectorCollection` keeps one int8 vector per page, on disk or in memory, with the same groups, batches and crash rules as `DiskCollection`. `Retriever.vectors` searches it, and `SearchIndex` merges text and vector hits. These are additions, so they ship as searchlight 0.4.2 and nothing that already uses 0.4.0 changes.
 - **searchlight_semantic** (new package) holds everything that needs the model: a Dart port of the XLM-R tokenizer, the fonnx embedder on a worker isolate, model file checks, and a resumable background indexer. Apps that do not add it never load ONNX Runtime.
 
 A feasibility PR (SEM-F) answered the three things that could still sink the plan: memory on Android, whether fonnx runs on a background isolate with the options we need, and how far a Dart tokenizer is from Hugging Face. It passed; see "What SEM-F settled".
@@ -64,14 +64,14 @@ Decisions from these numbers:
 3. **iPhone: yes.** Agents may use Holtnet for SEM-F, SEM-4, SEM-EX, TK-S1 and TK-S2 under the trial's rules: one named test app, removed afterwards, battery and heat recorded.
 4. **Indexing:** any time the app is open, under the pause rules; in the background only on power.
 5. **Fallback accepted, with a hard requirement:** semantic search is optional and must not crash people's devices. See "Optional and safe on every device".
-6. **Publish** searchlight 0.4.1, searchlight_pdf 0.2.1 and searchlight_semantic 0.1.0 after SEM-EX proves them.
+6. **Publish** searchlight 0.4.1, searchlight_pdf 0.2.1 and searchlight_semantic 0.1.0 after SEM-EX proves them. (0.4.1 and 0.2.1 went out on 2026-12-09 as a documentation release before any semantic code, so these ship as searchlight 0.4.2 and searchlight_pdf 0.2.2; the decision, additive and after SEM-EX, is unchanged.)
 7. **Intel Macs: dropped.** Tome Keeper's Mac app becomes arm64-only, because fonnx 1.4.0 has no x86_64 macOS library and its build hook stops a universal build. The change lands in TK-S1, the Tome Keeper PR that adds fonnx, not before. That release's notes tell Intel Mac users that the release no longer runs on their Mac.
 
 ## Decisions this plan makes
 
 1.  **Two packages.** The vector store and merging are plain Dart and go in searchlight. The model, tokenizer and indexer go in `searchlight_semantic`, which depends on fonnx. searchlight never depends on fonnx.
 2.  **Vectors in their own files, not a segment section.** The unified search plan left room for a vector section in text segments. Embedding takes about 30 times longer than text indexing and is redone whenever the model changes; text segments must not be rewritten for either. So `VectorCollection` mirrors `DiskCollection` instead: one immutable file per 32-page batch, merged when the book is done, a manifest swapped by rename, a write lock, `refresh()`, and damaged files dropped with `needsRebuild`.
-3.  **Additive release.** searchlight 0.4.1 and searchlight_pdf 0.2.1, not 0.5.0, so searchlight_pdf's `^0.4.0` constraint and Tome Keeper keep resolving. If an addition turns out to need a breaking change, the plan stops and asks.
+3.  **Additive release.** searchlight 0.4.2 and searchlight_pdf 0.2.2, not 0.5.0, so searchlight_pdf's `^0.4.0` constraint and Tome Keeper keep resolving. If an addition turns out to need a breaking change, the plan stops and asks.
 4.  **One vector per page, from the first 512 tokens.** The file format stores a window number, so a second window can come later without a format change. SEM-7 measures it first.
 5.  **Text keeps its confident hits.** Merging is reciprocal rank fusion with one rule on top: when text search finds at least 5 pages, its top `p` pages cannot be pushed down by pages only vectors found. `p` is tuned, with `p = 5` as the pre-agreed safe fallback.
 6.  **One model at a time.** Vectors from one model can only be searched with that model's query vectors, so two models never run side by side. After a model change, each book uses text search alone until its new vectors are complete. The open book is re-indexed first.
@@ -88,12 +88,12 @@ Decisions from these numbers:
 | Everything in `searchlight_semantic` | No | Yes | Rejected: `Retriever` is sealed, and the refactor kept it sealed on purpose |
 
 ```text
-searchlight 0.4.1 (pure Dart, web-safe)      searchlight_semantic 0.1.0 (fonnx)
+searchlight 0.4.2 (pure Dart, web-safe)      searchlight_semantic 0.1.0 (fonnx)
   VectorCollection.disk / .memory              E5Tokenizer (XLM-R unigram, Dart)
   Retriever.vectors(store)                     E5Model (file names, sizes, SHA-256)
   SearchIndex.search(query, vector:,           EmbedWorker (isolate, one ORT session)
       merge: HybridMerge(...))                 SemanticPageIndex (batches, resume)
-searchlight_pdf 0.2.1
+searchlight_pdf 0.2.2
   PdfPageIndex.pages(bookId) / readPages(...)  batch reads of stored page text
 ```
 
@@ -102,7 +102,7 @@ searchlight_pdf 0.2.1
 ## Data shape
 
 ```dart
-// searchlight 0.4.1
+// searchlight 0.4.2
 abstract base class VectorCollection {        // base, like DiskCollection
   static VectorCollection open(String directory, {required VectorSpec spec});
   factory VectorCollection.memory({required VectorSpec spec});
@@ -349,7 +349,7 @@ The levels and levers from the unified search plan stay: unit, engine live, app 
 | SEM-5 | searchlight_semantic | `SemanticPageIndex` | SEM-1, SEM-4 | none |
 | SEM-6 | searchlight_semantic (tool) | `searchbench semantic`, tuning, acceptance | SEM-0, SEM-2, SEM-5, SEM-P | No worse row |
 | SEM-7 | searchlight_semantic (tool) | Second window experiment | SEM-6 | Adopt only if it wins |
-| SEM-EX | searchlight | Example app, devices, publish 0.4.1, searchlight_pdf 0.2.1, searchlight_semantic 0.1.0 | SEM-6, SEM-7 decided | Publish when its checks pass (decision 6) |
+| SEM-EX | searchlight | Example app, devices, publish 0.4.2, searchlight_pdf 0.2.2, searchlight_semantic 0.1.0 | SEM-6, SEM-7 decided | Publish when its checks pass (decision 6) |
 | HOST-1 | infra | R2 bucket, cache and access rules, budget alert | SEM-4 | Acceptance checks pass |
 | TK-S0 | tome_keeper | Design-options sheet | SEM-6 | Jason approves the design |
 | TK-S1 | tome_keeper | Opt-in switch, capability check, load guard, download | SEM-EX, HOST-1, TK-S0 | jhd review |
@@ -382,12 +382,12 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
 
 ## SEM-1: VectorCollection
 
-- [ ] Depends on: 0.4.0.
-- [ ] Files: `lib/src/vectors/` (io and web behind the same conditional import as DiskCollection), `lib/searchlight.dart`, `test/vectors/`.
-- [ ] Change: the store in "Data shape": batch files, merge on finish, manifest by rename, write lock, `refresh`, `generation`, empty batches, damaged files dropped. A scan with a group filter, a limit, and best window per page.
-- [ ] Unit: quantized cosine within 0.004 of float cosine on random unit vectors; a writer killed between temp write and rename leaves the old manifest readable; truncated files and NaN scales are dropped with `needsRebuild`; disk and memory return identical hits; a second isolate sees a commit after `refresh`.
-- [ ] Engine live: load the trial's vectors and match the trial's int8 vector top 5 for the 40 English queries in at least 195 of 200 places.
-- [ ] Perf (Mac mini, load under the core count): open 229 group files under 50 ms; scan p50 under 5 ms at 10,619 vectors; under 50 ms at 100,000.
+- [x] Depends on: 0.4.0.
+- [x] Files: `lib/src/vectors/` (io and web behind the same conditional import as DiskCollection), `lib/searchlight.dart`, `test/vectors/`.
+- [x] Change: the store in "Data shape": batch files, merge on finish, manifest by rename, write lock, `refresh`, `generation`, empty batches, damaged files dropped. A scan with a group filter, a limit, and best window per page. The batch file has a 16-byte header (magic, version, dims, count) before the 396-byte rows.
+- [x] Unit: quantized cosine within 0.004 of float cosine on random unit vectors; a writer killed between temp write and rename leaves the old manifest readable; truncated files and NaN scales are dropped with `needsRebuild`; disk and memory return identical hits; a second isolate sees a commit after `refresh`.
+- [x] Engine live: load the trial's vectors and match the trial's int8 vector top 5 for the 40 English queries in at least 195 of 200 places. Result: 198 of 200; the 2 misses are one exact tie between two editions of the same page, ordered by group name here and by row order in the trial.
+- [x] Perf (Mac mini, load under the core count): open 229 group files under 50 ms; scan p50 under 5 ms at 10,619 vectors; under 50 ms at 100,000. Result (AOT, median of 5 runs): open 3.2 ms (211 groups: the 229 corpus files hold 211 books with text), scan p50 2.7 ms, 24.9 ms at 100,000 (`tool/searchbench/bin/vectors_perf.dart`).
 
 ## SEM-2: vector retriever and hybrid merge
 
@@ -439,7 +439,7 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
 ## SEM-6: tune and accept
 
 - [ ] Depends on: SEM-0, SEM-2, SEM-5, SEM-P.
-- [ ] Files: `tool/searchbench_semantic/` in searchlight_semantic, results JSON, default `HybridMerge` values in searchlight (a follow-up 0.4.1 change before publish).
+- [ ] Files: `tool/searchbench_semantic/` in searchlight_semantic, results JSON, default `HybridMerge` values in searchlight (a follow-up 0.4.2 change before publish).
 - [ ] Change: the 40-setting search, one blind judging pass over the pooled pages, selection and the held-out run from "Merging".
 - [ ] Engine live (acceptance):
   - English, both forms: no worse row; at least 12 better as typed.
@@ -462,7 +462,7 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
 - [ ] Perf, release builds:
   - iPhone 14 Pro, on battery: page p50 at most 110 ms and p90 at most 130 ms; query plus scan p50 at most 15 ms at 10,619 vectors; added peak memory at most the SEM-F figure plus 10%; a full 10,619-page run with thermal state and minutes recorded.
   - Android: the SEM-4 gates.
-- [ ] Publish searchlight 0.4.1, searchlight_pdf 0.2.1 and searchlight_semantic 0.1.0 once the checks above pass (Jason, decision 6).
+- [ ] Publish searchlight 0.4.2, searchlight_pdf 0.2.2 and searchlight_semantic 0.1.0 once the checks above pass (Jason, decision 6).
 
 ## HOST-1: model on the host
 
