@@ -6,7 +6,9 @@ the page.
 
 - The books are the System Reference Document 5.1 and the Fate Core SRD,
   both openly licensed; see [assets/books/ATTRIBUTION.md](assets/books/ATTRIBUTION.md).
-  `tool/build_books.sh` rebuilds them from their sources.
+  The PDFs are in git but not in the published `searchlight` package. To
+  rebuild them from their sources, run `sh tool/build_books.sh` from
+  `example/`; it needs curl, unzip, pandoc and uv.
 - On macOS (and other `dart:io` platforms) the app indexes each book once
   with `PdfBookIndexer` from
   [searchlight_pdf](https://github.com/Jason-Holt-Digital/searchlight_pdf)
@@ -42,6 +44,7 @@ flutter analyze
 flutter test
 ```
 
-`test/library_test.dart` runs the search over fake page text through the
-web page index: context tiers, a hyphenated word split across lines, and a
-note found by a word from its middle.
+`test/library_test.dart` runs the search over fake page text through both
+page indexes, in memory and on disk in a temporary folder: context tiers, a
+hyphenated word split across lines, a note found by a word from its middle,
+and empty pages left out.

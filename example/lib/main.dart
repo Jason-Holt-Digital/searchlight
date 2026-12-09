@@ -400,4 +400,5 @@ const _attribution =
     'Jeremy Keller, Ryan Macklin, Mike Olson, Clark Valentine, Amanda '
     'Valentine, Fred Hicks, and Rob Donoghue, and licensed for our use under '
     'the Creative Commons Attribution 3.0 Unported license '
-    '(http://creativecommons.org/licenses/by/3.0/).';
+    '(http://creativecommons.org/licenses/by/3.0/). Searchlight typeset the '
+    'Fate Core SRD PDF from the CC BY HTML SRD; the text is unchanged.';

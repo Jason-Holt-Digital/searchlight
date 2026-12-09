@@ -28,6 +28,9 @@ The source is `Fate-Core-SRD-CC.html` from https://fate-srd.com/downloads/CC-BY-
 (sha256 of the HTML file
 `e61ae592995361f741f6ec5ec0c1e471fc25dbb99d6eb455e2f96378be8dffa0`). The
 Fate Core System PDF is not used: its copyright page says "All rights
-reserved". Changes: the HTML was converted to Typst with pandoc and typeset
-as justified US Letter pages with Typst, and links to anchors the HTML does
-not define were reduced to their text. The words are unchanged.
+reserved". Changes: Searchlight converted the HTML to Typst with pandoc and
+typeset it as justified US Letter pages with Typst, reduced links to anchors
+the HTML does not define to their text, and added a first page with the
+attribution above and this note of changes. The words are unchanged. The
+built file's sha256 is
+`5972b38c3fd820be7c0d84d630df9e1a75d5e7cd2543683c9bc8b14e15885340`.
