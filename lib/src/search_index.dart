@@ -111,7 +111,7 @@ final class SearchIndexHit {
   final double score;
 
   /// The matched words by field, as UTF-16 ranges into that field's text.
-  /// Sorted by start, without duplicates.
+  /// Sorted by start, non-overlapping.
   final Map<String, List<({int start, int end})>> matches;
 
   /// The record, for a hit from [Retriever.records]; null for a page.

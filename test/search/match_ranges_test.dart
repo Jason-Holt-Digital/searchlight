@@ -60,6 +60,14 @@ void main() {
       });
     });
 
+    test('ranges that overlap merge into one', () {
+      final db = _db()..insert({'id': 'a', 'body': 'boards-basics and bats'});
+      // "b" begins "boards", "basics" and the joined "boardsbasics".
+      expect(_matches(db, 'b', 'a'), {
+        'body': [(start: 0, end: 13), (start: 18, end: 22)],
+      });
+    });
+
     test('mark whole longer words the last word begins', () {
       final db = _db()..insert({'id': 'a', 'title': 'Fireball and fire'});
       expect(_matches(db, 'fire', 'a'), {

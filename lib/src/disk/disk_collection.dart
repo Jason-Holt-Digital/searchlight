@@ -66,7 +66,7 @@ final class DiskHit {
   final double score;
 
   /// The matched words by field name, as UTF-16 ranges into the text that
-  /// was indexed for that field. Sorted by start, without duplicates. Only
+  /// was indexed for that field. Sorted by start, non-overlapping. Only
   /// fields that satisfy the whole query appear. Unmodifiable.
   final Map<String, List<({int start, int end})>> matches;
 

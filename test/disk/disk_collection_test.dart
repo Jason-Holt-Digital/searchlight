@@ -56,6 +56,16 @@ void main() {
       });
     });
 
+    test('match ranges that overlap merge into one', () {
+      final c = DiskCollection.open(dir)
+        ..replaceGroup('book', [page(1, 'boards-basics and bats')]);
+
+      // "b" begins "boards", "basics" and the joined "boardsbasics".
+      expect(c.search(Query.parse('b')).hits.single.matches, {
+        'text': [(start: 0, end: 13), (start: 18, end: 22)],
+      });
+    });
+
     test('a page matches when one field satisfies the whole query', () {
       final c = DiskCollection.open(dir)
         ..replaceGroup('book', [
