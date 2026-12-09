@@ -69,21 +69,31 @@ class _SearchScreenState extends State<SearchScreen> {
           data.lengthInBytes,
         );
         digests.add('${book.id} ${sha256.convert(bytes)}');
-        _documents[book] = await PdfDocument.openData(
+        final document = await PdfDocument.openData(
           bytes,
           sourceName: 'asset:${book.asset}',
         );
+        // dispose() already ran if the screen closed while this opened.
+        if (!mounted) {
+          await document.dispose();
+          return;
+        }
+        _documents[book] = document;
       }
       final pages = await openBookPages(
         {
           for (final MapEntry(:key, :value) in _documents.entries)
             key.id: PdfrxTextSource(value),
         },
-        (status) => setState(() => _status = status),
+        (status) {
+          if (mounted) setState(() => _status = status);
+        },
         fingerprint: digests.join('\n'),
       );
+      if (!mounted) return;
       setState(() => _library = Library(pages, sampleNotes));
     } catch (error) {
+      if (!mounted) return;
       setState(() {
         _status = 'Could not open the books: $error';
         _failed = true;
@@ -134,7 +144,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ? await pageMarks(_documents[book]!.pages[page - 1], hit.matches)
         : const <PdfRect>[];
     // A page's marks can arrive after a later selection.
-    if (selection != _selection) return;
+    if (!mounted || selection != _selection) return;
     setState(() => _shown = (hit: hit, marks: marks));
   }
 
