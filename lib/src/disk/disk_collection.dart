@@ -265,6 +265,17 @@ abstract base class DiskCollection {
   /// null when the collection does not hold that page. Blocks on file I/O.
   Map<String, String>? pageText(String group, int page);
 
+  /// The page numbers stored in [group], ascending; empty when the
+  /// collection has no such group. Blocks on file I/O.
+  List<int> pageNumbers(String group);
+
+  /// The stored text of each of [pages] in [group] by field name, keyed by
+  /// page number in ascending order. Pages the collection does not hold
+  /// are left out. Opens each of the group's segment files at most once,
+  /// so it suits reading many pages, where [pageText] opens a file per
+  /// call. Blocks on file I/O.
+  Map<int, Map<String, String>> readPages(String group, Iterable<int> pages);
+
   /// The pages that match [query], ranked by BM25 over the whole
   /// collection.
   ///

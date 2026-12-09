@@ -35,6 +35,45 @@ void main() {
   Set<(String, int)> foundSet(DiskCollection c, String q) =>
       found(c, q).toSet();
 
+  group('reading pages', () {
+    test('readPages equals pageText for every page, batched or merged', () {
+      final random = Random(3);
+      final pages = [
+        for (var n = 1; n <= 70; n++)
+          if (n % 7 != 0)
+            DiskPage(n, {
+              'text': 'page $n ${random.nextInt(1000)}',
+              'alt': n.isEven ? 'alt $n' : '',
+            }),
+      ];
+      final c = DiskCollection.open(dir);
+      for (var b = 0; b * 32 < pages.length; b++) {
+        c.putBatch('book', b, pages.skip(b * 32).take(32).toList());
+      }
+      void check() {
+        final numbers = c.pageNumbers('book');
+        expect(numbers, [for (final p in pages) p.number]);
+        final read = c.readPages('book', [for (var n = 0; n <= 80; n++) n]);
+        expect(read.keys, numbers);
+        for (final n in numbers) {
+          expect(read[n], c.pageText('book', n));
+        }
+      }
+
+      check();
+      c.finishGroup('book');
+      check();
+    });
+
+    test('pages the collection lacks are left out, keys ascending', () {
+      final c = DiskCollection.open(dir)
+        ..replaceGroup('book', [page(2, 'two'), page(5, 'five')]);
+      expect(c.readPages('book', [9, 5, 1, 2]).keys, [2, 5]);
+      expect(c.readPages('book', const []), isEmpty);
+      expect(c.readPages('missing', [1]), isEmpty);
+      expect(c.pageNumbers('missing'), isEmpty);
+    });
+  });
   group('matching', () {
     test('"magic missile" matches only the adjacent words', () {
       final c = DiskCollection.open(dir)
