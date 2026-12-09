@@ -404,17 +404,19 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
 - [x] Files: `lib/src/page_index.dart`, `lib/src/disk_page_index_io.dart`, searchlight `lib/src/disk/` (an additive `pageNumbers` and `readPages` on DiskCollection), tests in both. Two PRs: searchlight first, then searchlight_pdf, which resolves searchlight from git `main` through a `dependency_overrides` entry until SEM-EX publishes searchlight 0.4.2 and removes it.
 - [x] Change: `PdfPageIndex.pages(bookId)` lists stored page numbers; `readPages(bookId, pages)` returns each page's `text`, opening each segment file once.
 - [x] Unit: equals `pageText` for every page of a fixture book; blank pages are absent.
-- [x] Perf: reading the 663-page TBE rulebook in 32-page batches under 1 s on the Mac mini. Result: 3.8 ms for its 659 stored pages (median of 5 AOT runs, range 3.6 to 6.1 ms), against 11.6 ms through `pageText` (searchlight_pdf `tool/read_pages_perf.dart`).
+- [x] Perf: reading the 663-page TBE rulebook in 32-page batches under 1 s on the Mac mini. Result: 3.5 ms for its 659 stored pages (median of 5 AOT runs, range 3.45 to 3.70 ms), against 11.1 ms through `pageText`, with the read order alternated (searchlight_pdf#9, `tool/read_pages_perf.dart`).
 
 ## SEM-3: E5Tokenizer
 
-- [ ] Depends on: SEM-F.
-- [ ] Files: `lib/src/e5_tokenizer.dart`, `tool/tokenizer/` (converts `tokenizer.json` to the compact file), `tool/parity/` (Python with a pinned `tokenizers`), `test/parity/`.
-- [ ] Change: the full Hugging Face pipeline for this model: added tokens matched first, the `Precompiled` normalizer decoded from its SentencePiece double-array map, any following `Replace` steps, Metaspace splitting into words, unigram Viterbi over UTF-8 bytes with Hugging Face's unknown-token score and tie-breaking, consecutive unknowns fused, the `<s>`/`</s>` template with XLM-R ids, and truncation to 512 including the prefix. Named `E5Tokenizer` so it is not confused with Searchlight's `Tokenizer`.
-- [ ] Unit: exact id equality on at least 10,000 texts, each with `query: ` and `passage: ` prefixes: every page of the public fixture corpus; the Universal Declaration of Human Rights in at least 30 languages across Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai, Chinese, Japanese and Korean (license checked before commit); and edge cases (empty and whitespace-only text, literal `<s>`, emoji, combining marks, zero-width characters, ligatures, long numbers, a 7,264-token page).
-- [ ] Engine live: equal ids on all 10,619 private pages; only the count is committed.
-- [ ] Perf: compact file load under 100 ms and under 30 MB on the iPhone; page p50 under 2 ms and p99 under 20 ms on the Mac mini.
-- [ ] Fallback if parity cannot reach 100%: report the failing cases and propose a native SentencePiece binding as a separate decision.
+Done: [searchlight_semantic#3](https://github.com/Jason-Holt-Digital/searchlight_semantic/pull/3).
+
+- [x] Depends on: SEM-F.
+- [x] Files: `lib/src/e5_tokenizer.dart`, `tool/tokenizer/` (converts `tokenizer.json` to the compact file), `tool/parity/` (Python with a pinned `tokenizers`), `test/parity/`. The compact file is version 2: f64 scores, so ties break as in Hugging Face, and the normalizer map appended (7,916,095 bytes). CI downloads `tokenizer.json` at a pinned revision with a SHA-256 check.
+- [x] Change: the full Hugging Face pipeline for this model: added tokens matched first, the `Precompiled` normalizer decoded from its SentencePiece double-array map, any following `Replace` steps, Metaspace splitting into words, unigram Viterbi over UTF-8 bytes with Hugging Face's unknown-token score and tie-breaking, consecutive unknowns fused, the `<s>`/`</s>` template with XLM-R ids, and truncation to 512 including the prefix. Named `E5Tokenizer` so it is not confused with Searchlight's `Tokenizer`.
+- [x] Unit: exact id equality on at least 10,000 texts, each with `query: ` and `passage: ` prefixes: every page of the public fixture corpus; the Universal Declaration of Human Rights in at least 30 languages across Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai, Chinese, Japanese and Korean (license checked before commit); and edge cases (empty and whitespace-only text, literal `<s>`, emoji, combining marks, zero-width characters, ligatures, long numbers, a 7,264-token page). Result: 14,651 texts (29,302 encodings) all equal, with `tokenizers` 0.22.1: 9,532 public corpus pages and paragraphs, 4,962 UDHR paragraphs in 54 languages, 100 question forms, 57 edge cases. The 7,264-token page is private, so a public stand-in of 40 SRD pages cut to 7,265 tokens is used. UDHR license: OHCHR allows reproduction with a link; the UDHR in XML files carry the Unicode license.
+- [x] Engine live: equal ids on all 10,619 private pages; only the count is committed. Result: 10,619 of 10,619 in each of 5 runs.
+- [ ] Perf: compact file load under 100 ms and under 30 MB on the iPhone; page p50 under 2 ms and p99 under 20 ms on the Mac mini. Mac mini: p50 0.28 ms, p99 0.80 ms, load 3.1 ms (median of 5 AOT runs). iPhone load NOT_RUN; SEM-4's iPhone run covers it.
+- [x] Fallback if parity cannot reach 100%: not needed.
 
 ## SEM-4: EmbedWorker and E5Model
 
