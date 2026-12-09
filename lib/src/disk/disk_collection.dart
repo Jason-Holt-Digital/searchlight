@@ -5,8 +5,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
-import 'package:searchlight/src/disk/file_lock_web.dart'
-    if (dart.library.ffi) 'package:searchlight/src/disk/file_lock.dart';
+import 'package:searchlight/src/disk/file_lock.dart'
+    if (dart.library.js_interop) 'package:searchlight/src/disk/file_lock_web.dart';
 import 'package:searchlight/src/disk/segment.dart';
 import 'package:searchlight/src/search/match_ranges.dart';
 import 'package:searchlight/src/search/query.dart';
@@ -189,12 +189,14 @@ DiskCollection openDiskCollection(
   String directory, {
   Tokenizer? tokenizer,
   DiskFiles files = realDiskFiles,
-}) =>
-    DiskCollection._(
-      directory,
-      tokenizer ?? Tokenizer(stemming: true, useDefaultStopWords: true),
-      files,
-    )..refresh();
+}) {
+  checkFileSystem();
+  return DiskCollection._(
+    directory,
+    tokenizer ?? Tokenizer(stemming: true, useDefaultStopWords: true),
+    files,
+  )..refresh();
+}
 
 /// Page text indexed on disk, in groups (for example, one group per book)
 /// that are each replaced or removed whole.

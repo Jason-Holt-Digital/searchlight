@@ -1,11 +1,11 @@
-@TestOn('js')
+@TestOn('browser || node')
 library;
 
 import 'package:searchlight/searchlight.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('records search through SearchIndex when compiled to JavaScript', () {
+  test('records search through SearchIndex when compiled for the web', () {
     final db = Searchlight.create(
       schema: Schema({
         'kind': const TypedField(SchemaType.enumType),
@@ -22,6 +22,15 @@ void main() {
   });
 
   test('DiskCollection is native only', () {
-    expect(() => DiskCollection.open('pages'), throwsUnsupportedError);
+    expect(
+      () => DiskCollection.open('pages'),
+      throwsA(
+        isA<UnsupportedError>().having(
+          (e) => e.message,
+          'message',
+          'DiskCollection needs dart:io and dart:ffi',
+        ),
+      ),
+    );
   });
 }
