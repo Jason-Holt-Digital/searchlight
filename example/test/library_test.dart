@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:searchlight/searchlight.dart';
-import 'package:searchlight_example/src/book_pages_memory.dart';
+import 'package:searchlight_example/src/book_pages.dart' show BookPages;
+import 'package:searchlight_example/src/book_pages_disk.dart' as disk;
+import 'package:searchlight_example/src/book_pages_memory.dart' as memory;
 import 'package:searchlight_example/src/books.dart';
 import 'package:searchlight_example/src/library.dart';
 import 'package:searchlight_pdf/searchlight_pdf.dart';
@@ -17,18 +21,37 @@ final class _Pages implements PdfTextSource {
   Future<String> loadPageText(int pageNumber) async => pages[pageNumber - 1];
 }
 
+typedef _Open = Future<BookPages> Function(Map<String, PdfTextSource> sources);
+
 void main() {
+  group(
+    'in memory',
+    () => _searchTests((sources) => memory.openBookPages(sources, (_) {})),
+  );
+
+  group('on disk', () {
+    late Directory temp;
+    setUp(() => temp = Directory.systemTemp.createTempSync('book_pages'));
+    tearDown(() => temp.deleteSync(recursive: true));
+    _searchTests(
+      (sources) =>
+          disk.openBookPages(sources, (_) {}, directory: '${temp.path}/pages'),
+    );
+  });
+}
+
+void _searchTests(_Open open) {
   late Library library;
 
   setUp(() async {
-    final pages = await openBookPages({
+    final pages = await open({
       Book.fate.id: _Pages([
         'Fear is an aspect.',
         // pdfium marks a word split across lines with U+0002.
         'Use grid\u0002\r\nbased movement.',
       ]),
       Book.srd.id: _Pages(['', 'The frightened creature knows fear.']),
-    }, (_) {});
+    });
     library = Library(pages, sampleNotes);
   });
 

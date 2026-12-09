@@ -483,27 +483,18 @@ Example pattern:
 
 The package includes a practical reference implementation:
 
-- `example/` indexes two PDF rulebooks, searches them and a few notes
-  through `SearchIndex` from a book, a Set or the library, and marks the
-  matched words on the page
+- `example/` is a Flutter app for macOS and the web that indexes two PDF
+  rulebooks, searches them and a few notes through `SearchIndex` from a
+  book, a Set or the library, and marks the matched words on the page; see
+  [example/README.md](example/README.md)
 - `tool/searchbench/` checks results against golden queries and measures
   build, open, query and memory on a corpus of book page text
+- `test/fixtures/` holds public-safe fixture data; see
+  [test/fixtures/README.md](test/fixtures/README.md)
 
-For a fuller walkthrough, see [doc/app-integration.md](doc/app-integration.md).
-
-## Validation Example
-
-The package includes a validation workflow with:
-
-- Public-safe fixture data under `test/fixtures/`
-- A Flutter example app that searches two PDF rulebooks on macOS and web
-
-See:
-
-- [example/README.md](example/README.md)
-- [test/fixtures/README.md](test/fixtures/README.md)
-- [doc/README.md](doc/README.md)
-- [doc/validation-workflow.md](doc/validation-workflow.md)
+For a fuller walkthrough, see [doc/app-integration.md](doc/app-integration.md),
+[doc/README.md](doc/README.md) and
+[doc/validation-workflow.md](doc/validation-workflow.md).
 
 ## Search Verification
 

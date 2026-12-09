@@ -20,6 +20,9 @@ Future<BookPages> openBookPages(
       'alt': const TypedField(SchemaType.string),
     }),
   );
+  // Mirrors the page records PdfBookIndexer writes and Retriever.pages
+  // reads: id `page:<bookId>:<page>`, kind `page`, `text` and `alt`
+  // fields, and no record for a page without text.
   for (final MapEntry(key: bookId, value: source) in sources.entries) {
     for (var page = 1; page <= source.pageCount; page++) {
       final text = normalizePdfPageText(await source.loadPageText(page));
