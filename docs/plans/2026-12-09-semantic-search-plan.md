@@ -374,11 +374,11 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
 
 ## SEM-0: semantic evaluation data
 
-- [ ] Depends on: nothing.
-- [ ] Files: `tool/searchbench/semantic/` in searchlight: questions in English (both forms), German and Spanish; 20 held-out questions and 10 no-answer questions written now, before any tuning; judgments as page ids; the grading rule and its unit tests.
-- [ ] Change: data and a grader only. Better: first relevant page moves up or two more relevant pages appear. Worse: the opposite. Same: both or neither.
-- [ ] Unit: the grader on hand-made rankings, including a tie that is same.
-- [ ] Engine live: the grader reproduces the trial's 12/8/0 and 8/8/4 from the trial's ranked lists.
+- [x] Depends on: nothing.
+- [x] Files: `tool/searchbench/semantic/` in searchlight: questions in English (both forms), German and Spanish; 20 held-out questions and 10 no-answer questions written now, before any tuning; judgments as page ids; the grading rule and its unit tests.
+- [x] Change: data and a grader only. Better: first relevant page moves up or two more relevant pages appear. Worse: the opposite. Same: both or neither.
+- [x] Unit: the grader on hand-made rankings, including a tie that is same.
+- [x] Engine live: the grader reproduces the trial's 12/8/0 and 8/8/4 from the trial's ranked lists. The trial kept those lists outside git, so they were regenerated with its scripts (ONNX Runtime 1.31.1); the regenerated lists reproduce every number in the trial report and are committed as page ids in `trial.json`, so the check runs in CI. Judgments hold relevant pages only; SEM-6 judges held-out and newly returned pages blind.
 
 ## SEM-1: VectorCollection
 

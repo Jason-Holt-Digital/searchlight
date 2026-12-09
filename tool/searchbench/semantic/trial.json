@@ -1,0 +1,1103 @@
+{
+ "note": "SL-5 trial, second pass, multilingual-e5-small: top 5 page ids per question. text: searchlight 0.3.0 DiskCollection over the private library (10,619 pages). hybrid: reciprocal rank fusion (k = 60) of the text top 50 and the int8 vector top 50. vector: float vector top 5 for the English question and its German and Spanish forms. Regenerated on 2026-12-09 with the trial scripts (spike/sl-5-semantic-search 406c752), Python onnxruntime 1.31.1; it reproduces the trial report exactly.",
+ "questions": [
+  {
+   "id": 1,
+   "text": {
+    "question": [
+     "the-one-ring-core-rules-2401-third-printing:55"
+    ],
+    "keywords": [
+     "fate-core:227",
+     "fate-core:90",
+     "fate-core:181",
+     "ironsworn-rulebook:20",
+     "ironsworn-rulebook:106"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "the-one-ring-core-rules-2401-third-printing:55",
+     "ironsworn-rulebook:96",
+     "fate-core:176",
+     "gmg-2-0-3-pages:43",
+     "daggerheart-core-set:175"
+    ],
+    "keywords": [
+     "fate-core:227",
+     "fate-core:181",
+     "mythic-magazine-compilation-7:185",
+     "fate-core:90",
+     "mythic-magazine-compilation-7:184"
+    ]
+   },
+   "vector": {
+    "question": [
+     "ironsworn-rulebook:96",
+     "fate-core:176",
+     "gmg-2-0-3-pages:43",
+     "daggerheart-core-set:175",
+     "gmg-2-0-3-printer-friendly:43"
+    ],
+    "de": [
+     "fate-core:70",
+     "mythic-magazine-compilation-5:32",
+     "return-to-daggerworld:14",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:422",
+     "fate-core:176"
+    ],
+    "es": [
+     "core-rules-2-0-3-printer-friendly:3",
+     "core-rules-2-0-3-pages:3",
+     "ironsworn-rulebook:96",
+     "fabula-ultima-core-rulebook:91",
+     "ironsworn-rulebook:95"
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "text": {
+    "question": [
+     "daggerheart-core-set:183"
+    ],
+    "keywords": [
+     "TBE-Starter-Set-Rulebook---High-Resolution:68",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:300",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:480",
+     "gmg-2-0-3-pages:31",
+     "gmg-2-0-3-printer-friendly:31"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "daggerheart-core-set:183",
+     "daggerheart-core-set:178",
+     "daggerheart-core-set:107",
+     "daggerheart-quickstart-adventure:13",
+     "daggerheart-core-set:147"
+    ],
+    "keywords": [
+     "daggerheart-core-set:183",
+     "daggerheart-core-set:107",
+     "ironsworn-rulebook:104",
+     "fear-and-hope:38",
+     "ironsworn-rulebook-spreads:51"
+    ]
+   },
+   "vector": {
+    "question": [
+     "daggerheart-core-set:178",
+     "daggerheart-core-set:107",
+     "daggerheart-quickstart-adventure:13",
+     "daggerheart-errata:1",
+     "daggerheart-core-set:147"
+    ],
+    "de": [
+     "daggerheart-character-sheets-and-guides:22",
+     "daggerheart-core-set:344",
+     "daggerheart-core-set:177",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:152",
+     "the-adventure-crafter-deck-manual:16"
+    ],
+    "es": [
+     "daggerheart-core-set:178",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:152",
+     "daggerheart-errata:1",
+     "daggerheart-core-set:10",
+     "daggerheart-core-set:107"
+    ]
+   }
+  },
+  {
+   "id": 3,
+   "text": {
+    "question": [
+     "mythic-magazine-070:5"
+    ],
+    "keywords": [
+     "mythic-magazine-compilation-5:176",
+     "mythic-magazine-compilation-3:11",
+     "fate-core:27",
+     "mythic-magazine-068:7",
+     "mythic-game-master-emulator-second-edition:6"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "mythic-magazine-070:5",
+     "ironsworn-rulebook:119",
+     "ironsworn-rulebook:34",
+     "mythic-magazine-064:11",
+     "ironsworn-rulebook-spreads:60"
+    ],
+    "keywords": [
+     "mythic-magazine-068:7",
+     "mythic-game-master-emulator-second-edition:148",
+     "mythic-magazine-compilation-6:114",
+     "mythic-game-master-emulator-second-edition:187",
+     "mythic-gme-2e-quick-reference:3"
+    ]
+   },
+   "vector": {
+    "question": [
+     "ironsworn-rulebook:119",
+     "ironsworn-rulebook:34",
+     "mythic-magazine-064:11",
+     "ironsworn-rulebook-spreads:60",
+     "ironsworn-rulebook:120"
+    ],
+    "de": [
+     "ironsworn-rulebook:119",
+     "ironsworn-rulebook:34",
+     "ironsworn-rulebook-spreads:60",
+     "mythic-magazine-064:11",
+     "mythic-magazine-068:4"
+    ],
+    "es": [
+     "ironsworn-rulebook:119",
+     "ironsworn-rulebook:34",
+     "ironsworn-rulebook-spreads:60",
+     "mythic-magazine-068:4",
+     "ironsworn-rulebook:118"
+    ]
+   }
+  },
+  {
+   "id": 4,
+   "text": {
+    "question": [
+     "mythic-variations-1:32"
+    ],
+    "keywords": [
+     "mythic-magazine-compilation-2:96",
+     "mythic-magazine-compilation-2:92",
+     "mythic-magazine-compilation-2:104",
+     "mythic-magazine-compilation-2:114",
+     "mythic-magazine-compilation-7:114"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "mythic-variations-1:32",
+     "mythic-game-master-emulator-second-edition:40",
+     "fabula-ultima-press-start-v1-1:4",
+     "mythic-variations-2:42",
+     "mythic-magazine-compilation-9:101"
+    ],
+    "keywords": [
+     "mythic-magazine-compilation-2:96",
+     "mythic-magazine-compilation-2:90",
+     "mythic-magazine-compilation-2:93",
+     "mythic-magazine-compilation-2:92",
+     "mythic-game-master-emulator-second-edition:218"
+    ]
+   },
+   "vector": {
+    "question": [
+     "mythic-game-master-emulator-second-edition:40",
+     "fabula-ultima-press-start-v1-1:4",
+     "mythic-variations-2:42",
+     "mythic-magazine-compilation-9:101",
+     "daggerheart-core-set:167"
+    ],
+    "de": [
+     "mythic-magazine-compilation-7:52",
+     "mythic-game-master-emulator-second-edition:142",
+     "mythic-magazine-compilation-9:101",
+     "mythic-magazine-compilation-7:146",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:257"
+    ],
+    "es": [
+     "mythic-magazine-compilation-5:88",
+     "mythic-magazine-compilation-7:49",
+     "patreon-update-jun:1",
+     "mythic-magazine-compilation-5:80",
+     "mythic-magazine-046:45"
+    ]
+   }
+  },
+  {
+   "id": 5,
+   "text": {
+    "question": [
+     "ironsworn-rulebook:17",
+     "ironsworn-rulebook:218",
+     "ironsworn-rulebook-spreads:9",
+     "ironsworn-rulebook-spreads:10",
+     "ironsworn-rulebook-spreads:109"
+    ],
+    "keywords": [
+     "legend-in-the-mist-ttrpg-core-rules:272",
+     "patreon-update-jun:1",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:233",
+     "legend-in-the-mist-ttrpg-core-rules:479",
+     "wilderfeast-quickstart-guide-v1-6:19"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "ironsworn-rulebook:17",
+     "ironsworn-rulebook-spreads:9",
+     "ironsworn-rulebook:12",
+     "ironsworn-rulebook:218",
+     "ironsworn-rulebook:60"
+    ],
+    "keywords": [
+     "daggerheart-quickstart-adventure:23",
+     "daggerheart-core-set:98",
+     "the-one-ring-core-rules-2401-third-printing:27",
+     "tor-starter-set-the-rules-2202:10",
+     "mythic-game-master-emulator-second-edition:110"
+    ]
+   },
+   "vector": {
+    "question": [
+     "ironsworn-rulebook:12",
+     "ironsworn-rulebook:57",
+     "ironsworn-rulebook:60",
+     "ironsworn-rulebook:214",
+     "ironsworn-rulebook-spreads:6"
+    ],
+    "de": [
+     "ironsworn-rulebook:42",
+     "ironsworn-rulebook:57",
+     "ironsworn-rulebook-spreads:21",
+     "ironsworn-rulebook-spreads:112",
+     "ironsworn-rulebook:248"
+    ],
+    "es": [
+     "ironsworn-rulebook:57",
+     "ironsworn-rulebook-spreads:112",
+     "ironsworn-rulebook:242",
+     "ironsworn-rulebook-spreads:119",
+     "ironsworn-rulebook:214"
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "text": {
+    "question": [],
+    "keywords": [
+     "the-one-ring-core-rules-2401-third-printing:117",
+     "mythic-magazine-compilation-5:114",
+     "tor-ss2-adventure-booklet-2506:10",
+     "mythic-magazine-compilation-5:124",
+     "mythic-magazine-compilation-5:119"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "the-one-ring-core-rules-2401-third-printing:118",
+     "the-one-ring-core-rules-2401-third-printing:113",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:238",
+     "the-one-ring-core-rules-2401-third-printing:114",
+     "gmg-2-0-3-spreads:49"
+    ],
+    "keywords": [
+     "tor-ss2-rules-booklet-2506:25",
+     "tor-ss2-journey-log-sheet-2506:1",
+     "the-one-ring-core-rules-2401-third-printing:244",
+     "tor-journey-log:1",
+     "legend-in-the-mist-ttrpg-core-rules:434"
+    ]
+   },
+   "vector": {
+    "question": [
+     "the-one-ring-core-rules-2401-third-printing:118",
+     "the-one-ring-core-rules-2401-third-printing:113",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:238",
+     "the-one-ring-core-rules-2401-third-printing:114",
+     "gmg-2-0-3-printer-friendly:96"
+    ],
+    "de": [
+     "mythic-magazine-045:64",
+     "mythicmagazine72:31",
+     "heroes-2-0-3-printer-friendly:61",
+     "heroes-2-0-3-pages:61",
+     "wilderfeast-quickstart-guide-v1-6:7"
+    ],
+    "es": [
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:234",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:238",
+     "the-one-ring-core-rules-2401-third-printing:118",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:241",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:237"
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "text": {
+    "question": [],
+    "keywords": [
+     "mythic-magazine-069:23",
+     "fabula-ultima-atlas-high-fantasy:195",
+     "mythic-magazine-069:20",
+     "mythic-magazine-069:18",
+     "mythic-magazine-069:3"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "fabula-ultima-core-rulebook:303",
+     "ironsworn-rulebook:92",
+     "legend-in-the-mist-ttrpg-core-rules:281",
+     "ironsworn-rulebook-spreads:130",
+     "ironsworn-rulebook:261"
+    ],
+    "keywords": [
+     "mythic-magazine-069:23",
+     "mythic-magazine-069:20",
+     "mythic-magazine-069:3",
+     "mythic-magazine-069:18",
+     "fabula-ultima-atlas-high-fantasy:195"
+    ]
+   },
+   "vector": {
+    "question": [
+     "fabula-ultima-core-rulebook:303",
+     "ironsworn-rulebook:92",
+     "legend-in-the-mist-ttrpg-core-rules:281",
+     "ironsworn-rulebook-spreads:130",
+     "ironsworn-rulebook:261"
+    ],
+    "de": [
+     "fabula-ultima-atlas-natural-fantasy:202",
+     "ironsworn-rulebook:88",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:194",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:132",
+     "fabula-ultima-atlas-high-fantasy:123"
+    ],
+    "es": [
+     "fear-and-hope:152",
+     "fabula-ultima-atlas-techno-fantasy:48",
+     "fabula-ultima-atlas-high-fantasy:61",
+     "legend-in-the-mist-ttrpg-core-rules:30",
+     "legend-in-the-mist-learn-to-play-comic-book-adventure:30"
+    ]
+   }
+  },
+  {
+   "id": 8,
+   "text": {
+    "question": [
+     "the-one-ring-core-rules-2401-third-printing:139"
+    ],
+    "keywords": [
+     "return-to-daggerworld:2",
+     "return-to-daggerworld:33",
+     "mythic-magazine-compilation-5:159",
+     "fabula-ultima-atlas-high-fantasy:63",
+     "the-one-ring-core-rules-2401-third-printing:69"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "the-one-ring-core-rules-2401-third-printing:139",
+     "cyberdark-quickstart-the-halo:39",
+     "fate-core:134",
+     "legend-in-the-mist-learn-to-play-comic-book-adventure:18",
+     "legend-in-the-mist-ttrpg-core-rules:18"
+    ],
+    "keywords": [
+     "the-one-ring-core-rules-2401-third-printing:69",
+     "fate-core:134",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:145",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:35",
+     "mythic-magazine-compilation-5:159"
+    ]
+   },
+   "vector": {
+    "question": [
+     "cyberdark-quickstart-the-halo:39",
+     "fate-core:134",
+     "legend-in-the-mist-learn-to-play-comic-book-adventure:18",
+     "legend-in-the-mist-ttrpg-core-rules:18",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:35"
+    ],
+    "de": [
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:385",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:381",
+     "the-little-booklet-to-acquire-french:39",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:389",
+     "mythic-magazine-058:41"
+    ],
+    "es": [
+     "cyberdark-quickstart-the-halo:39",
+     "fabula-ultima-core-rulebook:224",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:35",
+     "fate-core:134",
+     "tor-strider-mode-2205:25"
+    ]
+   }
+  },
+  {
+   "id": 9,
+   "text": {
+    "question": [
+     "daggerheart-core-set:333",
+     "fate-core:160",
+     "daggerheart-srd:60",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:164",
+     "daggerheart-srd:10"
+    ],
+    "keywords": [
+     "fate-core:64",
+     "fabula-ultima-core-rulebook:289",
+     "berserker-update-v0-1:7",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:12",
+     "fabula-ultima-atlas-techno-fantasy:82"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "daggerheart-core-set:333",
+     "mythic-magazine-compilation-4:244",
+     "fate-core:160",
+     "legend-in-the-mist-ttrpg-core-rules:221",
+     "daggerheart-srd:60"
+    ],
+    "keywords": [
+     "fabula-ultima-core-rulebook:87",
+     "fabula-ultima-core-rulebook:209",
+     "fabula-ultima-core-rulebook:39",
+     "the-one-ring-core-rules-2401-third-printing:175",
+     "fabula-ultima-press-start-v1-1:29"
+    ]
+   },
+   "vector": {
+    "question": [
+     "mythic-magazine-compilation-4:244",
+     "legend-in-the-mist-ttrpg-core-rules:221",
+     "daggerheart-core-set:334",
+     "daggerheart-core-set:341",
+     "mythic-magazine-compilation-4:245"
+    ],
+    "de": [
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:324",
+     "the-one-ring-core-rules-2401-third-printing:143",
+     "mythic-magazine-067:6",
+     "mythic-magazine-compilation-1:93",
+     "legend-in-the-mist-ttrpg-core-rules:222"
+    ],
+    "es": [
+     "legend-in-the-mist-ttrpg-core-rules:195",
+     "fate-core:181",
+     "mythic-magazine-compilation-2:14",
+     "mythic-magazine-compilation-5:99",
+     "legend-in-the-mist-ttrpg-core-rules:328"
+    ]
+   }
+  },
+  {
+   "id": 10,
+   "text": {
+    "question": [
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:177",
+     "fate-core:51",
+     "mythic-magazine-052:13",
+     "mythic-magazine-compilation-9:78",
+     "mythic-magazine-compilation-6:84"
+    ],
+    "keywords": [
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:186",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:220",
+     "TBE-Starter-Set-Rulebook---High-Resolution:39",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:218",
+     "tor-ss2-rules-booklet-2506:13"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "mythic-magazine-052:13",
+     "mythic-magazine-compilation-9:78",
+     "mythic-magazine-compilation-5:43",
+     "mythic-magazine-compilation-6:121",
+     "mythic-magazine-compilation-6:84"
+    ],
+    "keywords": [
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:186",
+     "TBE-Starter-Set-Rulebook---High-Resolution:39",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:220",
+     "the-one-ring-core-rules-2401-third-printing:75",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:187"
+    ]
+   },
+   "vector": {
+    "question": [
+     "mythic-magazine-compilation-5:43",
+     "mythic-magazine-compilation-6:121",
+     "mythic-magazine-compilation-5:42",
+     "mythic-magazine-compilation-6:86",
+     "fate-core:173"
+    ],
+    "de": [
+     "legend-in-the-mist-ttrpg-core-rules:278",
+     "daggerheart-core-set:107",
+     "gmg-2-0-3-pages:28",
+     "daggerheart-core-set:19",
+     "mythic-magazine-compilation-5:43"
+    ],
+    "es": [
+     "mythic-magazine-compilation-5:43",
+     "mythic-magazine-compilation-5:42",
+     "mythic-magazine-compilation-6:121",
+     "fate-core:173",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:182"
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "text": {
+    "question": [
+     "fate-core:39",
+     "fate-core:14"
+    ],
+    "keywords": [
+     "legend-in-the-mist-ttrpg-core-rules:491",
+     "fate-core:61",
+     "fate-core:79",
+     "fate-core:82",
+     "ironsworn-rulebook:99"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "fate-core:39",
+     "fate-core:42",
+     "fate-core:14",
+     "gmg-2-0-3-pages:16",
+     "gmg-2-0-3-printer-friendly:16"
+    ],
+    "keywords": [
+     "fate-core:79",
+     "fate-core:22",
+     "ironsworn-rulebook:99",
+     "fate-core:82",
+     "fate-core:80"
+    ]
+   },
+   "vector": {
+    "question": [
+     "fate-core:42",
+     "gmg-2-0-3-pages:16",
+     "gmg-2-0-3-spreads:9",
+     "gmg-2-0-3-printer-friendly:16",
+     "mythic-game-master-emulator-second-edition:144"
+    ],
+    "de": [
+     "daggerheart-homebrew-kit-v1-0:4",
+     "fate-core:70",
+     "mythic-magazine-066:26",
+     "mythic-game-master-emulator-second-edition:144",
+     "gmg-2-0-3-pages:16"
+    ],
+    "es": [
+     "gmg-2-0-3-printer-friendly:11",
+     "gmg-2-0-3-pages:11",
+     "gmg-2-0-3-spreads:6",
+     "fate-core:237",
+     "return-to-daggerworld:11"
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "text": {
+    "question": [
+     "mythic-magazine-compilation-9:102",
+     "mythic-magazine-049:41",
+     "mythic-game-master-emulator-second-edition:81",
+     "mythic-game-master-emulator-second-edition:146",
+     "mythic-magazine-compilation-2:23"
+    ],
+    "keywords": [
+     "mythic-magazine-compilation-2:95",
+     "the-adventure-crafter:45",
+     "mythic-magazine-067:8",
+     "mythic-magazine-070:25",
+     "mythic-magazine-044:53"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "mythicmagazine72:25",
+     "mythic-magazine-compilation-9:102",
+     "daggerheart-core-set:88",
+     "mythic-magazine-049:41",
+     "ironsworn-rulebook:211"
+    ],
+    "keywords": [
+     "mythic-magazine-compilation-4:179",
+     "fate-core:72",
+     "the-adventure-crafter-deck-manual:23",
+     "mythic-magazine-compilation-5:222",
+     "mythic-magazine-053:11"
+    ]
+   },
+   "vector": {
+    "question": [
+     "daggerheart-core-set:88",
+     "ironsworn-rulebook:211",
+     "ironsworn-rulebook-spreads:106",
+     "fate-core:35",
+     "gmg-2-0-3-spreads:4"
+    ],
+    "de": [
+     "gmg-2-0-3-pages:16",
+     "ironsworn-rulebook:211",
+     "fate-core:250",
+     "fabula-ultima-core-rulebook:67",
+     "gmg-2-0-3-spreads:9"
+    ],
+    "es": [
+     "daggerheart-core-set:246",
+     "fate-core:105",
+     "fear-and-hope:111",
+     "gmg-2-0-3-printer-friendly:73",
+     "mythic-magazine-055:23"
+    ]
+   }
+  },
+  {
+   "id": 13,
+   "text": {
+    "question": [],
+    "keywords": [
+     "ironsworn-rulebook:150",
+     "fabula-ultima-core-rulebook:48",
+     "daggerheart-core-set:229",
+     "last-song-of-the-cloud-whales:1",
+     "ironsworn-rulebook-spreads:75"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "legend-in-the-mist-ttrpg-core-rules:30",
+     "legend-in-the-mist-ttrpg-core-rules:297",
+     "legend-in-the-mist-learn-to-play-comic-book-adventure:30",
+     "gmg-2-0-3-printer-friendly:73",
+     "gmg-2-0-3-pages:73"
+    ],
+    "keywords": [
+     "tor-ss2-rules-booklet-2506:14",
+     "the-one-ring-core-rules-2401-third-printing:143",
+     "the-one-ring-core-rules-2401-third-printing:141",
+     "the-one-ring-core-rules-2401-third-printing:50",
+     "the-one-ring-core-rules-2401-third-printing:29"
+    ]
+   },
+   "vector": {
+    "question": [
+     "legend-in-the-mist-ttrpg-core-rules:297",
+     "legend-in-the-mist-learn-to-play-comic-book-adventure:30",
+     "legend-in-the-mist-ttrpg-core-rules:30",
+     "gmg-2-0-3-printer-friendly:73",
+     "gmg-2-0-3-pages:73"
+    ],
+    "de": [
+     "the-one-ring-core-rules-2401-third-printing:159",
+     "tor-starter-set-the-adventures-2202:29",
+     "tor-ruins-of-the-lost-realm-2205:111",
+     "tor-realms-of-the-three-rings-2501:61",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:502"
+    ],
+    "es": [
+     "the-one-ring-tales-from-the-lone-lands-v1:103",
+     "legend-in-the-mist-ttrpg-core-rules:64",
+     "mythic-magazine-043:8",
+     "fabula-ultima-atlas-natural-fantasy:13",
+     "fabula-ultima-atlas-high-fantasy:13"
+    ]
+   }
+  },
+  {
+   "id": 14,
+   "text": {
+    "question": [],
+    "keywords": [
+     "gmg-2-0-3-pages:27",
+     "gmg-2-0-3-printer-friendly:27",
+     "gmg-2-0-3-spreads:14",
+     "gmg-2-0-3-pages:110",
+     "gmg-2-0-3-printer-friendly:110"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "gmg-2-0-3-printer-friendly:26",
+     "gmg-2-0-3-pages:26",
+     "gmg-2-0-3-spreads:14",
+     "daggerheart-core-set:270",
+     "daggerheart-core-set:198"
+    ],
+    "keywords": [
+     "gmg-2-0-3-spreads:14",
+     "gmg-2-0-3-printer-friendly:26",
+     "gmg-2-0-3-pages:26",
+     "daggerheart-core-set:175",
+     "daggerheart-core-set:198"
+    ]
+   },
+   "vector": {
+    "question": [
+     "gmg-2-0-3-pages:26",
+     "gmg-2-0-3-printer-friendly:26",
+     "gmg-2-0-3-spreads:14",
+     "daggerheart-core-set:270",
+     "daggerheart-core-set:198"
+    ],
+    "de": [
+     "daggerheart-core-set:198",
+     "daggerheart-core-set:270",
+     "gmg-2-0-3-pages:27",
+     "heroes-2-0-3-pages:21",
+     "daggerheart-core-set:266"
+    ],
+    "es": [
+     "mythic-magazine-compilation-6:38",
+     "fear-and-hope:102",
+     "gmg-2-0-3-printer-friendly:26",
+     "gmg-2-0-3-pages:26",
+     "mythic-magazine-compilation-5:46"
+    ]
+   }
+  },
+  {
+   "id": 15,
+   "text": {
+    "question": [
+     "mythic-magazine-056:18",
+     "mythic-magazine-compilation-3:11",
+     "mythic-game-master-emulator-second-edition:20",
+     "mythic-magazine-compilation-4:177",
+     "mythic-game-master-emulator-second-edition:24"
+    ],
+    "keywords": [
+     "mythic-variations-2:8",
+     "mythic-variations-2:9",
+     "mythic-magazine-compilation-6:201",
+     "mythic-magazine-compilation-3:122",
+     "mythic-magazine-compilation-3:121"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "mythic-magazine-compilation-7:158",
+     "mythic-magazine-068:13",
+     "mythic-magazine-compilation-3:122",
+     "mythic-game-master-emulator-second-edition:24",
+     "mythic-variations-2:8"
+    ],
+    "keywords": [
+     "mythic-game-master-emulator-second-edition:23",
+     "mythic-game-master-emulator-second-edition:148",
+     "mythic-magazine-compilation-3:121",
+     "mythic-magazine-compilation-6:201",
+     "mythic-variations-2:8"
+    ]
+   },
+   "vector": {
+    "question": [
+     "mythic-magazine-compilation-7:158",
+     "mythic-game-master-emulator-second-edition:23",
+     "mythic-magazine-compilation-3:121",
+     "mythic-magazine-compilation-3:125",
+     "mythic-magazine-068:13"
+    ],
+    "de": [
+     "mythic-magazine-compilation-7:158",
+     "mythic-magazine-compilation-3:121",
+     "mythic-game-master-emulator-second-edition:23",
+     "mythic-magazine-compilation-3:125",
+     "mythic-magazine-compilation-3:122"
+    ],
+    "es": [
+     "mythic-magazine-compilation-3:121",
+     "mythic-game-master-emulator-second-edition:23",
+     "mythic-magazine-compilation-7:158",
+     "mythic-magazine-068:13",
+     "mythic-magazine-compilation-3:125"
+    ]
+   }
+  },
+  {
+   "id": 16,
+   "text": {
+    "question": [],
+    "keywords": [
+     "ironsworn-rulebook:112",
+     "ironsworn-rulebook:232",
+     "ironsworn-rulebook-spreads:116",
+     "ironsworn-rulebook:225",
+     "ironsworn-rulebook-spreads:56"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "ironsworn-rulebook:112",
+     "ironsworn-rulebook-spreads:112",
+     "legend-in-the-mist-ttrpg-core-rules:189",
+     "mythic-magazine-compilation-4:60",
+     "ironsworn-rulebook:108"
+    ],
+    "keywords": [
+     "ironsworn-rulebook:112",
+     "ironsworn-rulebook:225",
+     "ironsworn-rulebook-spreads:113",
+     "ironsworn-rulebook:232",
+     "ironsworn-rulebook-spreads:116"
+    ]
+   },
+   "vector": {
+    "question": [
+     "ironsworn-rulebook:112",
+     "ironsworn-rulebook-spreads:112",
+     "legend-in-the-mist-ttrpg-core-rules:189",
+     "mythic-magazine-compilation-4:60",
+     "ironsworn-rulebook-spreads:55"
+    ],
+    "de": [
+     "fate-core:70",
+     "daggerheart-core-set:378",
+     "daggerheart-character-sheets-and-guides:14",
+     "legend-in-the-mist-ttrpg-core-rules:97",
+     "daggerheart-srd:14"
+    ],
+    "es": [
+     "fabula-ultima-core-rulebook:219",
+     "fabula-ultima-atlas-high-fantasy:122",
+     "mythic-magazine-compilation-5:111",
+     "ironsworn-rulebook:105",
+     "mythic-magazine-compilation-5:113"
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "text": {
+    "question": [
+     "fate-core:180",
+     "gmg-2-0-3-spreads:34"
+    ],
+    "keywords": [
+     "fate-core:87",
+     "legend-in-the-mist-ttrpg-core-rules:446",
+     "legend-in-the-mist-ttrpg-core-rules:493",
+     "fate-core:144",
+     "fate-core:161"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "fate-core:180",
+     "fate-core:178",
+     "gmg-2-0-3-spreads:34",
+     "fabula-ultima-game-masters-toolkit:15",
+     "fate-core:146"
+    ],
+    "keywords": [
+     "fate-core:144",
+     "ironsworn-rulebook:98",
+     "fate-core:178",
+     "fate-core:161",
+     "fate-core:231"
+    ]
+   },
+   "vector": {
+    "question": [
+     "fate-core:178",
+     "fabula-ultima-game-masters-toolkit:15",
+     "fate-core:146",
+     "fate-core:289",
+     "fate-core:231"
+    ],
+    "de": [
+     "fate-core:70",
+     "fate-core:289",
+     "fate-core:105",
+     "mythic-magazine-compilation-3:9",
+     "mythic-magazine-compilation-9:5"
+    ],
+    "es": [
+     "mythic-magazine-069:7",
+     "return-to-daggerworld:4",
+     "mythic-magazine-069:13",
+     "fabula-ultima-game-masters-toolkit:10",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:260"
+    ]
+   }
+  },
+  {
+   "id": 18,
+   "text": {
+    "question": [
+     "mythic-magazine-044:19",
+     "mythic-game-master-emulator-second-edition:81",
+     "mythic-game-master-emulator-second-edition:73",
+     "mythic-magazine-051:22",
+     "mythic-magazine-compilation-9:41"
+    ],
+    "keywords": [
+     "mythic-magazine-compilation-5:204",
+     "mythic-magazine-compilation-5:165",
+     "mythic-variations-1:26",
+     "patreon-update-jun:8",
+     "mythic-magazine-069:16"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "mythic-magazine-044:19",
+     "mythic-magazine-044:18",
+     "mythic-magazine-compilation-9:41",
+     "mythic-magazine-051:22",
+     "mythic-magazine-044:25"
+    ],
+    "keywords": [
+     "mythic-magazine-compilation-2:179",
+     "mythic-magazine-compilation-2:148",
+     "mythic-game-master-emulator-second-edition:43",
+     "mythic-game-master-emulator-second-edition:41",
+     "mythic-game-master-emulator-second-edition:51"
+    ]
+   },
+   "vector": {
+    "question": [
+     "mythic-magazine-044:25",
+     "mythic-magazine-044:19",
+     "mythic-magazine-044:18",
+     "mythic-magazine-044:24",
+     "mythic-magazine-044:29"
+    ],
+    "de": [
+     "mythic-magazine-044:18",
+     "mythic-magazine-044:24",
+     "mythic-magazine-055:26",
+     "mythic-magazine-044:19",
+     "mythic-magazine-044:14"
+    ],
+    "es": [
+     "mythic-magazine-069:7",
+     "mythic-magazine-compilation-7:130",
+     "grondar-revised-the-reasonably-impressive-warrior:135",
+     "return-to-daggerworld:4",
+     "mythic-magazine-063:36"
+    ]
+   }
+  },
+  {
+   "id": 19,
+   "text": {
+    "question": [],
+    "keywords": [
+     "terramancy-alpha-1-1:1",
+     "TBE-Starter-Set-Rulebook---High-Resolution:42",
+     "the-one-ring-core-rules-2401-third-printing:138",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:175",
+     "daggerheart-core-set:169"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "TBE-Starter-Set-Rulebook---High-Resolution:42",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:145",
+     "fate-core:212",
+     "the-one-ring-core-rules-2401-third-printing:138",
+     "mythic-magazine-compilation-3:94"
+    ],
+    "keywords": [
+     "TBE-Starter-Set-Rulebook---High-Resolution:42",
+     "the-one-ring-core-rules-2401-third-printing:138",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:175",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:193",
+     "TBE-Starter-Set-Rulebook---High-Resolution:25"
+    ]
+   },
+   "vector": {
+    "question": [
+     "TBE-Starter-Set-Rulebook---High-Resolution:42",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:145",
+     "fate-core:212",
+     "the-one-ring-core-rules-2401-third-printing:138",
+     "mythic-magazine-compilation-3:94"
+    ],
+    "de": [
+     "mythic-magazine-057:47",
+     "mythic-magazine-057:30",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:643",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:145",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:617"
+    ],
+    "es": [
+     "legend-in-the-mist-ttrpg-core-rules:296",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:145",
+     "TBE-Starter-Set-Rulebook---High-Resolution:42",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:234",
+     "the-creature-crafter:3"
+    ]
+   }
+  },
+  {
+   "id": 20,
+   "text": {
+    "question": [
+     "tor-strider-mode-2205:7",
+     "fabula-ultima-core-rulebook:233",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:126",
+     "mythic-game-master-emulator-second-edition:150",
+     "daggerheart-core-set:177"
+    ],
+    "keywords": [
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:152",
+     "fabula-ultima-atlas-techno-fantasy:41",
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:157",
+     "daggerheart-core-set:229",
+     "daggerheart-srd:47"
+    ]
+   },
+   "hybrid": {
+    "question": [
+     "daggerheart-core-set:177",
+     "fabula-ultima-core-rulebook:233",
+     "fabula-ultima-core-rulebook:232",
+     "mythic-game-master-emulator-second-edition:150",
+     "tor-strider-mode-2205:7"
+    ],
+    "keywords": [
+     "Copy-of-Buffy-the-Vampire-Slayer-RPG---Core-Rulebook-Revised--OEF-:153",
+     "fabula-ultima-core-rulebook:229",
+     "fabula-ultima-core-rulebook:228",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:124",
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:125"
+    ]
+   },
+   "vector": {
+    "question": [
+     "daggerheart-core-set:177",
+     "fabula-ultima-core-rulebook:267",
+     "tor-starter-set-the-rules-2202:23",
+     "legend-in-the-mist-ttrpg-core-rules:278",
+     "fabula-ultima-core-rulebook:266"
+    ],
+    "de": [
+     "TBE-RPG-Core-Rulebook-PDF-09-04-2026:125",
+     "fabula-ultima-core-rulebook:233",
+     "fabula-ultima-core-rulebook:228",
+     "tor-starter-set-the-rules-2202:23",
+     "fabula-ultima-core-rulebook:232"
+    ],
+    "es": [
+     "daggerheart-core-set:177",
+     "tor-starter-set-the-rules-2202:23",
+     "fabula-ultima-game-masters-toolkit:10",
+     "legend-in-the-mist-ttrpg-core-rules:278",
+     "fabula-ultima-game-masters-toolkit:11"
+    ]
+   }
+  }
+ ]
+}
