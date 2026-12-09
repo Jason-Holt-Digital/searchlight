@@ -125,11 +125,18 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _loadMore() {
-    final (result, _) = _library!.search(
-      _query.text,
-      _place.context,
-      after: _result!.next,
-    );
+    final SearchIndexResult result;
+    try {
+      (result, _) = _library!.search(
+        _query.text,
+        _place.context,
+        after: _result!.next,
+      );
+    } on StateError {
+      // The index changed since the first page, so its cursor no longer
+      // applies; start the results over.
+      return _search();
+    }
     setState(() {
       _result = result;
       _hits = [..._hits, ...result.hits];
