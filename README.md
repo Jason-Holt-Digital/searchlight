@@ -359,9 +359,10 @@ directory alongside a `manifest.json`.
   scores), supports `tiers:` to rank priority groups first in one pass, returns
   UTF-16 `matches` and `countsByGroup`, pages with `DiskCursor` (`result.next`
   or `result.cursorAfter(hit)`), and reads stored page text with `pageText`.
-- **Self-identifying rebuilds**: If the format version or analyzer changes, or
-  a segment file is missing or damaged, `DiskCollection` opens empty with
-  `needsRebuild == true` instead of crashing.
+- **Self-identifying rebuilds**: If the format version or analyzer changes,
+  `DiskCollection` opens empty with `needsRebuild == true`. If a search or
+  write finds a segment file missing or damaged, the collection reads as empty
+  and sets `needsRebuild` instead of crashing.
 
 ```dart
 import 'package:searchlight/searchlight.dart';
@@ -511,7 +512,8 @@ Details to know when wiring `SearchIndex`:
 
 - **Use `SearchContext.library`** when no book or Set is open.
 - **Schema contract for `Retriever.records(db)`**: Declare `bookId` and `kind`
-  as `SchemaType.enumType`. Declaring either with another type throws
+  as `SchemaType.enumType` with `String` values (numeric values are treated as
+  no book or kind). Declaring either with another type throws
   `ArgumentError`; omitting them ranks every record in `ContextTier.library`
   and matches nothing when `bookIds` or `kinds` is supplied. An optional
   numeric `page` field populates `SearchIndexHit.page`.
@@ -521,8 +523,9 @@ Details to know when wiring `SearchIndex`:
 - **Counts across every tier**: `total`, `countsByBook`, and `countsByKind`
   count every matching hit across all pages and tiers (pass `limit: 0` if you
   only need counts).
-- **No pinning rules**: `Retriever.records` throws `StateError` if `db` has
-  pinning rules, because pins would bypass tiers and filters.
+- **No pinning rules**: `SearchIndex.search` throws `StateError` while a
+  `Retriever.records` database has pinning rules, because pins would bypass
+  tiers and filters.
 - **Cursor safety**: Passing a `SearchIndexCursor` with a different
   `SearchContext` throws `ArgumentError`. If a retriever whose hits were
   already returned changes, continuing throws `StateError`.

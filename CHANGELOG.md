@@ -32,8 +32,9 @@ All notable changes to this project will be documented in this file.
   (`DiskHit.tier`), returns sorted, non-overlapping match ranges and
   `countsByGroup`, reads stored text with `pageText`, and pages with
   `DiskCursor` (`next` and `cursorAfter`, throwing `StateError` if the
-  collection changes). Format or analyzer mismatches and damaged or missing
-  segments open empty with `needsRebuild` set. All file operations block
+  collection changes). Format or analyzer mismatches open empty with
+  `needsRebuild` set; a missing or damaged segment, once read, leaves the
+  collection empty with `needsRebuild` set. All file operations block
   synchronously and should run off the UI isolate.
 - `SearchIndex`, `Retriever` (`Retriever.records` and `Retriever.pages`),
   `SearchContext` (including `SearchContext.library`), `ContextTier`,
@@ -46,7 +47,8 @@ All notable changes to this project will be documented in this file.
   `ArgumentError` for another context and `StateError` once a retriever whose
   hits were already returned changes). `Retriever.records` requires `bookId`
   and `kind` to be `SchemaType.enumType` if declared (`ArgumentError`
-  otherwise) and refuses databases with pinning rules (`StateError`). Pages use
+  otherwise) and throws `StateError` at search time while the database has
+  pinning rules. Pages use
   kind `'page'` by default and ID `'<kind>:<bookId>:<page>'`.
 - Web compilation (`dart2js` and `dart2wasm`): `Query`, `Tokenizer`,
   `Searchlight`, and `SearchIndex` with `Retriever.records` work on the web.
