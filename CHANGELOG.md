@@ -2,6 +2,86 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-09
+
+0.4.0 has breaking changes. See "Migrating from 0.3.x" below.
+
+### Added
+
+- `Query.ranges(text)`: the UTF-16 ranges of the words a query matches in a
+  string, by the same rules as `SearchHit.matches`, so a renderer can mark
+  stemmed and diacritic-folded words.
+- `Tokenizer(language:)` accepts the 11 two-letter codes `en`, `de`, `es`,
+  `fi`, `fr`, `it`, `nl`, `no`, `pt`, `ru` and `sv`. `Tokenizer.language` and
+  `Searchlight.language` return the full name (`'english'`).
+- `SearchIndexResult.countsByGroup` and `SearchIndexHit.group`.
+
+### Changed
+
+- **Breaking:** `Searchlight.create` takes text analysis only through
+  `tokenizer:`. The `language`, `stemming`, `stemmer`, `stopWords`,
+  `useDefaultStopWords`, `allowDuplicates`, `tokenizeSkipProperties` and
+  `stemmerSkipProperties` parameters and `SearchlightComponents.tokenizer`
+  are removed.
+- Snapshots (`toJson`, `serialize`, `persist`) and `reindex` work with any
+  tokenizer. Only a tokenizer with a custom `stemmer` callback is refused,
+  with `SerializationException`, since a function cannot be saved.
+  Snapshots written by 0.3.0 restore with the same hits.
+- **Breaking:** `SearchIndex.search(query, {groups, kinds, limit, after})`
+  filters by group and kind and no longer ranks by reader context.
+  `Retriever.records(db, {group, kind, page})` takes the names of the fields
+  that hold each record's group, kind and page; it throws `ArgumentError`
+  unless `group` and `kind` name top-level `SchemaType.enumType` fields.
+- `DiskCollection.search` reads `query.input` with the collection's own
+  tokenizer, so a query parsed with another tokenizer still finds what the
+  collection indexed.
+- `DiskCollection.open` throws `ArgumentError` for a tokenizer with a custom
+  `stemmer` or skip properties, which its manifest cannot record. Collections
+  written by 0.3.0 open without a rebuild.
+- **Breaking:** hook typedefs return `void` instead of `FutureOr<void>`.
+- `Tokenizer` keeps its own unmodifiable copies of the skip-property sets.
+
+### Removed
+
+- **Breaking:** `SearchContext`, `ContextTier`, `SearchIndexHit.bookId`,
+  `SearchIndexHit.tier` and `SearchIndexResult.countsByBook`.
+- **Breaking:** the `tiers:` parameter of `DiskCollection.search`,
+  `DiskHit.tier`, and `SearchResult.countsByBook` and `countsByKind`.
+- **Breaking:** the `beforeInsertMultiple`, `beforeLoad` and `afterLoad`
+  hooks, `SearchlightLoadHook`, and `Searchlight.dispose`, none of which
+  were ever called or did anything.
+
+### Fixed
+
+- The `package:searchlight/searchlight.dart` barrel compiles on the web
+  ([#29](https://github.com/Jason-Holt-Digital/searchlight/issues/29)).
+  `DiskCollection.open` throws `UnsupportedError` there, and `FileStorage`
+  `save` and `load` complete with `UnsupportedError`.
+- PT15 scores a document by the whole words it matched, so a query word
+  that is only a prefix of indexed words no longer outranks an exact match
+  ([#22](https://github.com/Jason-Holt-Digital/searchlight/issues/22)).
+- QPS gives a tokenize-skip field its exact-match score when the field's
+  whole value equals the query
+  ([#23](https://github.com/Jason-Holt-Digital/searchlight/issues/23)).
+- `Tokenizer.tokenize(language:)` accepts a two-letter code.
+
+### Migrating from 0.3.x
+
+- `Searchlight.create(language: 'german', stemming: true, ...)` becomes
+  `Searchlight.create(tokenizer: Tokenizer(language: 'german', stemming: true, ...))`.
+  The `Tokenizer` constructor takes the same option names.
+- `components: SearchlightComponents(tokenizer: t)` becomes `tokenizer: t`.
+- `Retriever.records(db)` becomes
+  `Retriever.records(db, group: 'bookId', kind: 'kind', page: 'page')`.
+- `index.search(query, SearchContext.library, bookIds: ids)` becomes
+  `index.search(query, groups: ids)`, and `hit.bookId` becomes `hit.group`.
+  To rank the open book above the rest, run one search per scope.
+- `result.countsByBook` on a `SearchIndexResult` becomes `countsByGroup`.
+  For counts from `Searchlight.search` alone, search through a
+  `SearchIndex` with `limit: 0`.
+- Remove calls to `Searchlight.dispose`.
+- A `DiskCollection` written by 0.3.x with a custom stemmer opens without
+  `needsRebuild`; delete its directory and index again.
 ## [0.3.0] - 2026-12-09
 
 ### Added
