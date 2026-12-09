@@ -1,10 +1,9 @@
 name: searchlight
 description: Pure Dart full-text search for structured records with filtering, facets, tokenizer configuration, and persisted indexes.
-version: 0.2.3
-homepage: https://github.com/kingdomseed/searchlight
-repository: https://github.com/kingdomseed/searchlight
-issue_tracker: https://github.com/kingdomseed/searchlight/issues
-documentation: https://deepwiki.com/kingdomseed/searchlight
+version: 0.3.0
+homepage: https://github.com/Jason-Holt-Digital/searchlight
+repository: https://github.com/Jason-Holt-Digital/searchlight
+issue_tracker: https://github.com/Jason-Holt-Digital/searchlight/issues
 topics:
   - search
   - full-text-search
@@ -26,7 +25,7 @@ dependencies:
 dev_dependencies:
   searchlight_highlight:
     git:
-      url: https://github.com/kingdomseed/searchlight_highlight.git
+      url: https://github.com/Jason-Holt-Digital/searchlight_highlight.git
       ref: main
   # 3.x bundles SQLite through build hooks, which `dart compile exe` rejects.
   sqlite3: ^2.9.0

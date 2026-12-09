@@ -1,120 +1,57 @@
 # Searchlight
 
 [![Pub Version](https://img.shields.io/pub/v/searchlight)](https://pub.dev/packages/searchlight)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/kingdomseed/searchlight)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![style: very good analysis](https://img.shields.io/badge/style-very_good_analysis-B22C89.svg)](https://pub.dev/packages/very_good_analysis)
-[![Repository](https://img.shields.io/badge/repository-kingdomseed%2Fsearchlight-24292f)](https://github.com/kingdomseed/searchlight)
+[![Repository](https://img.shields.io/badge/repository-Jason--Holt--Digital%2Fsearchlight-24292f)](https://github.com/Jason-Holt-Digital/searchlight)
 [![Publisher](https://img.shields.io/badge/publisher-jasonholtdigital.com-2b7cff)](https://pub.dev/publishers/jasonholtdigital.com)
 
-Searchlight is an independent pure Dart reimplementation of Orama's in-memory
-search and indexing model for Dart and Flutter apps. It gives you
-schema-based indexing, scoring, filtering, facets, persistence, and
-tokenizer control without requiring a server.
+Searchlight is a pure Dart full-text search package for Dart and Flutter apps.
+It runs locally without a server or platform channels, and scales from
+filtering an in-memory list to searching thousands of pages stored on disk.
 
-Searchlight is especially useful when your app already has content available
-locally or can download and cache it, and you want fast in-app search over
-that data.
+Every layer shares one query parser (`Query`) and one text analyzer
+(`Tokenizer`), so typing `"magic missile"` or `grid-based` matches the same
+way whether you are filtering titles in memory, querying structured records, or
+searching books on disk.
 
-## Status
+Searchlight started as an independent pure Dart reimplementation of Orama's
+in-memory search engine and now adds positional queries, UTF-16 match ranges,
+crash-safe on-disk segment storage, and context-ranked multi-source search.
 
-`searchlight` is the core package: indexing, querying, persistence,
-tokenizer configuration, and a limited create-time extension surface.
+## Pick the Right Piece
 
-Current extension support includes:
-
-- ordered `SearchlightPlugin` registration
-- lifecycle hooks via top-level `SearchlightPlugin` fields
-- component replacement via `SearchlightComponents`
-- restore-time validation that a persisted snapshot is loaded with a
-  compatible plugin/component graph
-
-It does not currently include:
-
-- PDF parsing or rendering
-- Flutter UI widgets
-
-The extension API is intentionally narrower today. Searchlight does not yet
-expose async plugin initialization or every declared hook dispatch path, but it
-now supports more than index/sorter replacement.
-
-## Companion Packages
-
-Current companion packages:
-
-- [`searchlight_highlight`](https://pub.dev/packages/searchlight_highlight)
-  for text highlighting, excerpts, HTML `<mark>` output, and `Position` match
-  ranges
-- [`searchlight_parsedoc`](https://pub.dev/packages/searchlight_parsedoc) for
-  HTML and Markdown extraction plus population helpers
-
-PDF extraction, viewer integration, and other source-format-specific ingestion
-still belong in your app or in future companion packages above the core
-library.
-
-## Platform Support
-
-`searchlight` is a pure Dart package with no platform-channel code. The
-in-memory engine (`Searchlight`, `Query`, and `SearchIndex` over
-`Retriever.records`) works anywhere Dart runs, including the web.
-
-`DiskCollection` and `FileStorage` need a file system and run only where
-`dart:io` does: Flutter mobile and desktop, and the Dart VM. On the web
-they compile, but `DiskCollection.open` and `FileStorage` calls throw
-`UnsupportedError`. There, keep page text as records in a `Searchlight`
-database with `bookId` and `kind` enum fields and search it through
-`Retriever.records`, as the example app does.
-
-## Start Here
-
-- Read [doc/app-integration.md](doc/app-integration.md) for the recommended
-  app architecture.
-- Read [doc/validation-workflow.md](doc/validation-workflow.md) for the
-  canonical repository validation sequence.
-- Open [example/README.md](example/README.md) for the Flutter example app.
-
-## What It Provides
-
-- Full-text indexing for structured documents
-- BM25, QPS, and PT15 ranking algorithms
-- Typed filters, sorting, grouping, and facets
-- JSON and CBOR persistence for cached indexes
-- Standalone tokenizer utilities with language support, stemming, and optional
-  stop words
-- A create-time extension API for lifecycle hooks and component replacement
-
-Install companion packages when you need them:
-
-- `searchlight_highlight` for snippets, marked ranges, and HTML `<mark>` output
-- `searchlight_parsedoc` for Markdown and HTML extraction before indexing
-
-`Searchlight.create()` also exposes tokenizer-related configuration for the
-built-in database tokenizer, including `stemming`, `stemmer`, `stopWords`,
-`useDefaultStopWords`, `allowDuplicates`, `tokenizeSkipProperties`, and
-`stemmerSkipProperties`.
-
-By default, stemming is off. Built-in tokenizer settings round-trip through
-persistence. Injected `Tokenizer` instances and custom stemmer callbacks do not
-serialize.
+| Need | Use | Platforms |
+| --- | --- | --- |
+| Filter a small list in memory (titles, tags, bookmarks) | `Query.parse` + `Query.matches` | All Dart platforms (including web) |
+| Search structured records with filters, facets, sorting, grouping, or snapshots | `Searchlight` | All Dart platforms (including web) |
+| Search large text libraries that do not fit in RAM (books, manuals, thousands of pages) | `DiskCollection` | Native only (`dart:io` + `dart:ffi`); run off the UI isolate |
+| Run one search across records and disk pages, ranked by what the user has open | `SearchIndex` | Records everywhere; disk pages native only |
 
 ## Installation
+
+Requires Dart `^3.3.0`.
 
 ```bash
 dart pub add searchlight
 
-# or from a Flutter app
+# or in a Flutter project
 flutter pub add searchlight
 ```
 
 ## Quick Start
+
+Create an in-memory `Searchlight` database, insert structured records, search
+with `Query.parse`, and read the matched word ranges straight off each hit:
 
 ```dart
 import 'package:searchlight/searchlight.dart';
 
 Future<void> main() async {
   final db = Searchlight.create(
+    stemming: true,
+    useDefaultStopWords: true,
     schema: Schema({
-      'url': const TypedField(SchemaType.string),
       'title': const TypedField(SchemaType.string),
       'content': const TypedField(SchemaType.string),
       'type': const TypedField(SchemaType.enumType),
@@ -123,7 +60,6 @@ Future<void> main() async {
 
   db.insert({
     'id': 'ember-lance',
-    'url': '/spells/ember-lance',
     'title': 'Ember Lance',
     'content': 'A focused lance of heat that ignites dry brush.',
     'type': 'spell',
@@ -131,381 +67,625 @@ Future<void> main() async {
 
   db.insert({
     'id': 'iron-boar',
-    'url': '/creatures/iron-boar',
     'title': 'Iron Boar',
     'content': 'A plated beast known for explosive charges.',
     'type': 'monster',
   });
 
   final results = db.search(
-    query: Query.parse('ember'),
+    query: Query.parse('igniting bru'),
     properties: const ['title', 'content'],
   );
 
   for (final hit in results.hits) {
-    print('${hit.score.toStringAsFixed(2)} ${hit.document.getString('title')}');
+    final title = hit.document.getString('title');
+    final content = hit.document.getString('content');
+    final ranges = hit.matches['content'] ?? const <({int start, int end})>[];
+    final words = [
+      for (final r in ranges) content.substring(r.start, r.end),
+    ];
+    print('$title (${hit.score.toStringAsFixed(2)}): $words');
+    // Ember Lance (...): [ignites, brush]
   }
 
   await db.dispose();
 }
 ```
 
-## Core Workflow
+> **Check your tokenizer defaults:** `Query.parse` and `DiskCollection.open`
+> default to English with stemming and built-in stop words enabled.
+> `Searchlight.create` defaults to `stemming: false` and no stop words (to
+> preserve Orama's default). Pass `stemming: true, useDefaultStopWords: true`
+> to `Searchlight.create` when you want all three to match identically.
 
-Searchlight does not extract your source data for you. Your app or tooling is
-responsible for turning content into records, and Searchlight handles the
-indexing and querying.
+## Queries and Text Analysis
 
-The common integration flow is:
+### One Query Rule Everywhere
 
-1. Read or receive source content.
-2. Convert it into structured records.
-3. Insert those records into a `Searchlight` database.
-4. Persist the built index if you want fast startup later.
-5. Restore the persisted index and query it at runtime.
+`Query.parse(input)` turns user input into clauses that work the same way in
+`Query.matches`, `Searchlight.search`, `DiskCollection.search`, and
+`SearchIndex.search`:
 
-This applies equally to:
+- **Every word is required.** A document or page matches when **one field**
+  satisfies every clause of the query.
+- **Quoted text is a phrase.** Straight (`"..."`) or curly (`“...”`) quotes
+  require words to appear in order at the same spacing. An unclosed quote runs
+  to the end of the input.
+- **Hyphenated words act as phrases.** `grid-based` requires `grid` followed by
+  `based` (and matches both `grid-based` and `grid based`).
+- **Only the last unquoted word matches as a prefix.** Typing `fire bal`
+  matches `ball` and `ballista`, while `fir ball` requires whole-word `fir`.
+  Trailing punctuation and stop words keep the prefix on the last real word, so
+  `fireb ?` and `bag of` still prefix-match `fireb` and `bag`. Quote a word
+  (`"fire"`) to disable prefix matching.
+- **Punctuation splits words and is otherwise ignored.** `d12+` searches for
+  `d12`; `str/dex` searches for both `str` and `dex`; `owlbear's` splits into
+  `owlbear` and `s`.
+- **Stop words drop out unless they are the whole query.** A query like `the`
+  or `a` searches for that exact word with no prefix.
+- **Blank or punctuation-only input produces an empty query** (`query.isEmpty`
+  is `true`), which matches nothing.
 
-- App-bundled JSON or markdown content
-- Remote content downloaded and cached on device
-- User-imported files such as PDFs after text extraction
+### Filtering Lists Without an Index
 
-If your app needs reusable extraction, keep that conversion layer in your app
-or in a companion package. For small integrations, simple record-conversion
-functions are often enough.
+For small in-memory lists (book titles, tags, saved bookmarks), call
+`Query.matches` directly instead of maintaining a database:
 
-## What Searchlight Can Index
+```dart
+import 'package:searchlight/searchlight.dart';
 
-Searchlight indexes schema-shaped records, not raw files.
+void main() {
+  final titles = [
+    'Grid-Based Combat',
+    'Magic Missile and Other Spells',
+    'The Wandering Merchant',
+  ];
 
-That means the core package directly supports:
+  final query = Query.parse('"magic missile"');
+  final found = [
+    for (final title in titles)
+      if (query.matches(title)) title,
+  ];
+  print(found); // [Magic Missile and Other Spells]
+}
+```
 
-- `Map<String, Object?>` records inserted with `insert()`
-- persisted snapshots restored with `restore()` or `fromJson()`
-- any source format that your app converts into those records first
+### Text Analysis (`Tokenizer`)
 
-The core package does not currently include built-in parsers for:
+`Tokenizer` splits text into runs of Unicode letters, combining marks, and
+digits across all 30 supported languages:
 
-- Markdown files
-- HTML files
-- PDF files
-- CSV, XML, or other file formats
+- **Diacritics fold before stemming**, including combining accents and `ß` to
+  `ss`, so `Jérémie` matches `jeremie` and `Straße` matches `strasse`.
+- **Hyphenated words** emit the joined form and each part: `grid-based` yields
+  `gridbased` (`joined: true`), `grid`, and `based`.
+- **Built-in Snowball stemmers** cover 25 languages, with a fast generated
+  English stemmer. Built-in stop-word lists cover 28 languages via
+  `stopWordsForLanguage` (plus standalone `japaneseStopWords` and
+  `chineseStopWords` constants).
+- **`Tokenizer.analyze`** returns `List<Token>` with UTF-16 `start` and `end`
+  offsets, word `position` (counting dropped stop words so phrase distances stay
+  accurate), `joined`, and `stopWord` (when `keepStopWords: true`).
 
-If you insert raw HTML or Markdown into a `string` field yourself, Searchlight
-will tokenize that raw text. It will not strip tags, ignore attributes, or
-understand Markdown structure automatically. In practice, that means markup
-tokens and link-destination fragments can become searchable unless you clean or
-extract the text first.
+```dart
+import 'package:searchlight/searchlight.dart';
 
-In this repository specifically:
+void main() {
+  final tokenizer = Tokenizer(stemming: true, useDefaultStopWords: true);
+  for (final token in tokenizer.analyze('Grid-based spells')) {
+    print(token);
+  }
+}
+```
 
-- the core package accepts records and snapshots only
-- the example app reads PDFs through `searchlight_pdf` and `pdfrx`
+Keep one subtlety in mind when mixing `Query.parse` with custom tokenizers:
 
-## Choose the Right Runtime Pattern
+- `Searchlight.search` re-parses `query.input` using the database's own
+  tokenizer, so indexed terms and query terms always agree.
+- `DiskCollection.search` uses `query.clauses` as parsed. If you open a
+  `DiskCollection` with a custom `Tokenizer`, pass that same `Tokenizer` to
+  `Query.parse`.
+- `Tokenizer(language: ...)` expects full language names (`'english'`,
+  `'german'`), whereas `Searchlight.create(language: ...)` accepts either full
+  names or two-letter codes (`'en'`, `'de'`, and 9 other common codes).
 
-There are two common integration modes:
+## In-Memory Database (`Searchlight`)
 
-1. Build in memory from records
-   - best for tests, small corpora, and validation
-   - create `Searchlight`, insert records, search immediately
-2. Restore from a persisted snapshot
-   - best for production apps with a non-trivial corpus
-   - build once, persist, then restore on future launches
+Use `Searchlight` for structured records that fit comfortably in memory:
+notes, bookmarks, help articles, catalogs, or small document sets.
 
-The package supports both paths directly.
+### Defining a Schema
 
-The repository validation workflow exercises both:
+Every `Searchlight` database starts from a `Schema`. Only schema-declared
+fields are indexed, filtered, sorted, grouped, or faceted. Extra document keys
+(such as `id`) are stored on the `Document` and otherwise ignored.
 
-- public fixture corpus -> build in memory -> search
-- generated local corpus -> build in memory -> search
-- generated local snapshot -> restore persisted index -> search
-
-For the exact command sequence, see
-[doc/validation-workflow.md](doc/validation-workflow.md).
-
-Document writes are available through:
-
-- `insert()` / `insertMultiple()`
-- `update()` / `updateMultiple()`
-- `upsert()` / `upsertMultiple()`
-- `patch()`
-- `remove()` / `removeMultiple()`
-
-## Extensions
-
-Searchlight exposes a Dart-native create-time extension surface:
-
-- `SearchlightPlugin` is the registration unit
-- lifecycle hooks register through top-level `SearchlightPlugin` fields such
-  as `beforeInsert`, `afterSearch`, and `afterCreate`
-- `SearchlightComponents` can replace the active `tokenizer`, `index`,
-  `sorter`, `documentsStore`, or `pinning`, and can override
-  `validateSchema`, `getDocumentIndexId`, `getDocumentProperties`, and
-  `formatElapsedTime`
-
-This is enough to prove real component replacement. The test suite includes
-plugin-driven index swaps that force PT15 and QPS behavior through the plugin
-path rather than through the top-level `algorithm` flag alone.
-
-Current limits to know before depending on extensions heavily:
-
-- registration unit: `SearchlightPlugin`
-- supported replacement surface: `tokenizer`, `index`, `sorter`,
-  `documentsStore`, `pinning`, `validateSchema`, `getDocumentIndexId`,
-  `getDocumentProperties`, and `formatElapsedTime`
-- hooks are sync-only in core operations; async hooks fail fast
-- restore contract: extension-backed snapshots must be restored with matching
-  plugin order and compatible component IDs
-- conflicting component registrations now fail fast instead of using
-  last-writer-wins resolution
-- hook coverage is intentionally limited to the documented
-  `SearchlightPlugin` fields; there is no broader async initialization surface
-
-Deeper parity notes live in
-`docs/research/searchlight-extension-status.md`.
-
-## Defining a Schema
-
-Every database is created from a schema. String fields are searchable by full
-text. Other field types support filtering, grouping, sorting, or geosearch.
-
-| SchemaType | Dart type | Primary use |
+| `SchemaType` / field | Dart value | Primary use |
 | --- | --- | --- |
-| `string` | `String` | Full-text search |
-| `number` | `num` | Range filters and sorting |
-| `boolean` | `bool` | Boolean filters |
-| `enumType` | `String` or `num` | Facets and exact-match filters |
-| `geopoint` | `GeoPoint` | Geo radius and polygon filters |
-| `stringArray` | `List<String>` | Full-text search over multiple values |
-| `numberArray` | `List<num>` | Numeric filtering |
-| `booleanArray` | `List<bool>` | Boolean filtering |
-| `enumArray` | `List<String>` or `List<num>` | Facets and filters |
-| `NestedField` | nested object | Dot-path access such as `meta.rating` |
+| `SchemaType.string` | `String` | Full-text search, sorting, grouping, exact-token `where` filters |
+| `SchemaType.number` | `num` | Range filters (`gt`, `between`, ...), sorting, grouping, range facets |
+| `SchemaType.boolean` | `bool` | Boolean `eq` filters, sorting, grouping, facets |
+| `SchemaType.enumType` | `String` or `num` | Exact/set filters (`eq`, `inFilter`, `ninFilter`), facets, `SearchIndex` tiers |
+| `SchemaType.geopoint` | `GeoPoint` | `geoRadius` and `geoPolygon` filters |
+| `SchemaType.stringArray` | `List<String>` | Facets and string-array indexing |
+| `SchemaType.numberArray` | `List<num>` | Numeric `where` filters |
+| `SchemaType.booleanArray` | `List<bool>` | Boolean `where` filters |
+| `SchemaType.enumArray` | `List<String>` or `List<num>` | `filterContainsAll`, `filterContainsAny`, facets |
+| `NestedField` | `Map<String, Object?>` | Dot-path fields such as `meta.rating` |
 
-## Searching
+### Writing Records
 
-Searchlight supports full-text search with optional filters and result shaping.
-A search takes a `Query`, which matches the same way everywhere: every word
-is required, quoted text is a phrase, and the last word, unless it is quoted,
-also matches longer words that begin with it. A document matches when one
-string field satisfies the whole query.
+Documents use string IDs. If `data['id']` is omitted, Searchlight generates one
+and returns it:
 
-```dart
-final result = db.search(
-  query: Query.parse('ember lance'),
-  properties: const ['title', 'content'],
-  limit: 10,
-  offset: 0,
-  where: {
-    'type': eq('spell'),
-  },
-  sortBy: const SortBy(field: 'title', order: SortOrder.asc),
-);
-```
+- `insert(data)` / `insertMultiple(docs)`
+- `update(id, newDoc)` / `updateMultiple(ids, newDocs)`
+- `upsert(data)` / `upsertMultiple(docs)`
+- `patch(id, fields)` (shallow merge; throws `DocumentNotFoundException` if
+  missing)
+- `remove(id)` / `removeMultiple(ids)` / `clear()`
+- `getById(id)`
 
-Useful search options:
-
-- `properties`: limit search to specific string fields
-- `where`: apply typed filters; with no `query`, return every document that
-  passes them
-- `limit` and `offset`: paginate
-- `sortBy`: sort on sortable fields
-- `facets`: collect counts for enum and numeric fields
-- `groupBy`: group matching hits by one or more fields
-
-Each hit's `matches` holds the matched words as UTF-16 ranges by field, so an
-app can mark them without matching again. `countsByBook` and `countsByKind`
-count every matching document by its `bookId` and `kind` string fields.
-
-## One Search Ranked by Context
-
-`SearchIndex` runs one query over several collections: small records in a
-`Searchlight` database and page text in a `DiskCollection` with one group
-per book. Results are ranked by where the reader is. Hits in the book on
-screen come first, then hits in the rest of the open Set, then everything
-else. Context changes the order, not what is found.
+### Searching, Match Ranges, Filters, Facets, and Grouping
 
 ```dart
-final index = SearchIndex([
-  Retriever.records(records), // schema has enum fields bookId and kind
-  Retriever.pages(pages), // DiskCollection, group id = book id
-]);
-final context =
-    SearchContext(bookId: 'daggerheart', setBookIds: {'daggerheart', 'srd'});
+import 'package:searchlight/searchlight.dart';
 
-final result = index.search(Query.parse('fear'), context, limit: 50);
-for (final hit in result.hits) {
-  print('${hit.tier.name} ${hit.kind} ${hit.bookId} ${hit.page}');
-}
-if (result.next case final next?) {
-  final more = index.search(Query.parse('fear'), context, after: next);
+void searchCatalog(Searchlight db) {
+  final result = db.search(
+    query: Query.parse('ember'),
+    properties: const ['title', 'content'],
+    boost: const {'title': 3.0},
+    where: {
+      'type': eq('spell'),
+      'level': between(1, 5),
+    },
+    sortBy: const SortBy(field: 'title', order: SortOrder.asc),
+    facets: {
+      'type': const FacetConfig(),
+      'level': const FacetConfig(
+        ranges: [
+          NumberFacetRange(from: 1, to: 3),
+          NumberFacetRange(from: 4, to: 9),
+        ],
+      ),
+    },
+    groupBy: const GroupBy(field: 'level', limit: 5),
+    limit: 20,
+    offset: 0,
+  );
+
+  print('${result.count} hits in ${result.elapsed.formatted}');
 }
 ```
 
-- `SearchContext.library` ranks every book together.
-- `kinds` and `bookIds` filter both collections, for example
-  `bookIds: {'daggerheart'}` for "This Book only".
-- `countsByBook` and `countsByKind` count every hit, whatever the tier.
-- Within a tier, each retriever keeps its own BM25 order and the retrievers
-  interleave by rank, because their scores are not comparable.
-- A page hit has kind `page`, the id `page:<bookId>:<page>`, and match
-  ranges into the page's stored text (`DiskCollection.pageText`).
+Key behaviors of `Searchlight.search`:
 
-## Choosing a Search Algorithm
+- **`query: null` vs empty `Query`**: Omit `query` (or pass `null`) to return
+  every document that passes `where`. Passing `Query.parse('')` returns zero
+  hits.
+- **`properties`**: Defaults to all `SchemaType.string` fields in the schema.
+  A document matches when at least one searched field satisfies the whole query.
+- **`hit.matches`**: `Map<String, List<({int start, int end})>>` holding
+  sorted, non-overlapping UTF-16 ranges for every matched word in each matching
+  field. Slice the field text directly to highlight snippets without running a
+  second matcher.
+- **`countsByBook` and `countsByKind`**: `SearchResult` counts every matching
+  document (over the full result set, before pagination) by its top-level
+  `bookId` and `kind` string fields.
+- **Filters**: `eq`, `gt`, `gte`, `lt`, `lte`, `between`, `inFilter`,
+  `ninFilter`, `filterContainsAll`, `filterContainsAny`, `geoRadius`,
+  `geoPolygon`, `and`, `or`, and `not`.
+- **Facets and grouping**: For string and boolean facets, `FacetConfig.limit`
+  is an end index (`offset`..`limit`), not a count, matching Orama's
+  `slice(offset, limit)`. `sortBy` and `groupBy` accept `string`, `number`, and
+  `boolean` fields (not `enumType`, arrays, or `geopoint`).
+- **Pinning**: Manage query-triggered promotions with `insertPin`, `updatePin`,
+  `deletePin`, `getPin`, and `getAllPins`.
 
-Searchlight supports three ranking algorithms:
+### Ranking Algorithms
 
-- `SearchAlgorithm.bm25`: default general-purpose relevance ranking
-- `SearchAlgorithm.qps`: proximity-aware scoring optimized for faster search
-  and smaller indexes
-- `SearchAlgorithm.pt15`: position-aware scoring that can work well when term
-  order and early-token placement matter
+Pick an algorithm at creation time or rebuild an existing database with
+`reindex`:
 
-Choose the algorithm when creating the database:
+- `SearchAlgorithm.bm25` (default): general-purpose relevance ranking and the
+  broadest feature support.
+- `SearchAlgorithm.qps`: proximity-aware scoring.
+- `SearchAlgorithm.pt15`: position-aware scoring that favors early tokens.
+  **Limitation:** string-field `where` filters throw `QueryException`.
 
 ```dart
-final db = Searchlight.create(
-  schema: schema,
-  algorithm: SearchAlgorithm.qps,
-);
+import 'package:searchlight/searchlight.dart';
+
+Searchlight buildWithQps(Schema schema) {
+  final db = Searchlight.create(schema: schema, algorithm: SearchAlgorithm.bm25);
+  return db.reindex(algorithm: SearchAlgorithm.qps);
+}
 ```
 
-Or rebuild an existing database with a different algorithm:
+### Persistence
+
+Build an in-memory database once, persist it as CBOR (default) or JSON, and
+restore it on later launches:
 
 ```dart
-final qpsDb = db.reindex(algorithm: SearchAlgorithm.qps);
-```
+import 'package:searchlight/searchlight.dart';
 
-PT15 has an important query limitation:
-
-- string-field `where` filters are not supported
-
-If you need the broadest query feature support, stay with `bm25`.
-
-## Filtering, Facets, and Grouping
-
-```dart
-final result = db.search(
-  query: Query.parse('boar'),
-  where: {
-    'type': eq('monster'),
-  },
-  facets: {
-    'type': const FacetConfig(),
-  },
-  groupBy: const GroupBy(field: 'type', limit: 5),
-);
-```
-
-Supported filters include `eq`, `gt`, `gte`, `lt`, `lte`, `between`,
-`inFilter`, `ninFilter`, `filterContainsAll`, `filterContainsAny`,
-`geoRadius`, `geoPolygon`, `and`, `or`, and `not`.
-
-## Persistence
-
-If you have a non-trivial corpus, build the index once and persist it.
-Restoring a saved index is usually the right runtime path for production apps.
-
-```dart
-Future<void> example(Searchlight db) async {
-  final storage = FileStorage(path: 'search-index.cbor');
-
+Future<void> saveAndRestore(Searchlight db, String path) async {
+  final storage = FileStorage(path: path);
   await db.persist(storage: storage);
 
   final restored = await Searchlight.restore(storage: storage);
-  final result = restored.search(query: Query.parse('ember'));
+  final hits = restored.search(query: Query.parse('ember')).hits;
+  print('Restored ${restored.count} docs, found ${hits.length}');
   await restored.dispose();
 }
 ```
 
-`FileStorage` is intended for `dart:io` platforms. If you want persisted JSON
-instead of CBOR, pass `format: PersistenceFormat.json` to both `persist()` and
-`restore()`. On web or in a custom app storage layer, implement your own
-`SearchlightStorage` or use `toJson()` and `fromJson()` directly.
+- Pass `format: PersistenceFormat.json` to both `persist` and `restore` for
+  JSON instead of CBOR.
+- On the web or with a custom store, implement `SearchlightStorage`, or call
+  `toJson()` / `Searchlight.fromJson(...)` or `serialize()` /
+  `Searchlight.deserialize(...)` directly.
+- Reconstructible tokenizer options passed to `Searchlight.create`
+  (`stemming`, `stopWords`, `useDefaultStopWords`, `allowDuplicates`,
+  `tokenizeSkipProperties`, `stemmerSkipProperties`) round-trip through
+  persistence. Databases created with an injected `tokenizer` instance or custom
+  `stemmer` callback cannot serialize or `reindex` (they throw
+  `SerializationException` / `StateError`).
+- Snapshot format version is `currentFormatVersion` (`3`). Older snapshots from
+  0.2.x throw `SerializationException` and must be rebuilt from source records.
 
-Persistence supports reconstructible `Searchlight.create()` tokenizer settings
-such as stemming toggles, stop words, duplicate handling, and skip-property
-sets. Databases created with an injected `Tokenizer` or custom stemmer callback
-must be rebuilt instead of serialized.
+## On-Disk Search for Large Libraries (`DiskCollection`)
 
-If a snapshot was created with plugins or replacement components, restore it
-with the same plugin order and compatible component IDs. Searchlight stores
-extension compatibility metadata in the snapshot and rejects mismatched restore
-graphs instead of silently loading into the wrong runtime shape.
+When you are indexing hundreds of books or tens of thousands of pages, keeping
+the whole inverted index in RAM is too expensive. `DiskCollection` stores each
+group (typically one group per book) in immutable binary segment files under a
+directory alongside a `manifest.json`.
 
-You can also work directly with JSON-compatible maps:
+- **Crash-safe writes**: Every write creates any new segment file under a fresh
+  name and replaces `manifest.json` by rename (with directory `fsync` on POSIX).
+  A crash at any step leaves the last committed state readable.
+- **Whole or resumable batched indexing**: Call `replaceGroup` to write a book
+  in one shot, or stream it with `putBatch(group, batchNumber, pages)` followed
+  by `finishGroup(group)`. Each committed batch is searchable right away, and
+  an interrupted job can resume from `collection.groups[bookId]?.batches`.
+- **Multi-isolate and multi-process safe**: Writes hold an exclusive lock on
+  `write.lock` (`flock` on POSIX, `LockFileEx` on Windows) and reread the
+  manifest under the lock. Readers call `refresh()` to see writes made by other
+  instances.
+- **Whole-collection BM25, tiers, cursors, and stored text**: `search` computes
+  BM25 over the entire collection (so `groups:` filtering does not shift
+  scores), supports `tiers:` to rank priority groups first in one pass, returns
+  UTF-16 `matches` and `countsByGroup`, pages with `DiskCursor` (`result.next`
+  or `result.cursorAfter(hit)`), and reads stored page text with `pageText`.
+- **Self-identifying rebuilds**: If the format version or analyzer changes, or
+  a segment file is missing or damaged, `DiskCollection` opens empty with
+  `needsRebuild == true` instead of crashing.
 
 ```dart
-void example(Searchlight db) {
-  final json = db.toJson();
-  final restored = Searchlight.fromJson(json);
-  restored.dispose();
+import 'package:searchlight/searchlight.dart';
+
+void indexAndSearchPages(String directory) {
+  final pages = DiskCollection.open(directory);
+  if (pages.needsRebuild) {
+    // Re-index every group; the next write starts fresh and sweeps old files.
+  }
+
+  // Replace a whole group at once (one group per book):
+  pages.replaceGroup('srd', [
+    DiskPage(1, const {'text': 'Cast magic missile at the goblin.'}),
+    DiskPage(2, const {'text': 'Fireball deals fire damage in a sphere.'}),
+  ]);
+
+  // Or add a large book in numbered batches that survive crashes:
+  pages
+    ..putBatch('fate', 0, [
+      DiskPage(1, const {'text': 'Aspects can be compelled for a fate point.'}),
+    ])
+    ..putBatch('fate', 1, [
+      DiskPage(2, const {'text': 'Overcome obstacles with four actions.'}),
+    ])
+    ..finishGroup('fate');
+
+  final first = pages.search(
+    Query.parse('"magic missile"'),
+    tiers: const [{'srd'}],
+    limit: 20,
+  );
+
+  for (final hit in first.hits) {
+    final fields = pages.pageText(hit.group, hit.page);
+    print('${hit.group} p.${hit.page} (tier ${hit.tier}): ${hit.matches}');
+    print(fields?['text']);
+  }
+
+  if (first.next case final cursor?) {
+    final second = pages.search(
+      Query.parse('"magic missile"'),
+      tiers: const [{'srd'}],
+      limit: 20,
+      after: cursor,
+    );
+    print('Next page hits: ${second.hits.length}');
+  }
 }
 ```
 
-## Highlighting and Excerpts
+**Important operational rules for `DiskCollection`:**
 
-Use the companion package
-[`searchlight_highlight`](https://pub.dev/packages/searchlight_highlight)
-after search to build excerpts or render marked matches. It does not change
-how documents are indexed.
+- **Run it off the UI isolate.** Opening, `refresh`, `search`, `pageText`, and
+  every write perform synchronous blocking file I/O (and writes block on
+  `write.lock`). Keep a long-lived worker isolate in Flutter apps so segment
+  dictionaries stay warm between searches.
+- **Native platforms only.** `DiskCollection` requires `dart:io` and `dart:ffi`.
+  On the web, `DiskCollection.open` throws `UnsupportedError`.
+- **Cursors invalidate on change.** Passing a `DiskCursor` after a write or
+  `refresh()` changes the collection state throws `StateError`; restart from
+  the first page.
+
+## Context-Ranked Search Across Sources (`SearchIndex`)
+
+`SearchIndex` runs one `Query` across multiple retrievers (such as in-memory
+notes in a `Searchlight` database and book pages in a `DiskCollection`) and
+orders results by where the reader currently is:
+
+1. `ContextTier.currentBook`: hits in `context.bookId`
+2. `ContextTier.currentSet`: hits in other books of `context.setBookIds`
+3. `ContextTier.library`: every other hit, including records without a book
+
+Context changes the order of results, never what matches. Within each tier,
+each retriever keeps its own relevance order and retrievers interleave by rank
+(first hit of each, then second of each, in the order listed in `SearchIndex`),
+because scores from different retrievers are not comparable.
 
 ```dart
-import 'package:searchlight_highlight/searchlight_highlight.dart';
+import 'package:searchlight/searchlight.dart';
 
-String buildExcerpt(SearchHit hit) {
-  final highlighter = Highlight();
-  final text = hit.document.getString('content');
-  final highlight = highlighter.highlight(text, 'ember');
-  return highlight.trim(160);
+void searchLibrary(String pagesDir) {
+  final notes = Searchlight.create(
+    stemming: true,
+    useDefaultStopWords: true,
+    schema: Schema({
+      'kind': const TypedField(SchemaType.enumType),
+      'bookId': const TypedField(SchemaType.enumType),
+      'page': const TypedField(SchemaType.number),
+      'title': const TypedField(SchemaType.string),
+      'body': const TypedField(SchemaType.string),
+    }),
+  )..insert({
+      'id': 'note:frightened',
+      'kind': 'note',
+      'bookId': 'srd',
+      'page': 358,
+      'title': 'Frightened',
+      'body': 'Disadvantage while the source of fear is in sight.',
+    });
+
+  final pages = DiskCollection.open(pagesDir)
+    ..replaceGroup('srd', [
+      DiskPage(358, const {'text': 'A frightened creature fears its source.'}),
+    ])
+    ..replaceGroup('fate', [
+      DiskPage(12, const {'text': 'Compel a character’s fear of the dark.'}),
+    ]);
+
+  final index = SearchIndex([
+    Retriever.records(notes),
+    Retriever.pages(pages),
+  ]);
+
+  final context = SearchContext(
+    bookId: 'srd',
+    setBookIds: const {'srd', 'fate'},
+  );
+
+  final first = index.search(
+    Query.parse('fear'),
+    context,
+    limit: 50,
+  );
+
+  for (final hit in first.hits) {
+    print('${hit.tier.name} · ${hit.kind} · ${hit.bookId} p.${hit.page}');
+  }
+
+  // Filter both collections at once, e.g. "This book only":
+  final thisBookOnly = index.search(
+    Query.parse('fear'),
+    context,
+    bookIds: const {'srd'},
+    kinds: const {'page', 'note'},
+  );
+  print('Counts by kind: ${thisBookOnly.countsByKind}');
+
+  // Page across tiers and retrievers with one cursor:
+  if (first.next case final cursor?) {
+    final more = index.search(Query.parse('fear'), context, after: cursor);
+    print('Next page hits: ${more.hits.length}');
+  }
 }
 ```
 
-This is a good fit for:
+Details to know when wiring `SearchIndex`:
 
-- Search result snippets
-- Inline `<mark>` or `TextSpan` rendering
-- Page-level excerpt generation in Flutter UI
+- **Use `SearchContext.library`** when no book or Set is open.
+- **Schema contract for `Retriever.records(db)`**: Declare `bookId` and `kind`
+  as `SchemaType.enumType`. Declaring either with another type throws
+  `ArgumentError`; omitting them ranks every record in `ContextTier.library`
+  and matches nothing when `bookIds` or `kinds` is supplied. An optional
+  numeric `page` field populates `SearchIndexHit.page`.
+- **Page hit IDs**: `Retriever.pages(collection)` (default `kind: 'page'`)
+  gives each hit `id == '<kind>:<bookId>:<page>'`, `document == null`, and
+  `matches` ranges into `collection.pageText(hit.bookId!, hit.page!)`.
+- **Counts across every tier**: `total`, `countsByBook`, and `countsByKind`
+  count every matching hit across all pages and tiers (pass `limit: 0` if you
+  only need counts).
+- **No pinning rules**: `Retriever.records` throws `StateError` if `db` has
+  pinning rules, because pins would bypass tiers and filters.
+- **Cursor safety**: Passing a `SearchIndexCursor` with a different
+  `SearchContext` throws `ArgumentError`. If a retriever whose hits were
+  already returned changes, continuing throws `StateError`.
 
-## App Integration Pattern
+## Platform Support and Limits
 
-For most apps, you will want a small indexing layer that sits above
-Searchlight.
+| Feature | Mobile, Desktop, Dart VM | Web (`dart2js` / `dart2wasm`) |
+| --- | --- | --- |
+| `Query` and `Tokenizer` | Supported | Supported |
+| `Searchlight` + `toJson`/`fromJson` + CBOR `serialize`/`deserialize` | Supported | Supported |
+| `SearchIndex` with `Retriever.records` | Supported | Supported |
+| `FileStorage` | Supported | Compiles; calls throw `UnsupportedError` |
+| `DiskCollection` and `Retriever.pages` | Supported (blocks calling isolate) | Compiles; `DiskCollection.open` throws `UnsupportedError` |
 
-Example pattern:
+**Supporting the web alongside native disk search:** Because `SearchIndex`
+treats `Retriever.records` and `Retriever.pages` identically, you can swap page
+storage behind a conditional import (`if (dart.library.js_interop)`). On native
+platforms, index pages into a `DiskCollection` and pass `Retriever.pages`. On
+the web, insert page records with `kind: 'page'`, `bookId`, and `page` fields
+into a `Searchlight` database and pass `Retriever.records`. See
+[`example/lib/src/book_pages.dart`](example/lib/src/book_pages.dart) for a
+working template.
 
-1. Define the record shape your app will search.
-2. Convert your content into that shape.
-3. Build or restore the index in a repository/service.
-4. Query from your UI layer.
-5. Use `searchlight_highlight` to render excerpts.
+**What `searchlight` intentionally does not include:**
 
-The package includes a practical reference implementation:
+- No built-in PDF, HTML, Markdown, CSV, or XML parsers (inserting raw markup
+  indexes raw tags unless you strip or extract text first)
+- No OCR or Flutter UI widgets
+- No vector or semantic search
 
-- `example/` is a Flutter app for macOS and the web that indexes two PDF
-  rulebooks, searches them and a few notes through `SearchIndex` from a
-  book, a Set or the library, and marks the matched words on the page; see
-  [example/README.md](example/README.md)
-- `tool/searchbench/` checks results against golden queries and measures
-  build, open, query and memory on a corpus of book page text
-- `test/fixtures/` holds public-safe fixture data; see
-  [test/fixtures/README.md](test/fixtures/README.md)
+## Real-World Usage and Companion Packages
 
-For a fuller walkthrough, see [doc/app-integration.md](doc/app-integration.md),
-[doc/README.md](doc/README.md) and
-[doc/validation-workflow.md](doc/validation-workflow.md).
+### Flutter Example App (`example/`)
 
-## Search Verification
+The [`example/`](example/README.md) Flutter app runs on macOS and the web. It
+indexes two openly licensed PDF rulebooks (the 5.1 Systems Reference Document
+and the Fate Core SRD, ~560 pages total) alongside sample notes, searches them
+through one `SearchIndex` with a context switcher (current book, Rulebooks Set,
+or library), pages past 100 hits with `SearchIndexCursor`, and paints matched
+words onto the PDF page (including words hyphenated across line breaks) using
+`searchlight_pdf` and `pdfrx`.
 
-`tool/searchbench/` runs golden queries, compares results with an SQLite FTS5
-oracle, and measures speed and memory on a corpus of book page text. For
-usage, see [doc/validation-workflow.md](doc/validation-workflow.md).
+*(The bundled PDFs live in git and are excluded from the pub.dev archive to
+keep the package small; run `sh tool/build_books.sh` from `example/` to rebuild
+them from source.)*
+
+### Tome Keeper
+
+Tome Keeper, a Flutter tabletop RPG PDF reader built with Searchlight, uses all
+four layers with the same query rules:
+
+- **Book text search**: `searchlight_pdf`'s `PdfBookIndexer` indexes imported
+  PDFs in 32-page resumable batches into a `DiskCollection`, while a long-lived
+  worker isolate runs `SearchIndex([Retriever.pages(collection)])` and caches
+  per-page match ranges so scrolling highlights stay instant.
+- **Help search**: An in-memory `Searchlight` database (`stemming: true`,
+  `useDefaultStopWords: true`) indexes Markdown Help sections with field boosts
+  (`title: 5`, `heading: 3`, `keywords: 2`) and slices snippets straight from
+  `SearchHit.matches`.
+- **Instant library filtering**: `Query.parse(input).matches(...)` filters book
+  titles, book sets, Board clips, and import lists in memory without maintaining
+  extra indexes.
+
+### Companion Packages
+
+- **[`searchlight_pdf`](https://github.com/Jason-Holt-Digital/searchlight_pdf)**
+  : Normalizes PDF text extraction quirks
+  (line-break hyphens, letter-spaced headings, ligatures), provides
+  `PdfBookIndexer` for 32-page resumable background indexing into
+  `DiskCollection`, and maps `matches` ranges back to PDF page line rectangles
+  (`matchBoxes`).
+- **[`searchlight_highlight`](https://pub.dev/packages/searchlight_highlight)**:
+  Standalone excerpt trimming and HTML `<mark>` output. Optional in 0.3.0 when
+  `hit.matches` UTF-16 ranges already give you what your UI needs.
+- **[`searchlight_parsedoc`](https://pub.dev/packages/searchlight_parsedoc)**:
+  HTML and Markdown extraction helpers for turning documents into Searchlight
+  records.
+
+## Extensions
+
+For advanced customization of `Searchlight` databases, pass `plugins`
+(`List<SearchlightPlugin<Object?>>`) or `components` (`SearchlightComponents`)
+to `Searchlight.create` and `Searchlight.fromJson` / `Searchlight.restore`:
+
+- **Lifecycle hooks** register via top-level `SearchlightPlugin` fields
+  (`afterCreate`, `beforeInsert`, `afterInsert`, `beforeRemove`, `afterRemove`,
+  `beforeUpdate`, `afterUpdate`, `beforeUpsert`, `afterUpsert`,
+  `afterInsertMultiple`, `beforeRemoveMultiple`, `afterRemoveMultiple`,
+  `beforeUpdateMultiple`, `afterUpdateMultiple`, `beforeUpsertMultiple`,
+  `afterUpsertMultiple`, `beforeSearch`, `afterSearch`).
+- **Component overrides** (`SearchlightComponents`, or returned per schema by
+  `SearchlightPlugin.getComponents`) can replace `tokenizer`, `index`,
+  `sorter`, `documentsStore`, `pinning`, `validateSchema`,
+  `getDocumentIndexId`, `getDocumentProperties`, and `formatElapsedTime`.
+
+Current extension constraints:
+
+- Hooks are synchronous only; passing an `async` hook throws
+  `UnsupportedError` before mutations or search run.
+- `beforeInsertMultiple`, `beforeLoad`, and `afterLoad` exist on
+  `SearchlightPlugin` but are not dispatched.
+- Conflicting component registrations fail fast with
+  `ExtensionResolutionException`.
+- Snapshots record plugin order and component IDs; restoring with a different
+  plugin/component graph throws `SerializationException`.
+
+See [searchlight-extension-status.md](https://github.com/Jason-Holt-Digital/searchlight/blob/main/docs/research/searchlight-extension-status.md)
+for the full compatibility matrix.
+
+## Upgrading from 0.2.x to 0.3.0
+
+0.3.0 introduces a few breaking changes to unify matching rules and add word
+positions and context-ranked search:
+
+| 0.2.x | 0.3.0 | Notes |
+| --- | --- | --- |
+| `db.search(term: 'ember')` | `db.search(query: Query.parse('ember'))` | `term`, `exact`, `tolerance`, `threshold`, and `SearchMode` are removed. |
+| `db.search(term: 'ember', exact: true)` | `db.search(query: Query.parse('"ember"'))` | Quote words to disable trailing prefix matching. |
+| `db.search(term: '')` | `db.search()` (or `query: null`) | `Query.parse('')` is empty and matches nothing; `query: null` returns all/filtered docs. |
+| Fuzzy matching (`tolerance: 1`) | Removed | Use stemming (`stemming: true`) and last-word prefix matching instead. |
+| Persisted 0.2.x snapshots (format `1`) | Rebuild from source records (`currentFormatVersion == 3`) | Old snapshots lack word positions and old analyzer terms; `fromJson`/`restore` throws `SerializationException`. |
+| `SearchIndex` (internal per-field index in `SearchlightIndexFactory`) | `IndexManager` | `SearchIndex` now names the multi-retriever context-ranked search. |
+
+### Behavior Changes to Watch For
+
+1. **Stricter multi-word matching**: `Searchlight.search` now requires every
+   query word in a single string field, and only the last unquoted word matches
+   as a prefix (0.2.x prefix-matched every word).
+2. **Tokenizer updates**: Word splitting uses one Unicode rule for every
+   language (apostrophes and underscores now split words); hyphenated words
+   index their parts plus the joined form; diacritics fold before stemming and
+   `ß` folds to `ss`; built-in English stop words now include `a`.
+3. **Custom index components**: If you implemented a `SearchlightIndexComponent`,
+   rename `SearchIndex` to `IndexManager`:
+
+```dart
+import 'package:searchlight/searchlight.dart';
+
+Searchlight createWithCustomIndex(Schema schema) {
+  return Searchlight.create(
+    schema: schema,
+    components: SearchlightComponents(
+      index: SearchlightIndexComponent(
+        id: 'app.custom_index',
+        create: ({required schema, required algorithm}) =>
+            IndexManager.create(schema: schema, algorithm: algorithm),
+      ),
+    ),
+  );
+}
+```
+
+## More Documentation
+
+- [App integration guide](doc/app-integration.md)
+- [Validation workflow & searchbench](doc/validation-workflow.md)
+- [Flutter PDF example app](example/README.md)
+- [Orama divergence ledger](https://github.com/Jason-Holt-Digital/searchlight/blob/main/docs/research/orama-divergence-ledger.md)
 
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
 
-Searchlight is an independent pure Dart reimplementation of Orama.
-It is not affiliated with or endorsed by the Orama project.
-See [NOTICE](NOTICE) for attribution.
+Searchlight is an independent pure Dart reimplementation of Orama. It is not
+affiliated with or endorsed by the Orama project. See [NOTICE](NOTICE) for
+attribution.

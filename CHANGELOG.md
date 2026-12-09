@@ -2,117 +2,109 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.3.0] - Unreleased
+## [0.3.0] - 2026-12-09
 
 ### Added
 
-- The package compiles for the web. `Searchlight`, `Query`, and
-  `SearchIndex` with `Retriever.records` work there. `DiskCollection`
-  and `FileStorage` stay native only: on the web, `DiskCollection.open`
-  and `FileStorage` calls throw `UnsupportedError`. Keep page text as
-  records with `bookId` and `kind` enum fields there instead.
-- The example app searches two openly licensed PDF rulebooks (SRD 5.1 and
-  the Fate Core SRD) and a few notes through `SearchIndex`, from a book, a
-  Set or the library, and marks matches on the page with
-  `searchlight_pdf`. It replaces the Markdown validation app and its
-  `build_validation_assets.dart` tool.
-- `SearchIndex`: one search over a list of retrievers, ranked by where the
-  reader is. `Retriever.records(db)` searches a `Searchlight` database and
-  `Retriever.pages(collection)` a `DiskCollection` with one group per book.
-  `search(query, SearchContext(bookId:, setBookIds:))` ranks hits in the
-  context's book first, then the rest of its Set, then everything else, and
-  reports each hit's `ContextTier`. Within a tier each retriever keeps its
-  own order and the retrievers interleave by rank. `kinds` and `bookIds`
-  filter both collections; `countsByBook` and `countsByKind` cover every
-  tier; one `SearchIndexCursor` pages across tiers and retrievers. Records
-  are tiered and filtered by their `bookId` and `kind` enum fields, and
-  either field with another type is refused with `ArgumentError`; pages
-  have kind `page` and the id `page:<bookId>:<page>`. A cursor throws
-  `StateError` once the records or pages it paged through have changed. A
-  records database with pinning rules is refused with `StateError`.
-- `DiskCollection.search(tiers:)` ranks hits in the groups of each tier
-  above later tiers, in one pass, without changing scores or counts. Each
-  `DiskHit` reports its `tier`, and `DiskSearchResult.cursorAfter(hit)`
-  continues after any hit on the page.
-- `Query.parse` and `Query.matches`: one matching rule for every search
-  surface. Every word is required, quoted text is a phrase, the last word also
-  matches as a prefix unless quoted, punctuation is ignored (`d12+` searches
-  `d12`), and a query of only stop words searches them as plain words.
-- `Tokenizer.analyze`, which returns each word as a `Token` with its start
-  and end offsets and its word position.
-- `DiskCollection`: page text indexed in segment files on disk, for
-  libraries too large to hold in memory. Pages belong to groups (one per
-  book) that are replaced or removed whole, or added in numbered batches
-  (`putBatch`, `finishGroup`) so indexing can resume after a crash. Every
-  write swaps a manifest by rename, so a crash leaves the last committed
-  state. `search(Query)` matches the way `Query.matches` does, ranks by BM25
-  over the whole collection, filters by group, returns sorted,
-  non-overlapping match ranges per field and counts per group, and pages
-  with a cursor that throws `StateError` once the collection changes.
-  Writes from any isolate or process take a lock on `write.lock` and wait
-  for each other; readers call `refresh` to see new writes. Every call
-  blocks on file I/O, so run it off the UI isolate. A format or analyzer
-  mismatch, or a damaged or missing segment, reads as empty with
-  `needsRebuild` set.
-
-- `Searchlight.search(query:)` takes a `Query` and matches by its rules,
-  using word positions the index now stores for every string field. Each
-  `SearchHit` carries `matches`, the matched words as sorted,
-  non-overlapping UTF-16 ranges by field, and `SearchResult` carries
-  `countsByBook` and `countsByKind`, counted by `bookId` and `kind` over
-  the same results as `count`.
-- `Token.stopWord`, set on stop words that `Tokenizer.analyze` keeps.
+- `Query.parse`, `Query.matches`, and `QueryClause`: one matching rule across
+  plain strings, `Searchlight`, `DiskCollection`, and `SearchIndex`. Every word
+  is required, quoted text (straight or curly quotes) and hyphenated words act
+  as phrases, only the last unquoted word matches as a prefix (even before
+  trailing punctuation or stop words), punctuation splits words and is
+  otherwise ignored (`d12+` searches `d12`), and a stop-word-only query searches
+  those words as plain exact words.
+- `Tokenizer.analyze`, `Token` (UTF-16 `start`/`end` offsets, word `position`,
+  `joined`, and `stopWord`), and `Tokenizer.analyzerVersion`.
+- `Searchlight.search(query:)`: matches by `Query` rules using word positions
+  stored for every string field. Each `SearchHit` includes `matches` (sorted,
+  non-overlapping UTF-16 ranges per matching field), and `SearchResult`
+  includes `countsByBook` and `countsByKind` over the full result set (same
+  scope as `count`).
+- `DiskCollection`, `DiskPage`, `DiskGroup`, `DiskHit`, `DiskCursor`, and
+  `DiskSearchResult`: on-disk binary segment storage for libraries too large to
+  hold in memory. Pages belong to groups (one per book) that are replaced or
+  removed whole (`replaceGroup`, `removeGroup`), or streamed in numbered
+  batches (`putBatch`, `finishGroup`) that are immediately searchable and
+  resumable after a crash. Writes swap `manifest.json` by atomic rename under
+  an exclusive `write.lock` (`flock` on POSIX, `LockFileEx` on Windows);
+  readers call `refresh()` to see new writes. `search` ranks by whole-collection
+  BM25, supports `groups:` filtering and single-pass `tiers:` ranking
+  (`DiskHit.tier`), returns sorted, non-overlapping match ranges and
+  `countsByGroup`, reads stored text with `pageText`, and pages with
+  `DiskCursor` (`next` and `cursorAfter`, throwing `StateError` if the
+  collection changes). Format or analyzer mismatches and damaged or missing
+  segments open empty with `needsRebuild` set. All file operations block
+  synchronously and should run off the UI isolate.
+- `SearchIndex`, `Retriever` (`Retriever.records` and `Retriever.pages`),
+  `SearchContext` (including `SearchContext.library`), `ContextTier`,
+  `SearchIndexHit`, `SearchIndexResult`, and `SearchIndexCursor`: one query
+  across multiple collections ranked by reader context (`currentBook`, then
+  `currentSet`, then `library`). Within each tier, each retriever keeps its own
+  order and retrievers interleave by rank. `kinds` and `bookIds` filter all
+  retrievers; `countsByBook` and `countsByKind` span every tier; a single
+  `SearchIndexCursor` pages across tiers and retrievers (throwing
+  `ArgumentError` for another context and `StateError` once a retriever whose
+  hits were already returned changes). `Retriever.records` requires `bookId`
+  and `kind` to be `SchemaType.enumType` if declared (`ArgumentError`
+  otherwise) and refuses databases with pinning rules (`StateError`). Pages use
+  kind `'page'` by default and ID `'<kind>:<bookId>:<page>'`.
+- Web compilation (`dart2js` and `dart2wasm`): `Query`, `Tokenizer`,
+  `Searchlight`, and `SearchIndex` with `Retriever.records` work on the web.
+  `DiskCollection` and `FileStorage` stay native only and throw
+  `UnsupportedError` when called on the web.
+- Flutter example app (`example/`) for macOS and the web searching two openly
+  licensed PDF rulebooks (SRD 5.1 and Fate Core SRD) and sample notes through
+  `SearchIndex` with context switching and on-page match boxes via
+  `searchlight_pdf`, replacing the Markdown validation app and
+  `build_validation_assets.dart`.
 
 ### Changed
 
-- **Breaking:** the per-field index class that index components build is
-  renamed from `SearchIndex` to `IndexManager`, and `SearchIndex` now names
-  the context-ranked search. To migrate, replace `SearchIndex` with
-  `IndexManager` in `SearchlightComponents(index: ...)` factories and other
-  `SearchlightIndexFactory` code; its API is unchanged.
-- **Breaking:** `Searchlight.search` requires every query word, in one
-  string field, and matches only the last unquoted word as a prefix. It used
-  to match any word as a prefix. The query is read with the database's
-  tokenizer. A `tokenizeSkipProperties` field holds its value as one term,
-  so it matches when the whole query equals the value, or begins it when
-  the last word is a prefix.
-- Indexing reads stems from the tokenizer's cache, and BM25 indexing
-  analyzes each string once: building 5,000 reader records with BM25 takes
-  about 0.2 s instead of 3 s. QPS and PT15 still analyze each string again
-  for scoring.
-- English stemming uses code generated from Snowball's Dart backend instead
-  of `snowball_stemmer`, which threw exceptions for control flow. Stems are
-  unchanged, so stored indexes stay valid. Stemming the words of 5,000
-  reader records takes under 10 ms instead of about 250 ms.
-- **Breaking:** the tokenizer splits words the same way for every language:
-  runs of Unicode letters, combining marks, and digits. Apostrophes and
-  underscores now split words (`don't` is `don` and `t`).
-- **Breaking:** a hyphenated word is indexed as its parts and the joined word,
-  so `grid-based` yields `grid`, `based`, and `gridbased`.
-- **Breaking:** diacritics are removed before stemming, and letters outside
-  Latin-1 and Latin Extended-A also lose combining accents. `Jérémie` and
-  `jeremie` now produce the same term. `ß` folds to `ss` (Orama's table
-  folds it to `s`), so `Straße` and `strasse` match.
-- **Breaking:** `currentFormatVersion` is now 3. Restoring an older
-  snapshot (any index persisted by 0.2.x, whose terms come from the old
-  tokenizer and which has no word positions) throws
-  `SerializationException`. Rebuild the index from the source records after
-  upgrading.
+- **Breaking:** Renamed the per-field index class built by index components
+  from `SearchIndex` to `IndexManager`; `SearchIndex` now names the
+  context-ranked search. Migrate by replacing `SearchIndex` with `IndexManager`
+  in `SearchlightComponents(index: ...)` factories and `SearchlightIndexFactory`
+  code (its API is unchanged).
+- **Breaking:** `Searchlight.search` now takes `query: Query?`, requires every
+  query word in one string field, and matches only the last unquoted word as a
+  prefix (previously every word prefix-matched). Omitting `query` returns every
+  document that passes `where`, while an empty `Query` matches nothing. Queries
+  are read with the database's tokenizer. `tokenizeSkipProperties` fields hold
+  each value as one term and match when the whole query equals it, or begins it
+  when the last word is a prefix.
+- **Breaking:** `Tokenizer` splits words with one Unicode rule across every
+  language (runs of letters, combining marks, and digits). Apostrophes and
+  underscores now split words (`don't` becomes `don` and `t`).
+- **Breaking:** Hyphenated words are indexed as both their joined form and
+  their parts (`grid-based` yields `gridbased`, `grid`, and `based`).
+- **Breaking:** Diacritics fold before stemming, letters outside Latin-1 and
+  Latin Extended-A also lose combining accents, and `ß` folds to `ss`
+  (`Jérémie` matches `jeremie`; `Straße` matches `strasse`).
+- **Breaking:** `currentFormatVersion` is now `3`. Restoring a 0.2.x snapshot
+  (or any snapshot without word positions) throws `SerializationException`.
+  Rebuild the index from source records after upgrading.
+- English stemming now uses code generated from Snowball's Dart backend instead
+  of `snowball_stemmer` (identical stems, without exception-based control
+  flow), cutting stemming of 5,000 reader records from ~250 ms to under 10 ms.
+- Indexing reads stems from the tokenizer cache, and BM25 indexing analyzes
+  each string once: building 5,000 reader records with BM25 drops from ~3 s to
+  ~0.2 s (QPS and PT15 still analyze again for scoring).
 
 ### Fixed
 
-- The built-in English stop-word list now includes `a`. With
-  `useDefaultStopWords: true`, a query containing `a` no longer prefix-matches
-  almost every record.
+- `DistanceUnit` is exported from `package:searchlight/searchlight.dart`, so
+  `geoRadius(unit: ...)` can use units other than meters.
+- Added `a` to the built-in English stop-word list so queries containing `a`
+  with `useDefaultStopWords: true` no longer prefix-match nearly every record.
 
 ### Removed
 
-- **Breaking:** `search`'s `term`, `exact`, `tolerance` and `threshold`
-  parameters, fuzzy matching, and `SearchMode`. Use `query: Query.parse(text)`;
-  quote a word to match it whole.
-- `tool/memory_benchmark.dart`. `tool/searchbench` measures build, save,
-  open and peak memory on a page-text corpus, and checks results against
-  golden queries.
+- **Breaking:** Removed `Searchlight.search`'s `term`, `exact`, `tolerance`,
+  and `threshold` parameters, fuzzy matching, and `SearchMode`. Use
+  `query: Query.parse(text)` and quote words to match them whole.
+- Removed `tool/memory_benchmark.dart` in favor of `tool/searchbench`, which
+  measures build, save, open, query, and peak memory on page-text corpora and
+  checks results against golden queries.
 
 ## [0.2.3] - 2026-04-04
 
