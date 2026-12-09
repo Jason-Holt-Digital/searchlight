@@ -279,7 +279,9 @@ final class DiskCollection {
   /// When a segment file turns out damaged or missing, only that file is
   /// dropped: its group loses that batch, or all its pages when it was
   /// complete, and is no longer complete. Every other file stays. The loss
-  /// is recorded on disk at once, so later opens see it too. This stays
+  /// is recorded on disk at once, so later opens see it too; in a directory
+  /// that cannot be written, the collection reads without the file and the
+  /// loss is recorded by the first read or write that can. This stays
   /// true until each such group is replaced, removed, or given its dropped
   /// batches again with [putBatch]. Until then [finishGroup] leaves the
   /// group incomplete. A complete group is stored as batch 0, so putting
@@ -477,10 +479,28 @@ final class DiskCollection {
               if (!_drop(e)) rethrow;
             }
           }
-        } finally {
-          if (_damaged.isNotEmpty) _commit({..._manifest.groups});
+        } on Object {
+          try {
+            if (_damaged.isNotEmpty) _commit({..._manifest.groups});
+          } on Exception {
+            // The write's own error is the one to report. The drop stays
+            // pending for the next read or write to commit.
+          }
+          rethrow;
         }
+        if (_damaged.isNotEmpty) _commit({..._manifest.groups});
       });
+
+  // Commits pending drops. When that fails, for example in a read-only
+  // directory, reading goes on from the latest manifest without the
+  // dropped files, and the drops stay pending.
+  void _commitDrops() {
+    try {
+      _write(() {});
+    } on Exception {
+      refresh();
+    }
+  }
 
   _Added _build(List<DiskPage> pages, Set<int> taken) {
     final seen = {...taken};
@@ -591,8 +611,9 @@ final class DiskCollection {
   ///
   /// Blocks on file I/O. Throws [StateError] when [after] came from another
   /// state of the collection. A segment file found damaged or missing is
-  /// dropped, under the write lock, and [needsRebuild] set; the result
-  /// holds the other files' pages.
+  /// dropped and [needsRebuild] set; the result holds the other files'
+  /// pages. Recording the drop takes the write lock; when the directory
+  /// cannot be written, the search goes on without recording it.
   DiskSearchResult search(
     Query query, {
     Set<String>? groups,
@@ -610,8 +631,7 @@ final class DiskCollection {
   // committed under the write lock. Writers never delete a file the latest
   // manifest names, so one that is still named there is truly lost.
   T _whileFilesMove<T>(T Function() read) {
-    // A drop whose commit failed is committed before reading on.
-    if (_damaged.isNotEmpty) _write(() {});
+    if (_damaged.isNotEmpty) _commitDrops();
     for (var attempt = 1;; attempt++) {
       try {
         return read();
@@ -620,13 +640,13 @@ final class DiskCollection {
           debugReaderRetries++;
           refresh();
         } else if (_drop(e)) {
-          _write(() {});
+          _commitDrops();
         } else {
           rethrow;
         }
       } on SegmentFormatException catch (e) {
         if (!_drop(e)) rethrow;
-        _write(() {});
+        _commitDrops();
       }
     }
   }
