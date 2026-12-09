@@ -25,6 +25,8 @@ jobs:
       # analyze, format and test.
       - run: dart format --output=none --set-exit-if-changed lib test tool
       - run: dart test
+      # The package compiled to JavaScript, as on the web.
+      - run: dart test -p node test/web_test.dart
       - run: >-
           dart run tool/searchbench/bin/searchbench.dart check
           --corpus tool/searchbench/corpus

@@ -2,10 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.3.0] - Unreleased
 
 ### Added
 
+- The package compiles for the web. `Searchlight`, `Query`, and
+  `SearchIndex` with `Retriever.records` work there. `DiskCollection`
+  and `FileStorage` stay native only: on the web, `DiskCollection.open`
+  and `FileStorage` calls throw `UnsupportedError`. Keep page text as
+  records with `bookId` and `kind` enum fields there instead.
+- The example app searches two openly licensed PDF rulebooks (SRD 5.1 and
+  the Fate Core SRD) and a few notes through `SearchIndex`, from a book, a
+  Set or the library, and marks matches on the page with
+  `searchlight_pdf`. It replaces the Markdown validation app and its
+  `build_validation_assets.dart` tool.
 - `SearchIndex`: one search over a list of retrievers, ranked by where the
   reader is. `Retriever.records(db)` searches a `Searchlight` database and
   `Retriever.pages(collection)` a `DiskCollection` with one group per book.

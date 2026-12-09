@@ -5,7 +5,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
-import 'package:searchlight/src/disk/file_lock.dart';
+import 'package:searchlight/src/disk/file_lock_web.dart'
+    if (dart.library.ffi) 'package:searchlight/src/disk/file_lock.dart';
 import 'package:searchlight/src/disk/segment.dart';
 import 'package:searchlight/src/search/match_ranges.dart';
 import 'package:searchlight/src/search/query.dart';
