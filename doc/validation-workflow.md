@@ -85,18 +85,16 @@ run of 3 to 40 words cut from a random page (every third with a `note` from
 another page), the same for every run. A record is expected when one of its
 fields passes the reader scan. A `pass` case fails when Searchlight misses
 an expected record, returns one without the query words, marks a word the
-query did not match, or reports `countsByBook` or `countsByKind` that
-differ from its hits. `known-fail` cases are reported, not judged.
+query did not match, or counts hits by `bookId` or `kind`
+(`searchCounting`) differently from its hits. `known-fail` cases are reported, not judged.
 
-The `contexts` cases in `golden.yaml` search a query from a book, a Set
-or the library through `SearchIndex`, over the disk collection and 5,000
-generated reader records, and page through every result 50 hits at a time.
-A context case fails when a hit sits in the wrong tier for its book, a tier
-comes after a lower one, a hit repeats, the counts differ from the hits, or
-either collection's hits leave the order that collection gives on its own
-from the library once split by tier. With a book, the first hit must be in
-that book. The report's `contexts` list gives each case's tier counts and
-first hit ids.
+The `index` cases in `golden.yaml` search a query in a set of groups
+(books), or everywhere, through `SearchIndex`, over the disk collection and
+5,000 generated reader records, and page through every result 50 hits at a
+time. An index case fails when a hit repeats, the paged hits differ from
+`total` or `countsByGroup`, or either collection's hits leave the order that
+collection gives searched on its own. The report's `index` list gives each
+case's total and first hit ids.
 
 ### diff
 
@@ -124,8 +122,8 @@ dart compile exe tool/searchbench/bin/searchbench.dart -o /tmp/searchbench
 ```
 
 `--engines` picks the engines (default `searchlight,fts5,disk`). `index`
-times `SearchIndex` over the disk collection from the library, and
-`index-book=ID` the same with book ID in context. An engine written
+times `SearchIndex` over the disk collection across every book, and
+`index-book=ID` the same limited to book ID. An engine written
 `name@EXE` runs in EXE, a searchbench executable compiled from another
 checkout, so one run interleaves the trunk and a branch:
 

@@ -77,38 +77,33 @@ void _searchTests(_Open open) {
   });
 
   List<SearchIndexHit> search(String input, Place place) =>
-      library.search(input, place.context).$1.hits;
+      library.search(input, place.groups).$1.hits;
 
-  test('from a book, its pages and notes rank first', () {
-    final hits = search('fear', Place.fate);
-    final current = hits.takeWhile((h) => h.tier == ContextTier.currentBook);
-    expect({for (final h in current) h.id}, {'page:fate:1', 'note:compel'});
-    expect(
-      hits.skip(current.length).map((h) => h.bookId),
-      isNot(contains('fate')),
-    );
+  test('from a book, only its pages and notes match', () {
+    expect({
+      for (final h in search('fear', Place.fate)) h.id
+    }, {
+      'page:fate:1',
+      'note:compel',
+    });
   });
 
-  test('from the Set, notes outside its books rank last', () {
-    final hits = search('fear', Place.rulebooks);
-    expect(
-      [for (final h in hits) h.tier],
-      [
-        ...List.filled(4, ContextTier.currentSet),
-        ContextTier.library,
-        ContextTier.library,
-      ],
-    );
-    expect(
-      {for (final h in hits.skip(4)) h.id},
-      {'note:session-3', 'note:villain'},
-    );
+  test('from the Set, notes without a book are left out', () {
+    expect({
+      for (final h in search('fear', Place.rulebooks)) h.id
+    }, {
+      'page:fate:1',
+      'page:srd:2',
+      'note:frightened',
+      'note:compel',
+    });
   });
 
-  test('from the library, every hit ranks together', () {
-    final hits = search('fear', Place.library);
-    expect(hits, hasLength(6));
-    expect(hits.every((h) => h.tier == ContextTier.library), isTrue);
+  test('from the library, every hit matches', () {
+    final result = library.search('fear', Place.library.groups).$1;
+    expect(result.hits, hasLength(6));
+    expect(result.countsByGroup, {'fate': 2, 'srd': 2});
+    expect(result.countsByKind, {'page': 2, 'note': 4});
   });
 
   test('a stop word in the query need not match', () {
@@ -136,7 +131,7 @@ void _searchTests(_Open open) {
   });
 
   test('a word from the middle of a note finds the note', () {
-    final hit = search('moonpetal', Place.srd).single;
+    final hit = search('moonpetal', Place.library).single;
     expect(hit.id, 'note:session-3');
     expect(library.fieldsOf(hit)['title'], 'Session 3 recap');
   });

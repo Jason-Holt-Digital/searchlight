@@ -12,13 +12,13 @@ import 'src/library.dart';
 import 'src/page_marks.dart';
 
 void main() => runApp(
-  MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'Searchlight',
-    theme: ThemeData(colorSchemeSeed: const Color(0xFF0F5B3A)),
-    home: const SearchScreen(),
-  ),
-);
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Searchlight',
+        theme: ThemeData(colorSchemeSeed: const Color(0xFF0F5B3A)),
+        home: const SearchScreen(),
+      ),
+    );
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -112,7 +112,7 @@ class _SearchScreenState extends State<SearchScreen> {
       });
       return;
     }
-    final (result, elapsed) = library.search(input, _place.context);
+    final (result, elapsed) = library.search(input, _place.groups);
     if (!_searched) {
       _searched = true;
       debugPrint('first search: ${elapsed.inMicroseconds / 1000} ms "$input"');
@@ -129,7 +129,7 @@ class _SearchScreenState extends State<SearchScreen> {
     try {
       (result, _) = _library!.search(
         _query.text,
-        _place.context,
+        _place.groups,
         after: _result!.next,
       );
     } on StateError {
@@ -145,7 +145,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _show(SearchIndexHit hit) async {
     final selection = ++_selection;
-    final book = Book.byId(hit.bookId);
+    final book = Book.byId(hit.group);
     final page = hit.page;
     final marks = book != null && page != null && hit.kind == 'page'
         ? await pageMarks(_documents[book]!.pages[page - 1], hit.matches)
@@ -222,10 +222,10 @@ class _SearchScreenState extends State<SearchScreen> {
             library == null
                 ? _status
                 : result == null
-                ? 'Pages and notes ready'
-                : '${result.total} hits in '
-                      '${(_elapsed!.inMicroseconds / 1000).toStringAsFixed(1)} ms'
-                      '${_tierCounts(_hits)}',
+                    ? 'Pages and notes ready'
+                    : '${result.total} hits in '
+                        '${(_elapsed!.inMicroseconds / 1000).toStringAsFixed(1)} ms'
+                        '${_groupCounts(result)}',
             style: theme.textTheme.bodySmall,
           ),
           if (library == null && !_failed) const LinearProgressIndicator(),
@@ -276,7 +276,7 @@ class _SearchScreenState extends State<SearchScreen> {
       return const Center(child: Text('Open a result to see it marked.'));
     }
     final hit = shown.hit;
-    final book = Book.byId(hit.bookId);
+    final book = Book.byId(hit.group);
     final page = hit.page;
     final marks = shown.marks;
     return Column(
@@ -340,23 +340,11 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
-/// How many of [hits] fall in each tier, as " · 12 This book · 3 Library".
-String _tierCounts(List<SearchIndexHit> hits) {
-  final counts = <ContextTier, int>{};
-  for (final hit in hits) {
-    counts.update(hit.tier, (n) => n + 1, ifAbsent: () => 1);
-  }
-  return [
-    for (final tier in ContextTier.values)
-      if (counts[tier] case final n?) ' · $n ${_tierLabel(tier)}',
-  ].join();
-}
-
-String _tierLabel(ContextTier tier) => switch (tier) {
-  ContextTier.currentBook => 'This book',
-  ContextTier.currentSet => 'This Set',
-  ContextTier.library => 'Library',
-};
+/// How many hits each book has, as " · 12 Fate Core SRD · 3 SRD 5.1".
+String _groupCounts(SearchIndexResult result) => [
+      for (final book in Book.values)
+        if (result.countsByGroup[book.id] case final n?) ' · $n ${book.title}',
+    ].join();
 
 class _HitTile extends StatelessWidget {
   const _HitTile({
@@ -375,27 +363,15 @@ class _HitTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final where = [
-      Book.byId(hit.bookId)?.title ?? 'No book',
+      Book.byId(hit.group)?.title ?? 'No book',
       if (hit.page case final page?) 'p. $page',
     ].join(', ');
     return ListTile(
       selected: selected,
       onTap: onTap,
-      title: Row(
-        children: [
-          Chip(
-            label: Text(_tierLabel(hit.tier)),
-            visualDensity: VisualDensity.compact,
-            labelStyle: theme.textTheme.labelSmall,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '${hit.kind == 'page' ? 'Page' : 'Note'} · $where',
-              style: theme.textTheme.titleSmall,
-            ),
-          ),
-        ],
+      title: Text(
+        '${hit.kind == 'page' ? 'Page' : 'Note'} · $where',
+        style: theme.textTheme.titleSmall,
       ),
       subtitle: _HitText(fields: fields, hit: hit, maxLines: 3),
     );
@@ -434,9 +410,8 @@ class _HitText extends StatelessWidget {
     );
     final text = fields[field] ?? '';
     final ranges = hit.matches[field] ?? const [];
-    final from = ranges.isEmpty
-        ? 0
-        : (ranges.first.start - 60).clamp(0, text.length);
+    final from =
+        ranges.isEmpty ? 0 : (ranges.first.start - 60).clamp(0, text.length);
     return Text.rich(
       TextSpan(
         children: [

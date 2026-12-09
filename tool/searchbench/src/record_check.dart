@@ -9,7 +9,7 @@ import 'records.dart';
 /// A record is expected when one of its fields passes the reader scan. A
 /// `pass` case fails when the index misses an expected record, returns one
 /// whose fields lack the query words, marks a word the query did not match,
-/// or reports `countsByBook` or `countsByKind` that differ from its hits.
+/// or counts hits by `bookId` or `kind` differently from its hits.
 /// `known-fail` cases are judged on their counts alone: their reasons are
 /// about page text, and a small record may not hold the words that trip
 /// them.
@@ -41,7 +41,11 @@ Map<String, Object?> _checkCase(
     for (final key in scan(fieldWords, golden.query)) key.split('\t').first,
   };
   final query = Query.parse(golden.query);
-  final result = db.search(query: query, limit: db.count);
+  final (result, counts) = db.searchCounting(
+    query: query,
+    limit: db.count,
+    countFields: ['bookId', 'kind'],
+  );
   final returned = {for (final hit in result.hits) hit.id};
   final missed = expected.difference(returned).toList();
   final wrong = <String>[];
@@ -59,8 +63,8 @@ Map<String, Object?> _checkCase(
       firstExcerpt = _recordExcerpt(record, hit.matches);
     }
   }
-  final countsOk = _same(result.countsByBook, books) &&
-      _same(result.countsByKind, kinds) &&
+  final countsOk = _same(counts['bookId']!, books) &&
+      _same(counts['kind']!, kinds) &&
       result.count == returned.length;
   final found = missed.isEmpty && wrong.isEmpty;
   return {
@@ -73,7 +77,7 @@ Map<String, Object?> _checkCase(
     'wrong': wrong.length,
     if (missed.isNotEmpty) 'missedSample': missed.take(5).toList(),
     if (wrong.isNotEmpty) 'wrongSample': wrong.take(5).toList(),
-    'countsByKind': result.countsByKind,
+    'countsByKind': counts['kind'],
     'countsMatchHits': countsOk,
     if (firstExcerpt != null) 'excerpt': firstExcerpt,
     'result': (found || golden.knownFail) && countsOk ? 'ok' : 'FAIL',

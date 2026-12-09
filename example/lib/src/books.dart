@@ -1,5 +1,3 @@
-import 'package:searchlight/searchlight.dart';
-
 /// The two openly licensed books the app searches. See
 /// `assets/books/ATTRIBUTION.md`.
 enum Book {
@@ -16,7 +14,7 @@ enum Book {
       values.where((book) => book.id == id).firstOrNull;
 }
 
-/// Where the reader searches from: the [SearchContext] the picker sets.
+/// Which books the reader searches: the groups the picker sets.
 enum Place {
   fate('Fate Core SRD'),
   srd('SRD 5.1'),
@@ -27,14 +25,13 @@ enum Place {
 
   final String label;
 
-  SearchContext get context => switch (this) {
-    Place.fate => SearchContext(bookId: Book.fate.id),
-    Place.srd => SearchContext(bookId: Book.srd.id),
-    Place.rulebooks => SearchContext(
-      setBookIds: {for (final book in Book.values) book.id},
-    ),
-    Place.library => SearchContext.library,
-  };
+  /// The book ids to search, or null for every page and note.
+  Set<String>? get groups => switch (this) {
+        Place.fate => {Book.fate.id},
+        Place.srd => {Book.srd.id},
+        Place.rulebooks => {for (final book in Book.values) book.id},
+        Place.library => null,
+      };
 }
 
 /// The reader's own records, held in memory next to the page index.
@@ -45,7 +42,7 @@ final sampleNotes = <Map<String, Object?>>[
     'title': 'Session 3 recap',
     'body':
         'The party crossed the salt marsh at dusk. Mara admitted her fear of '
-        'deep water, and Oskar sold us moonpetal tea for the road north.',
+            'deep water, and Oskar sold us moonpetal tea for the road north.',
   },
   {
     'id': 'note:frightened',
@@ -53,8 +50,7 @@ final sampleNotes = <Map<String, Object?>>[
     'bookId': Book.srd.id,
     'page': 358,
     'title': 'Frightened, quick reference',
-    'body':
-        'Disadvantage on checks and attacks while the source of fear is in '
+    'body': 'Disadvantage on checks and attacks while the source of fear is in '
         'sight, and the creature cannot move closer to it.',
   },
   {
@@ -62,24 +58,21 @@ final sampleNotes = <Map<String, Object?>>[
     'kind': 'note',
     'bookId': Book.fate.id,
     'title': 'Compel idea for Cynere',
-    'body':
-        'Her fear of the harbor guild can be compelled when the debt '
+    'body': 'Her fear of the harbor guild can be compelled when the debt '
         'collectors arrive at the inn.',
   },
   {
     'id': 'note:villain',
     'kind': 'note',
     'title': 'The Lantern Queen',
-    'body':
-        'She rules the lower city through fear and debt. Her lieutenants '
+    'body': 'She rules the lower city through fear and debt. Her lieutenants '
         'never travel alone.',
   },
   {
     'id': 'note:loot',
     'kind': 'note',
     'title': 'Loot to hand out',
-    'body':
-        'A silver compass that always points to the nearest exit, and two '
+    'body': 'A silver compass that always points to the nearest exit, and two '
         'potions of healing.',
   },
 ];

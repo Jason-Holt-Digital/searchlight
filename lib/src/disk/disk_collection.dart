@@ -50,17 +50,12 @@ final class DiskHit {
   const DiskHit.internal(
     this.group,
     this.page,
-    this.tier,
     this.score,
     this.matches,
   );
 
   /// The group the page belongs to.
   final String group;
-
-  /// The index of the first of the search's `tiers` that holds [group], or
-  /// the number of tiers when none does.
-  final int tier;
 
   /// The page number.
   final int page;
@@ -74,7 +69,7 @@ final class DiskHit {
   final Map<String, List<({int start, int end})>> matches;
 
   @override
-  String toString() => 'DiskHit($group, $page, $tier, $score, $matches)';
+  String toString() => 'DiskHit($group, $page, $score, $matches)';
 }
 
 /// Where a [DiskSearchResult] page ended. Pass it to
@@ -89,16 +84,11 @@ final class DiskCursor {
   /// Creates a cursor after a hit; only a [DiskCollection] makes one.
   @internal
   const DiskCursor.internal(
-    this.tier,
     this.score,
     this.group,
     this.page,
     this.state,
   );
-
-  /// The tier of the hit the cursor follows.
-  @internal
-  final int tier;
 
   /// The score of the hit the cursor follows.
   @internal
@@ -130,8 +120,8 @@ final class DiskSearchResult {
     this._state,
   );
 
-  /// The hits on this page, best first: by tier, then score, then group,
-  /// then page. Unmodifiable.
+  /// The hits on this page, best first: by score, then group, then page.
+  /// Unmodifiable.
   final List<DiskHit> hits;
 
   /// The number of matching pages over every result page.
@@ -153,7 +143,6 @@ final class DiskSearchResult {
       throw ArgumentError.value(hit, 'hit', 'is not on this page');
     }
     return DiskCursor.internal(
-      hit.tier,
       hit.score,
       hit.group,
       hit.page,
@@ -280,11 +269,9 @@ abstract base class DiskCollection {
   /// collection.
   ///
   /// [groups] limits the hits to those groups without changing scores.
-  /// [tiers] ranks hits in a group of `tiers[0]` above hits in a group of
-  /// `tiers[1]`, and so on, above hits in groups no tier holds; BM25
-  /// orders hits within a tier. [limit] caps the hits on this page; pass
-  /// the previous result's [DiskSearchResult.next] as [after], with the
-  /// same query, [groups] and [tiers], for the following page.
+  /// [limit] caps the hits on this page; pass the previous result's
+  /// [DiskSearchResult.next] as [after], with the same query and [groups],
+  /// for the following page.
   ///
   /// Blocks on file I/O. Throws [StateError] when [after] came from another
   /// state of the collection. A segment file found damaged or missing is
@@ -294,7 +281,6 @@ abstract base class DiskCollection {
   DiskSearchResult search(
     Query query, {
     Set<String>? groups,
-    List<Set<String>> tiers = const [],
     int limit = 50,
     DiskCursor? after,
   });

@@ -412,13 +412,12 @@ final class _DiskCollectionIo extends DiskCollection {
   DiskSearchResult search(
     Query query, {
     Set<String>? groups,
-    List<Set<String>> tiers = const [],
     int limit = 50,
     DiskCursor? after,
   }) {
     RangeError.checkNotNegative(limit, 'limit');
     final own = Query.parse(query.input, tokenizer: _tokenizer);
-    return _whileFilesMove(() => _search(own, groups, tiers, limit, after));
+    return _whileFilesMove(() => _search(own, groups, limit, after));
   }
 
   // A writer deletes the files its new manifest drops; a reader that still
@@ -450,7 +449,6 @@ final class _DiskCollectionIo extends DiskCollection {
   DiskSearchResult _search(
     Query query,
     Set<String>? groups,
-    List<Set<String>> tiers,
     int limit,
     DiskCursor? after,
   ) {
@@ -485,11 +483,7 @@ final class _DiskCollectionIo extends DiskCollection {
       }
       if ((groups == null || groups.contains(group)) &&
           ranges.every((r) => r.$2 > r.$1)) {
-        var tier = 0;
-        while (tier < tiers.length && !tiers[tier].contains(group)) {
-          tier++;
-        }
-        candidates.add(_Candidate(group, tier, segment, ranges, terms));
+        candidates.add(_Candidate(group, segment, ranges, terms));
       }
     }
     final avgdl = _tokenCount / _docCount;
@@ -542,7 +536,6 @@ final class _DiskCollectionIo extends DiskCollection {
         DiskHit.internal(
           m.candidate.group,
           m.candidate.segment.page(m.doc),
-          m.candidate.tier,
           m.score,
           Map.unmodifiable({
             for (final MapEntry(key: field, value: pairs) in ranges[m]!.entries)
@@ -563,7 +556,6 @@ final class _DiskCollectionIo extends DiskCollection {
       Map.unmodifiable(counts),
       end < matches.length && hits.isNotEmpty
           ? DiskCursor.internal(
-              hits.last.tier,
               hits.last.score,
               hits.last.group,
               hits.last.page,
@@ -580,8 +572,6 @@ final class _DiskCollectionIo extends DiskCollection {
   double _idf(int df) => math.log(1 + (_docCount - df + 0.5) / (df + 0.5));
 
   static int _order(_Match a, _Match b) {
-    final byTier = a.candidate.tier - b.candidate.tier;
-    if (byTier != 0) return byTier;
     final byScore = b.score.compareTo(a.score);
     if (byScore != 0) return byScore;
     final byGroup = a.candidate.group.compareTo(b.candidate.group);
@@ -590,8 +580,6 @@ final class _DiskCollectionIo extends DiskCollection {
   }
 
   static int _afterCursor(_Match m, DiskCursor c) {
-    final byTier = m.candidate.tier - c.tier;
-    if (byTier != 0) return byTier;
     final byScore = c.score.compareTo(m.score);
     if (byScore != 0) return byScore;
     final byGroup = m.candidate.group.compareTo(c.group);
@@ -785,10 +773,9 @@ final class _Plan {
 }
 
 final class _Candidate {
-  _Candidate(this.group, this.tier, this.segment, this.ranges, this.terms);
+  _Candidate(this.group, this.segment, this.ranges, this.terms);
 
   final String group;
-  final int tier;
   final SegmentReader segment;
 
   // Per plan key, the term indexes it matches in this segment.

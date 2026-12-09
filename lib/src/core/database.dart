@@ -1514,8 +1514,6 @@ final class Searchlight {
   /// - [offset]: Number of results to skip (pagination).
   ///
   /// Each hit's [SearchHit.matches] marks the words [query] matched.
-  /// [SearchResult.countsByBook] and [SearchResult.countsByKind] count every
-  /// matching document.
   ///
   /// Throws [QueryException] if a requested property is not a string field
   /// or if a filter references an unknown field.
@@ -1529,6 +1527,48 @@ final class Searchlight {
     Map<String, FacetConfig>? facets,
     GroupBy? groupBy,
     SortBy? sortBy,
+  }) =>
+      _search(
+        query: query,
+        where: where,
+        properties: properties,
+        boost: boost,
+        limit: limit,
+        offset: offset,
+        facets: facets,
+        groupBy: groupBy,
+        sortBy: sortBy,
+      ).$1;
+
+  /// [search], with the number of results holding each value of each of
+  /// [countFields], top-level string fields, over every result.
+  @internal
+  (SearchResult, Map<String, Map<String, int>>) searchCounting({
+    required Query query,
+    required List<String> countFields,
+    Map<String, Filter>? where,
+    int limit = 10,
+    int offset = 0,
+  }) =>
+      _search(
+        query: query,
+        where: where,
+        limit: limit,
+        offset: offset,
+        countFields: countFields,
+      );
+
+  (SearchResult, Map<String, Map<String, int>>) _search({
+    Query? query,
+    Map<String, Filter>? where,
+    List<String>? properties,
+    Map<String, double>? boost,
+    int limit = 10,
+    int offset = 0,
+    Map<String, FacetConfig>? facets,
+    GroupBy? groupBy,
+    SortBy? sortBy,
+    List<String> countFields = const [],
   }) {
     final stopwatch = Stopwatch()..start();
     final searchParams = <String, Object?>{
@@ -1666,15 +1706,15 @@ final class Searchlight {
       );
     }
 
-    final countsByBook = <String, int>{};
-    final countsByKind = <String, int>{};
-    for (final (docId, _) in uniqueDocsArray) {
-      final data = _documentsStore.getByInternalId(DocId(docId))?.toMap();
-      if (data?['bookId'] case final String book) {
-        countsByBook.update(book, (n) => n + 1, ifAbsent: () => 1);
-      }
-      if (data?['kind'] case final String kind) {
-        countsByKind.update(kind, (n) => n + 1, ifAbsent: () => 1);
+    final counts = {for (final field in countFields) field: <String, int>{}};
+    if (counts.isNotEmpty) {
+      for (final (docId, _) in uniqueDocsArray) {
+        final data = _documentsStore.getByInternalId(DocId(docId))?.toMap();
+        counts.forEach((field, byValue) {
+          if (data?[field] case final String value) {
+            byValue.update(value, (n) => n + 1, ifAbsent: () => 1);
+          }
+        });
       }
     }
     // 8. Compute facets on the FULL result set (before pagination)
@@ -1711,15 +1751,13 @@ final class Searchlight {
       elapsed: _formatElapsedTime(elapsedNanoseconds),
       facets: facetResults,
       groups: groupResults,
-      countsByBook: Map.unmodifiable(countsByBook),
-      countsByKind: Map.unmodifiable(countsByKind),
     );
     _runAfterSearchHooks(
       params: searchParams,
       language: language,
       results: result,
     );
-    return result;
+    return (result, counts);
   }
 
   Map<String, List<({int start, int end})>> _matchRanges(
