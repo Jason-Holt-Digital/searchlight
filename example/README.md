@@ -10,14 +10,12 @@ the page.
   rebuild them from their sources, run `sh tool/build_books.sh` from
   `example/`; it needs curl, unzip, shasum, pandoc and uv.
 - On macOS (and other `dart:io` platforms) the app indexes each book once
-  with `PdfBookIndexer` from
+  with `PdfPageIndex.disk` from
   [searchlight_pdf](https://github.com/Jason-Holt-Digital/searchlight_pdf)
-  into a `DiskCollection` in the app support folder, and searches it with
-  `Retriever.pages`. Later launches reuse the index until a bundled PDF's
-  sha256 changes.
-- On the web, where `DiskCollection` has no file system, it reads every page
-  at launch into an in-memory `Searchlight` database with `bookId` and
-  `kind` enum fields and searches it with `Retriever.records`.
+  in the app support folder. Later launches reuse the index until a bundled
+  PDF's sha256 changes.
+- On the web, where there is no file system, it reads every page at launch
+  into `PdfPageIndex.memory`. Both search through `pages.retriever`.
 - The notes are records in a second in-memory database.
 - "Searching from" sets the `groups` the search keeps: one of the books,
   the Rulebooks Set (both books), or the library (every page and note).
@@ -46,8 +44,7 @@ flutter test
 ```
 
 `test/library_test.dart` runs the search over fake page text through both
-page indexes, in memory and on disk in a temporary folder: book scopes and
-their counts, a
-hyphenated word split across lines, a note found by a word from its middle,
+page indexes, in memory and on disk in a temporary folder. It covers book
+scopes and their counts, a hyphenated word split across lines, a note found by a word from its middle,
 a stop word in the query, and empty pages left out; and that the disk index
 is rebuilt when the books change.

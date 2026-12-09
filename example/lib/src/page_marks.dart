@@ -1,7 +1,7 @@
 import 'package:pdfrx/pdfrx.dart';
 import 'package:searchlight_pdf/searchlight_pdf.dart';
 
-/// Reads a PDF's pages for [PdfBookIndexer] and the web page index.
+/// Reads a PDF's pages for [PdfPageIndex].
 final class PdfrxTextSource implements PdfTextSource {
   PdfrxTextSource(this.document);
 
