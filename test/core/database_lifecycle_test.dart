@@ -19,9 +19,7 @@ void main() {
       );
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
+    tearDown(() async {});
 
     test('creates with valid schema', () {
       expect(db, isNotNull);
@@ -56,10 +54,6 @@ void main() {
         language: 'de',
       );
       expect(deDb.language, 'de');
-    });
-
-    test('dispose completes without error', () async {
-      await expectLater(db.dispose(), completes);
     });
   });
 }

@@ -18,9 +18,7 @@ void main() {
       );
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
+    tearDown(() async {});
 
     test('insert returns a String external ID and increments count', () {
       final id = db.insert({'title': 'Hello', 'price': 9.99});

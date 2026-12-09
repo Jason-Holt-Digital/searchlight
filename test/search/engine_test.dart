@@ -21,9 +21,7 @@ void main() {
       );
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
+    tearDown(() async {});
 
     test('search by matching term returns the document with score > 0', () {
       db.insert({
@@ -375,8 +373,6 @@ void main() {
           'body': 'x',
           'price': 1,
         });
-      addTearDown(hookedDb.dispose);
-
       final result = hookedDb.search(query: Query.parse('hello'), limit: 1);
 
       expect(calls, <String>['beforeSearch', 'afterSearch']);
@@ -426,8 +422,6 @@ void main() {
           'body': 'x',
           'price': 1,
         });
-      addTearDown(hookedDb.dispose);
-
       final result = hookedDb.search(query: Query.parse('hello'));
 
       expect(result.hits.single.id, 'doc-1');
@@ -456,8 +450,6 @@ void main() {
           'body': 'x',
           'price': 1,
         });
-      addTearDown(hookedDb.dispose);
-
       expect(
         () => hookedDb.search(query: Query.parse('hello')),
         throwsA(isA<UnsupportedError>()),
@@ -493,8 +485,6 @@ void main() {
             'body': 'x',
             'price': 1,
           });
-        addTearDown(hookedDb.dispose);
-
         expect(
           () => hookedDb.search(query: Query.parse('hello')),
           throwsA(isA<UnsupportedError>()),

@@ -13,7 +13,6 @@ final class SearchlightHooks {
     this.afterUpdate,
     this.beforeUpsert,
     this.afterUpsert,
-    this.beforeInsertMultiple,
     this.afterInsertMultiple,
     this.beforeRemoveMultiple,
     this.afterRemoveMultiple,
@@ -23,8 +22,6 @@ final class SearchlightHooks {
     this.afterUpsertMultiple,
     this.beforeSearch,
     this.afterSearch,
-    this.beforeLoad,
-    this.afterLoad,
   });
 
   /// Runs once after database creation completes.
@@ -54,9 +51,6 @@ final class SearchlightHooks {
   /// Runs after a single upsert.
   final SearchlightSingleHook? afterUpsert;
 
-  /// Runs before a batch insert.
-  final SearchlightMultipleDocsHook? beforeInsertMultiple;
-
   /// Runs after a batch insert.
   final SearchlightMultipleDocsHook? afterInsertMultiple;
 
@@ -83,10 +77,4 @@ final class SearchlightHooks {
 
   /// Runs after search execution completes.
   final SearchlightAfterSearchHook? afterSearch;
-
-  /// Runs before a snapshot is loaded into a database instance.
-  final SearchlightLoadHook? beforeLoad;
-
-  /// Runs after a snapshot has been loaded into a database instance.
-  final SearchlightLoadHook? afterLoad;
 }

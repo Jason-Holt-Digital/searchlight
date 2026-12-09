@@ -12,9 +12,7 @@ void main() {
       calls = <String>[];
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
+    tearDown(() async {});
 
     test('insert runs beforeInsert then afterInsert', () {
       db = Searchlight.create(

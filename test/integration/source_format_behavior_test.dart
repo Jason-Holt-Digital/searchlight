@@ -10,12 +10,9 @@ void main() {
           schema: Schema({
             'content': const TypedField(SchemaType.string),
           }),
-        );
-        addTearDown(db.dispose);
-
-        db.insert({
-          'content': '<h1 class="hero">Ember Lance</h1><p>Fire spell</p>',
-        });
+        )..insert({
+            'content': '<h1 class="hero">Ember Lance</h1><p>Fire spell</p>',
+          });
 
         final visibleText = db.search(
           query: Query.parse('ember'),
@@ -44,12 +41,10 @@ void main() {
           schema: Schema({
             'content': const TypedField(SchemaType.string),
           }),
-        );
-        addTearDown(db.dispose);
-
-        db.insert({
-          'content': '# Ember Lance\n\nSee [spell notes](/spells/ember-lance).',
-        });
+        )..insert({
+            'content':
+                '# Ember Lance\n\nSee [spell notes](/spells/ember-lance).',
+          });
 
         final visibleText = db.search(
           query: Query.parse('notes'),

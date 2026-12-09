@@ -105,8 +105,6 @@ void main() {
           'title': 'Green Hat',
           'category': 'accessories',
         });
-      addTearDown(db.dispose);
-
       expect(
         db.insertPin(
           const SearchlightPinRule(
@@ -156,22 +154,20 @@ void main() {
       )
         ..insert({'id': 'doc-1', 'title': 'Alpha Guide'})
         ..insert({'id': 'doc-2', 'title': 'Beta Guide'})
-        ..insert({'id': 'doc-3', 'title': 'Gamma Guide'});
-      addTearDown(db.dispose);
-
-      db.insertPin(
-        const SearchlightPinRule(
-          id: 'pin-a',
-          conditions: [
-            SearchlightPinCondition.contains('guide'),
-          ],
-          consequence: SearchlightPinConsequence(
-            promote: [
-              SearchlightPinPromotion(docId: 'doc-3', position: 0),
+        ..insert({'id': 'doc-3', 'title': 'Gamma Guide'})
+        ..insertPin(
+          const SearchlightPinRule(
+            id: 'pin-a',
+            conditions: [
+              SearchlightPinCondition.contains('guide'),
             ],
+            consequence: SearchlightPinConsequence(
+              promote: [
+                SearchlightPinPromotion(docId: 'doc-3', position: 0),
+              ],
+            ),
           ),
-        ),
-      );
+        );
 
       final results = db.search(
         query: Query.parse('guide'),
@@ -199,22 +195,20 @@ void main() {
         ),
       )
         ..insert({'id': 'doc-1', 'title': 'Red Shirt'})
-        ..insert({'id': 'doc-2', 'title': 'Green Hat'});
-      addTearDown(db.dispose);
-
-      db.insertPin(
-        const SearchlightPinRule(
-          id: 'pin-shirt',
-          conditions: [
-            SearchlightPinCondition.contains('shirt'),
-          ],
-          consequence: SearchlightPinConsequence(
-            promote: [
-              SearchlightPinPromotion(docId: 'doc-2', position: 0),
+        ..insert({'id': 'doc-2', 'title': 'Green Hat'})
+        ..insertPin(
+          const SearchlightPinRule(
+            id: 'pin-shirt',
+            conditions: [
+              SearchlightPinCondition.contains('shirt'),
             ],
+            consequence: SearchlightPinConsequence(
+              promote: [
+                SearchlightPinPromotion(docId: 'doc-2', position: 0),
+              ],
+            ),
           ),
-        ),
-      );
+        );
 
       final json = db.toJson();
 
@@ -230,8 +224,6 @@ void main() {
           ),
         ),
       );
-      addTearDown(restored.dispose);
-
       expect(restored.getPin('pin-shirt'), isNotNull);
 
       final results = restored.search(
@@ -268,8 +260,6 @@ void main() {
             ),
           ),
         );
-      addTearDown(original.dispose);
-
       expect(
         () => Searchlight.fromJson(
           original.toJson(),

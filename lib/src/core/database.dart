@@ -719,9 +719,7 @@ final class Searchlight {
     required String id,
     required SearchlightRecord? doc,
   }) {
-    final syncHooks =
-        hooks.cast<void Function(Object, String, SearchlightRecord?)>();
-    for (final hook in syncHooks) {
+    for (final hook in hooks) {
       hook(this, id, doc);
     }
   }
@@ -730,8 +728,7 @@ final class Searchlight {
     List<SearchlightMultipleIdsHook> hooks, {
     required List<String> ids,
   }) {
-    final syncHooks = hooks.cast<void Function(Object, List<String>)>();
-    for (final hook in syncHooks) {
+    for (final hook in hooks) {
       hook(this, ids);
     }
   }
@@ -740,17 +737,14 @@ final class Searchlight {
     List<SearchlightMultipleDocsHook> hooks, {
     required List<SearchlightRecord> docs,
   }) {
-    final syncHooks =
-        hooks.cast<void Function(Object, List<SearchlightRecord>)>();
-    for (final hook in syncHooks) {
+    for (final hook in hooks) {
       hook(this, docs);
     }
   }
 
   void _runAfterCreateHooks(List<SearchlightAfterCreateHook> hooks) {
     _ensureSyncAfterCreateHooks(hooks);
-    final syncHooks = hooks.cast<void Function(Object)>();
-    for (final hook in syncHooks) {
+    for (final hook in hooks) {
       hook(this);
     }
   }
@@ -759,9 +753,7 @@ final class Searchlight {
     required SearchlightSearchParams params,
     required String language,
   }) {
-    final syncHooks = _hookRuntime.beforeSearch
-        .cast<void Function(Object, SearchlightSearchParams, String)>();
-    for (final hook in syncHooks) {
+    for (final hook in _hookRuntime.beforeSearch) {
       hook(this, params, language);
     }
   }
@@ -771,9 +763,7 @@ final class Searchlight {
     required String language,
     required Object results,
   }) {
-    final syncHooks = _hookRuntime.afterSearch
-        .cast<void Function(Object, SearchlightSearchParams, String, Object)>();
-    for (final hook in syncHooks) {
+    for (final hook in _hookRuntime.afterSearch) {
       hook(this, params, language, results);
     }
   }
@@ -2324,10 +2314,5 @@ final class Searchlight {
           components: components,
         );
     }
-  }
-
-  /// Releases resources. Flushes pending writes if applicable.
-  Future<void> dispose() async {
-    // Will be expanded when persistence/isolates are added
   }
 }

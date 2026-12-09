@@ -328,8 +328,6 @@ void main() {
       )
         ..insert({'id': 'close', 'body': 'quick brown fox'})
         ..insert({'id': 'far', 'body': 'quick fox. brown dog'});
-      addTearDown(db.dispose);
-
       final result = db.search(query: Query.parse('quick brown'));
 
       expect(db.indexAlgorithm, SearchAlgorithm.qps);

@@ -331,8 +331,6 @@ void main() {
             ),
           ],
         )..insert({'id': 'doc-1', 'title': 'hello world'});
-        addTearDown(db.dispose);
-
         final result = db.search(query: Query.parse('hel'));
 
         expect(db.indexAlgorithm, SearchAlgorithm.pt15);

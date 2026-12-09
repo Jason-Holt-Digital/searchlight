@@ -152,7 +152,7 @@ Future<void> persistAndRestore(Searchlight db) async {
   await db.persist(storage: storage);
 
   final restored = await Searchlight.restore(storage: storage);
-  await restored.dispose();
+  print('Restored ${restored.count} documents');
 }
 ```
 

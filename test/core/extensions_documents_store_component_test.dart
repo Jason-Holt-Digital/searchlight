@@ -237,8 +237,6 @@ void main() {
           'id': 'doc-1',
           'title': 'Ember Lance',
         });
-      addTearDown(db.dispose);
-
       expect(store.storeCalls, 1);
       expect(
         db.getById('doc-1')?.getString('title'),
@@ -287,8 +285,6 @@ void main() {
           'title': 'Ember Lance',
           'category': 'original-category',
         });
-      addTearDown(db.dispose);
-
       expect(db.remove('doc-1'), isTrue);
 
       expect(removedTitles, ['Ember Lance [stored]']);
@@ -309,8 +305,6 @@ void main() {
           ),
         ),
       );
-      addTearDown(db.dispose);
-
       expect(
         () => db.insert({
           'id': 'doc-1',
@@ -347,8 +341,6 @@ void main() {
           'title': 'Ember Lance',
           'category': 'original-category',
         });
-      addTearDown(db.dispose);
-
       final results = db.search(
         query: Query.parse('ember'),
         properties: const ['title'],
@@ -385,8 +377,6 @@ void main() {
           'title': 'Ember Lance',
           'category': 'original-category',
         });
-      addTearDown(db.dispose);
-
       final json = db.toJson();
       final documents = json['documents']! as Map<String, Object?>;
       final doc = documents['1']! as Map<String, Object?>;
@@ -404,8 +394,6 @@ void main() {
           ),
         ),
       );
-      addTearDown(restored.dispose);
-
       expect(
         restored.getById('doc-1')?.getString('title'),
         'Ember Lance [stored]',
@@ -431,8 +419,6 @@ void main() {
           'id': 'doc-1',
           'title': 'Ember Lance',
         });
-      addTearDown(original.dispose);
-
       expect(
         () => Searchlight.fromJson(
           original.toJson(),
@@ -469,8 +455,6 @@ void main() {
           'title': 'Ember Lance',
           'category': 'raw',
         });
-      addTearDown(db.dispose);
-
       final results = db.search(
         query: Query.parse('ember'),
         properties: const ['title'],
@@ -507,8 +491,6 @@ void main() {
           'title': 'Ember Lance',
           'category': 'raw',
         });
-      addTearDown(db.dispose);
-
       final json = db.toJson();
       final documents = json['documents']! as Map<String, Object?>;
       final storedDoc = documents['1']! as Map<String, Object?>;
@@ -516,7 +498,6 @@ void main() {
       expect(storedDoc['category'], 'stored');
 
       final reindexed = db.reindex(algorithm: SearchAlgorithm.qps);
-      addTearDown(reindexed.dispose);
       expect(reindexed.getById('doc-1')?.getString('category'), 'stored');
     });
   });

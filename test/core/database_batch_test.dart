@@ -18,9 +18,7 @@ void main() {
       );
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
+    tearDown(() async {});
 
     test('with valid documents returns List<String> of external IDs', () {
       final ids = db.insertMultiple([

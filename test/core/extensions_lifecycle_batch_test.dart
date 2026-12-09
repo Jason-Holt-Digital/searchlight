@@ -12,9 +12,7 @@ void main() {
       calls = <String>[];
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
+    tearDown(() async {});
 
     test('create runs afterCreate once after instance creation', () {
       db = Searchlight.create(
@@ -70,9 +68,6 @@ void main() {
           plugins: [
             SearchlightPlugin(
               name: 'hooks',
-              beforeInsertMultiple: (_, docs) {
-                calls.add('beforeInsertMultiple:${docs.length}');
-              },
               afterInsertMultiple: (_, docs) {
                 final ids = docs.map((doc) => doc['id']).join(',');
                 calls
@@ -143,8 +138,6 @@ void main() {
                 calls.add('beforeRemoveMultiple:${ids.join(",")}'),
             afterRemoveMultiple: (_, ids) =>
                 calls.add('afterRemoveMultiple:${ids.join(",")}'),
-            beforeInsertMultiple: (_, docs) =>
-                calls.add('beforeInsertMultiple:${docs.length}'),
             afterInsertMultiple: (_, docs) {
               final ids = docs.map((doc) => doc['id']).join(',');
               calls.add('afterInsertMultiple:$ids');
@@ -295,36 +288,6 @@ void main() {
       );
       expect(db.count, 0);
     });
-
-    test(
-      'insertMultiple ignores beforeInsertMultiple hooks because Orama does '
-      'not dispatch them',
-      () {
-        var hookRan = false;
-
-        db = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-          }),
-          plugins: [
-            SearchlightPlugin(
-              name: 'hooks',
-              beforeInsertMultiple: (_, __) async {
-                hookRan = true;
-              },
-            ),
-          ],
-        );
-
-        final ids = db.insertMultiple([
-          {'id': 'doc-1', 'title': 'One'},
-        ]);
-
-        expect(ids, <String>['doc-1']);
-        expect(hookRan, isFalse);
-        expect(db.count, 1);
-      },
-    );
 
     test(
       'upsertMultiple rejects async nested batch hooks before any hook runs',

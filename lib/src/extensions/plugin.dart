@@ -23,7 +23,6 @@ final class SearchlightPlugin<TExtra extends Object?> {
     this.afterUpdate,
     this.beforeUpsert,
     this.afterUpsert,
-    this.beforeInsertMultiple,
     this.afterInsertMultiple,
     this.beforeRemoveMultiple,
     this.afterRemoveMultiple,
@@ -33,8 +32,6 @@ final class SearchlightPlugin<TExtra extends Object?> {
     this.afterUpsertMultiple,
     this.beforeSearch,
     this.afterSearch,
-    this.beforeLoad,
-    this.afterLoad,
     this.getComponents,
   });
 
@@ -71,9 +68,6 @@ final class SearchlightPlugin<TExtra extends Object?> {
   /// Runs after a single upsert.
   final SearchlightSingleHook? afterUpsert;
 
-  /// Runs before a batch insert.
-  final SearchlightMultipleDocsHook? beforeInsertMultiple;
-
   /// Runs after a batch insert.
   final SearchlightMultipleDocsHook? afterInsertMultiple;
 
@@ -101,12 +95,6 @@ final class SearchlightPlugin<TExtra extends Object?> {
   /// Runs after search execution completes.
   final SearchlightAfterSearchHook? afterSearch;
 
-  /// Runs before a snapshot is loaded into a database instance.
-  final SearchlightLoadHook? beforeLoad;
-
-  /// Runs after a snapshot has been loaded into a database instance.
-  final SearchlightLoadHook? afterLoad;
-
   /// Component overrides contributed by this plugin for a specific schema.
   final SearchlightPluginComponentsFactory? getComponents;
 
@@ -121,7 +109,6 @@ final class SearchlightPlugin<TExtra extends Object?> {
       afterUpdate != null ||
       beforeUpsert != null ||
       afterUpsert != null ||
-      beforeInsertMultiple != null ||
       afterInsertMultiple != null ||
       beforeRemoveMultiple != null ||
       afterRemoveMultiple != null ||
@@ -130,9 +117,7 @@ final class SearchlightPlugin<TExtra extends Object?> {
       beforeUpsertMultiple != null ||
       afterUpsertMultiple != null ||
       beforeSearch != null ||
-      afterSearch != null ||
-      beforeLoad != null ||
-      afterLoad != null;
+      afterSearch != null;
 
   /// Internal hook bundle used by the runtime collector.
   SearchlightHooks toHooks() => SearchlightHooks(
@@ -145,7 +130,6 @@ final class SearchlightPlugin<TExtra extends Object?> {
         afterUpdate: afterUpdate,
         beforeUpsert: beforeUpsert,
         afterUpsert: afterUpsert,
-        beforeInsertMultiple: beforeInsertMultiple,
         afterInsertMultiple: afterInsertMultiple,
         beforeRemoveMultiple: beforeRemoveMultiple,
         afterRemoveMultiple: afterRemoveMultiple,
@@ -155,7 +139,5 @@ final class SearchlightPlugin<TExtra extends Object?> {
         afterUpsertMultiple: afterUpsertMultiple,
         beforeSearch: beforeSearch,
         afterSearch: afterSearch,
-        beforeLoad: beforeLoad,
-        afterLoad: afterLoad,
       );
 }

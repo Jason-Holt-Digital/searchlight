@@ -18,9 +18,7 @@ void main() {
       );
     });
 
-    tearDown(() async {
-      await db.dispose();
-    });
+    tearDown(() async {});
 
     test('merges new fields into existing document', () {
       db

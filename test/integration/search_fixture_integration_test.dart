@@ -105,9 +105,7 @@ void main() {
       final db = _createDbFromFixture(fixture);
       try {
         _assertExpectation(db, _expectationByName(byName, 'title match query'));
-      } finally {
-        await db.dispose();
-      }
+      } finally {}
     });
 
     test('content match query', () async {
@@ -117,9 +115,7 @@ void main() {
           db,
           _expectationByName(byName, 'content match query'),
         );
-      } finally {
-        await db.dispose();
-      }
+      } finally {}
     });
 
     test('mixed properties query', () async {
@@ -129,9 +125,7 @@ void main() {
           db,
           _expectationByName(byName, 'mixed properties query'),
         );
-      } finally {
-        await db.dispose();
-      }
+      } finally {}
     });
 
     test('enum filter and highlight query', () async {
@@ -141,9 +135,7 @@ void main() {
           db,
           _expectationByName(byName, 'enum filter and highlight query'),
         );
-      } finally {
-        await db.dispose();
-      }
+      } finally {}
     });
 
     test('properties exclude url yields no hits', () async {
@@ -153,9 +145,7 @@ void main() {
           db,
           _expectationByName(byName, 'properties exclude url yields no hits'),
         );
-      } finally {
-        await db.dispose();
-      }
+      } finally {}
     });
 
     test('properties include url yields hit', () async {
@@ -165,9 +155,7 @@ void main() {
           db,
           _expectationByName(byName, 'properties include url yields hit'),
         );
-      } finally {
-        await db.dispose();
-      }
+      } finally {}
     });
 
     test('where filter excludes natural match', () async {
@@ -177,9 +165,7 @@ void main() {
           db,
           _expectationByName(byName, 'where filter excludes natural match'),
         );
-      } finally {
-        await db.dispose();
-      }
+      } finally {}
     });
   });
 }

@@ -12,15 +12,14 @@ void main() {
         trace: trace,
       );
 
-      final db = Searchlight.create(
+      Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
         plugins: [plugin.plugin],
-      )..insert({'id': 'doc-1', 'title': 'Hello'});
-      addTearDown(db.dispose);
-
-      db.search(query: Query.parse('Hello'));
+      )
+        ..insert({'id': 'doc-1', 'title': 'Hello'})
+        ..search(query: Query.parse('Hello'));
 
       expect(trace, <String>[
         'alpha:afterCreate',
@@ -36,15 +35,12 @@ void main() {
       final alpha = TestTracePlugin(name: 'alpha', trace: trace);
       final beta = TestTracePlugin(name: 'beta', trace: trace);
 
-      final db = Searchlight.create(
+      Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
         plugins: [alpha.plugin, beta.plugin],
-      );
-      addTearDown(db.dispose);
-
-      db.insert({'id': 'doc-1', 'title': 'Hello'});
+      ).insert({'id': 'doc-1', 'title': 'Hello'});
 
       expect(trace, <String>[
         'alpha:afterCreate',
@@ -57,14 +53,10 @@ void main() {
     });
 
     test(
-      'restore succeeds with matching graph and does not dispatch load hooks',
+      'restore succeeds with matching graph and dispatches no hooks',
       () async {
         final trace = <String>[];
-        final plugin = TestTracePlugin(
-          name: 'alpha',
-          trace: trace,
-          includeLoadHooks: true,
-        );
+        final plugin = TestTracePlugin(name: 'alpha', trace: trace);
 
         final db = Searchlight.create(
           schema: Schema({
@@ -79,8 +71,6 @@ void main() {
           json,
           plugins: [plugin.plugin],
         );
-        addTearDown(restored.dispose);
-
         expect(restored.getById('doc-1'), isNotNull);
         expect(trace, isEmpty);
       },
