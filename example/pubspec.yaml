@@ -18,7 +18,7 @@ dependencies:
   searchlight_pdf:
     git:
       url: https://github.com/Jason-Holt-Digital/searchlight_pdf.git
-      ref: 1f6f1557441d272f9e7433d074a525ad411ba53b
+      ref: fedbc0d50b9fd0431c2f7c51f2c8019d75265a81
 
 # searchlight_pdf pins searchlight by git ref; build against this checkout.
 dependency_overrides:
