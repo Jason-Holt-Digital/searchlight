@@ -241,54 +241,21 @@ void main() {
       expect(paged, everything);
     });
 
-    test('tiers rank their groups first and keep scores and counts', () {
-      final c = DiskCollection.open(dir)
-        ..replaceGroup('a', [page(1, 'rune'), page(2, 'rune of many words')])
-        ..replaceGroup('b', [page(1, 'rune rune')])
-        ..replaceGroup('c', [page(1, 'rune rune rune')]);
-      final plain = c.search(Query.parse('rune'));
-      final tiered = c.search(
-        Query.parse('rune'),
-        tiers: [
-          {'a'},
-          {'b'},
-        ],
-      );
-      expect(
-        [for (final h in tiered.hits) (h.group, h.page, h.tier)],
-        [('a', 1, 0), ('a', 2, 0), ('b', 1, 1), ('c', 1, 2)],
-      );
-      final score = {for (final h in plain.hits) (h.group, h.page): h.score};
-      for (final h in tiered.hits) {
-        expect(h.score, score[(h.group, h.page)]);
-      }
-      expect(tiered.countsByGroup, plain.countsByGroup);
-      expect(tiered.total, 4);
-    });
-
-    test('cursors page across tiers and can continue after any hit', () {
+    test('cursors can continue after any hit', () {
       final c = DiskCollection.open(dir);
       for (final g in ['x', 'y', 'z']) {
         c.replaceGroup(g, [
           for (var p = 1; p <= 5; p++) page(p, 'rune ' * (p % 3 + 1)),
         ]);
       }
-      final tiers = [
-        {'z'},
-        {'x'},
-      ];
       List<(String, int)> ids(DiskSearchResult r) =>
           [for (final h in r.hits) (h.group, h.page)];
-      final everything =
-          ids(c.search(Query.parse('rune'), tiers: tiers, limit: 100));
-      expect(everything.take(5).map((e) => e.$1).toSet(), {'z'});
-      expect(everything.skip(5).take(5).map((e) => e.$1).toSet(), {'x'});
+      final everything = ids(c.search(Query.parse('rune'), limit: 100));
 
       final paged = <(String, int)>[];
       DiskCursor? after;
       do {
-        final r =
-            c.search(Query.parse('rune'), tiers: tiers, limit: 4, after: after);
+        final r = c.search(Query.parse('rune'), limit: 4, after: after);
         // Use only the first two hits of each page.
         final used = r.hits.take(2).toList();
         paged.addAll([for (final h in used) (h.group, h.page)]);

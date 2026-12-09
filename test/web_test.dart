@@ -17,10 +17,11 @@ void main() {
     )
       ..insert({'id': 'a', 'kind': 'page', 'bookId': 'x', 'body': 'fear'})
       ..insert({'id': 'b', 'kind': 'note', 'body': 'fear fear'});
-    final result = SearchIndex([Retriever.records(db)])
-        .search(Query.parse('fear'), SearchContext(bookId: 'x'));
-    expect([for (final h in result.hits) h.id], ['a', 'b']);
-    expect(result.hits.first.tier, ContextTier.currentBook);
+    final index =
+        SearchIndex([Retriever.records(db, group: 'bookId', kind: 'kind')]);
+    final result = index.search(Query.parse('fear'), groups: {'x'});
+    expect([for (final h in result.hits) h.id], ['a']);
+    expect(result.countsByKind, {'page': 1});
   });
 
   test('DiskCollection is native only', () {

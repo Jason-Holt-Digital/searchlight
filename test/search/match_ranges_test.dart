@@ -287,18 +287,24 @@ void main() {
     });
   });
 
-  group('search(Query) counts', () {
-    test('count every matching document by book and kind', () {
+  group('searchCounting', () {
+    test('counts every matching document by each field', () {
       final db = _db()
         ..insert({'id': '1', 'bookId': 'srd', 'kind': 'page', 'body': 'fear'})
         ..insert({'id': '2', 'bookId': 'srd', 'kind': 'note', 'body': 'fear'})
         ..insert({'id': '3', 'bookId': 'fate', 'kind': 'page', 'body': 'fear'})
         ..insert({'id': '4', 'kind': 'board', 'body': 'fear'})
         ..insert({'id': '5', 'bookId': 'fate', 'kind': 'page', 'body': 'calm'});
-      final result = db.search(query: Query.parse('fear'), limit: 1);
+      final (result, counts) = db.searchCounting(
+        query: Query.parse('fear'),
+        limit: 1,
+        countFields: ['bookId', 'kind'],
+      );
       expect(result.hits, hasLength(1));
-      expect(result.countsByBook, {'srd': 2, 'fate': 1});
-      expect(result.countsByKind, {'page': 2, 'note': 1, 'board': 1});
+      expect(counts, {
+        'bookId': {'srd': 2, 'fate': 1},
+        'kind': {'page': 2, 'note': 1, 'board': 1},
+      });
     });
   });
 

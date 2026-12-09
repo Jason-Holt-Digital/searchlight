@@ -14,8 +14,8 @@ with five direct dependencies (`cbor`, `ffi`, `meta`, `snowball_stemmer`,
 Every layer shares one query parser (`Query`) and one text analyzer
 (`Tokenizer`), so queries like `"magic missile"` or `grid-based` match the same
 way across plain strings, in-memory structured records (`Searchlight`),
-crash-safe on-disk segment storage (`DiskCollection`), and context-ranked
-multi-source search (`SearchIndex`).
+crash-safe on-disk segment storage (`DiskCollection`), and multi-source
+search filtered by group and kind (`SearchIndex`).
 
 ## Choosing an API
 
@@ -24,7 +24,7 @@ multi-source search (`SearchIndex`).
 | Filter an in-memory list of strings (titles, tags, bookmarks) | `Query.parse` + `Query.matches` | All Dart platforms (including web) |
 | Search structured records with filters, facets, sorting, grouping, or snapshots | `Searchlight` | All Dart platforms (including web) |
 | Search large page corpora on disk (books, manuals, thousands of pages) | `DiskCollection` | Native only (`dart:io` + `dart:ffi`); blocking I/O |
-| Search across multiple stores, ranked by active context (book, set, library) | `SearchIndex` | Records on all platforms; disk pages native only |
+| Search across multiple stores, filtered by group (such as a book) and kind | `SearchIndex` | Records on all platforms; disk pages native only |
 
 ## Installation
 
@@ -230,7 +230,7 @@ fields) are stored on the `Document` and not indexed.
 | `SchemaType.string` | `String` | Full-text `properties`, `sortBy`, `groupBy`, `facets` (with `sort`/`offset`/`limit`), `where` (`eq`, `inFilter` exact token match; unsupported in `pt15`) |
 | `SchemaType.number` | `num` | `where` (`eq`, `gt`, `gte`, `lt`, `lte`, `between`), `sortBy`, `groupBy`, range `facets` (`ranges` required) |
 | `SchemaType.boolean` | `bool` | `where` (`eq`), `sortBy`, `groupBy`, `facets` |
-| `SchemaType.enumType` | `String` or `num` | `where` (`eq`, `inFilter`, `ninFilter`), `facets`, `SearchIndex` `bookId`/`kind` (`String` values) |
+| `SchemaType.enumType` | `String` or `num` | `where` (`eq`, `inFilter`, `ninFilter`), `facets`, `SearchIndex` `group`/`kind` fields (`String` values) |
 | `SchemaType.geopoint` | `GeoPoint` | `where` (`geoRadius`, `geoPolygon`) with inverse-distance scoring on geo-only searches |
 | `SchemaType.stringArray` | `List<String>` | `where` (`eq`, `inFilter`), `facets` (cannot be passed in `properties`) |
 | `SchemaType.numberArray` | `List<num>` | `where` (`eq`, `gt`, `gte`, `lt`, `lte`, `between`), range `facets` (`ranges` required) |
@@ -313,9 +313,6 @@ Contracts and defaults for `Searchlight.search`:
 - **`hit.matches`**: `Map<String, List<({int start, int end})>>` of sorted,
   non-overlapping UTF-16 ranges into each matching field's text. Only fields
   that satisfy the whole query appear; empty when `query == null`.
-- **`countsByBook` and `countsByKind`**: `SearchResult` counts every matching
-  document (over the full result set, before pagination) by its top-level
-  `bookId` and `kind` string fields.
 - **Filters (`where`)**: Top-level entries are ANDed. Filter helpers: `eq`,
   `gt`, `gte`, `lt`, `lte`, `between`, `inFilter`, `ninFilter`,
   `filterContainsAll`, `filterContainsAny`, `geoRadius` (with `DistanceUnit`:
@@ -420,20 +417,20 @@ void indexAndSearchPages(String directory) {
 
   final first = pages.search(
     Query.parse('"magic missile"'),
-    tiers: const [{'srd'}],
+    groups: const {'srd'},
     limit: 20,
   );
 
   for (final hit in first.hits) {
     final fields = pages.pageText(hit.group, hit.page);
-    print('${hit.group} p.${hit.page} (tier ${hit.tier}): ${hit.matches}');
+    print('${hit.group} p.${hit.page}: ${hit.matches}');
     print(fields?['text']);
   }
 
   if (first.next case final cursor?) {
     final second = pages.search(
       Query.parse('"magic missile"'),
-      tiers: const [{'srd'}],
+      groups: const {'srd'},
       limit: 20,
       after: cursor,
     );
@@ -469,12 +466,10 @@ void indexAndSearchPages(String directory) {
 
 ### Searching and Pagination
 
-- **Whole-collection BM25 and tiers**: `search(query, {groups, tiers, limit = 50, after})`
+- **Whole-collection BM25**: `search(query, {groups, limit = 50, after})`
   ranks by BM25 across the full collection (`groups:` filters hits without
-  changing scores). `tiers:` ranks groups in `tiers[0]` above `tiers[1]`, and
-  so on, above untiered groups (`DiskHit.tier` holds the tier index or
-  `tiers.length`). Within a tier, hits sort by score descending, then `group`,
-  then `page`.
+  changing scores). Hits sort by score descending, then `group`, then
+  `page`.
 - **Results and stored text**: `DiskSearchResult` returns unmodifiable `hits`
   (each with UTF-16 `matches`), `total`, `countsByGroup` (both across all
   result pages), `next`, and `cursorAfter(hit)` (throws `ArgumentError` if
@@ -527,18 +522,14 @@ void indexAndSearchPages(String directory) {
 - **Native platforms only.** `DiskCollection` requires `dart:io` and
   `dart:ffi`. On the web, `DiskCollection.open` throws `UnsupportedError`.
 
-## Context-Ranked Search (`SearchIndex`)
+## Searching Records and Pages Together (`SearchIndex`)
 
 `SearchIndex` runs one `Query` across multiple retrievers (`Retriever.records`,
-`Retriever.pages`) and ranks hits by `SearchContext`:
-
-1. `ContextTier.currentBook`: hits in `context.bookId`
-2. `ContextTier.currentSet`: hits in `context.setBookIds` excluding `bookId`
-3. `ContextTier.library`: every other hit, including records without a `bookId`
-
-Context changes result order, never which items match. Within each tier, each
-retriever keeps its own order and retrievers interleave by rank (first hit of
-each, then second of each, in the order listed in `SearchIndex`).
+`Retriever.pages`). Each retriever keeps its own order and retrievers
+interleave by rank (first hit of each, then second of each, in the order
+listed in `SearchIndex`). Every hit has a `group` (for example its book) and
+a `kind`; `groups:` and `kinds:` keep only hits in those groups and of those
+kinds.
 `SearchIndexHit.score` is the retriever's own score and is not comparable
 across retrievers.
 
@@ -573,37 +564,28 @@ void searchLibrary(String pagesDir) {
     ]);
 
   final index = SearchIndex([
-    Retriever.records(notes),
+    Retriever.records(notes, group: 'bookId', kind: 'kind', page: 'page'),
     Retriever.pages(pages),
   ]);
 
-  final context = SearchContext(
-    bookId: 'srd',
-    setBookIds: const {'srd', 'fate'},
-  );
-
-  final first = index.search(
-    Query.parse('fear'),
-    context,
-    limit: 20,
-  );
+  final first = index.search(Query.parse('fear'), limit: 20);
 
   for (final hit in first.hits) {
-    print('${hit.tier.name} · ${hit.kind} · ${hit.bookId} p.${hit.page}');
+    print('${hit.kind} · ${hit.group} p.${hit.page}');
   }
+  print('Counts by book: ${first.countsByGroup}');
 
   // Filter all retrievers at once (for example, "This book only"):
   final thisBookOnly = index.search(
     Query.parse('fear'),
-    context,
-    bookIds: const {'srd'},
+    groups: const {'srd'},
     kinds: const {'page', 'note'},
   );
   print('Counts by kind: ${thisBookOnly.countsByKind}');
 
-  // Page across tiers and retrievers with one cursor:
+  // Page across retrievers with one cursor:
   if (first.next case final cursor?) {
-    final more = index.search(Query.parse('fear'), context, after: cursor);
+    final more = index.search(Query.parse('fear'), after: cursor);
     print('Next page hits: ${more.hits.length}');
   }
 }
@@ -611,27 +593,25 @@ void searchLibrary(String pagesDir) {
 
 Contracts and failure modes for `SearchIndex`:
 
-- **`SearchContext.library`**: Use when no book or Set is open.
-- **`Retriever.records(db)` schema contract**: Declare `bookId` and `kind` as
-  `SchemaType.enumType` with `String` values (numeric enum values are treated
-  as absent). Declaring either field with another `SchemaType` throws
-  `ArgumentError`. Omitting `bookId` ranks every record in
-  `ContextTier.library` and makes `bookIds:` match nothing; omitting `kind`
-  makes `kinds:` match nothing. An optional numeric top-level `page` field
-  populates `SearchIndexHit.page` (via `toInt()`), whether or not `page` is
-  declared in the schema.
+- **`Retriever.records(db, {group, kind, page})` schema contract**: `group`
+  and `kind` name top-level fields declared as `SchemaType.enumType` with
+  `String` values (numeric enum values are treated as absent); an undeclared,
+  nested or other-typed field throws `ArgumentError`. Without `group`, `groups:` matches no
+  record; without `kind`, `kinds:` matches none. `page` names an optional
+  numeric field that populates `SearchIndexHit.page` (via `toInt()`).
 - **No pinning rules**: `SearchIndex.search` throws `StateError` if any
   `Retriever.records` database has pinning rules.
-- **`Retriever.pages(collection, {String kind = 'page'})`**: Maps group IDs to
-  `bookId`, sets `id == '$kind:$bookId:$page'`, `document == null`, and
-  `matches` UTF-16 ranges into `collection.pageText(hit.bookId!, hit.page!)`.
+- **`Retriever.pages(collection, {String kind = 'page'})`**: Keeps the
+  collection's group as `group`, sets `id == '$kind:$group:$page'`,
+  `document == null`, and `matches` UTF-16 ranges into
+  `collection.pageText(hit.group!, hit.page!)`.
   Blocks on file I/O.
 - **Pagination and counts**: `limit` defaults to `50` (`RangeError` if
-  negative). `total`, `countsByBook`, and `countsByKind` span every page and
-  tier (scoped to `bookIds`/`kinds` when given). Pass `limit: 0` to retrieve
+  negative). `total`, `countsByGroup`, and `countsByKind` span every page
+  (scoped to `groups`/`kinds` when given). Pass `limit: 0` to retrieve
   counts only (`hits` is empty and `next` is `null`).
-- **Cursor safety**: Passing `SearchIndexCursor` with a different
-  `SearchContext` or an index with a different retriever count throws
+- **Cursor safety**: Pass a `SearchIndexCursor` with the same query and
+  filters. A cursor from an index with a different retriever count throws
   `ArgumentError`. If a retriever whose hits were already returned changes,
   continuing throws `StateError`; a retriever with no hits returned yet starts
   from its new state.
@@ -668,7 +648,7 @@ working implementation.
 The [`example/`](example/README.md) Flutter app runs on macOS and the web. It
 indexes two openly licensed PDF rulebooks (the 5.1 Systems Reference Document
 and the Fate Core SRD, ~560 pages total) alongside sample notes through one
-`SearchIndex`, switches `SearchContext` between a book, the Rulebooks Set, and
+`SearchIndex`, scopes the search to a book, the Rulebooks Set, or
 the library, pages past 100 hits with `SearchIndexCursor`, and draws match
 rectangles onto PDF pages (including words hyphenated across line breaks) using
 `searchlight_pdf` and `pdfrx`.
@@ -693,8 +673,8 @@ Tome Keeper, a Flutter tabletop RPG PDF reader, uses all four layers together:
   declared in the schema, while display and sort fields (`page`, `position`,
   `count`, `display`) stay unindexed on each `Document`. Table update streams
   apply incremental `insert`, `update`, and `remove` writes, and queries run
-  through `SearchIndex([Retriever.records(records)])` with `kinds` and
-  `bookIds` filters.
+  through `SearchIndex([Retriever.records(records, group: 'bookId', kind: 'kind')])`
+  with `kinds` and `groups` filters.
 - **Help search**: An in-memory `Searchlight` database with stemming and
   built-in stop words indexes plain-text Help sections with field boosts
   (`title: 5`, `heading: 3`, `keywords: 2`) and slices highlighted snippets
@@ -759,7 +739,7 @@ Breaking changes when migrating from `0.2.x`:
 | `db.search(term: '')` | `db.search()` (or `query: null`) | `Query.parse('')` is empty and matches nothing; `query: null` returns all/filtered docs. |
 | Fuzzy matching (`tolerance: 1`) | Removed | Use stemming (`stemming: true`) and last-word prefix matching instead. |
 | Persisted 0.2.x snapshots (format `1`) | Rebuild from source records (`currentFormatVersion == 3`) | Old snapshots use an older analyzer and lack word positions; `fromJson`/`deserialize`/`restore` throw `SerializationException`. |
-| `SearchIndex` (internal per-field index in `SearchlightIndexFactory`) | `IndexManager` | `SearchIndex` now names the multi-retriever context-ranked search. |
+| `SearchIndex` (internal per-field index in `SearchlightIndexFactory`) | `IndexManager` | `SearchIndex` now names the multi-retriever search. |
 
 ### Behavior Changes to Watch For
 

@@ -1,7 +1,7 @@
 # Searchlight example
 
 A Flutter app that searches two PDF rulebooks and a few notes with one
-`SearchIndex`, ranked by where the reader is, and marks the matched words on
+`SearchIndex`, scoped to the books the reader picks, and marks the matched words on
 the page.
 
 - The books are the System Reference Document 5.1 and the Fate Core SRD,
@@ -19,13 +19,13 @@ the page.
   at launch into an in-memory `Searchlight` database with `bookId` and
   `kind` enum fields and searches it with `Retriever.records`.
 - The notes are records in a second in-memory database.
-- "Searching from" sets the `SearchContext`: one of the books, the
-  Rulebooks Set (both books, no book open), or the library. Each result
-  shows its tier: This book, This Set, or Library.
+- "Searching from" sets the `groups` the search keeps: one of the books,
+  the Rulebooks Set (both books), or the library (every page and note).
+  The status line counts the hits in each book.
 - Opening a page result shows the page with each match marked by
   `matchBoxes`, from the hit's ranges and pdfrx's character boxes. A word
   hyphenated across a line is marked on both lines.
-- The status line shows how long each search took.
+- The status line also shows how long each search took.
 
 ## Run
 
@@ -46,7 +46,8 @@ flutter test
 ```
 
 `test/library_test.dart` runs the search over fake page text through both
-page indexes, in memory and on disk in a temporary folder: context tiers, a
+page indexes, in memory and on disk in a temporary folder: book scopes and
+their counts, a
 hyphenated word split across lines, a note found by a word from its middle,
 a stop word in the query, and empty pages left out; and that the disk index
 is rebuilt when the books change.

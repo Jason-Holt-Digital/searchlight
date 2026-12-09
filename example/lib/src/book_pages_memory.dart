@@ -43,7 +43,9 @@ Future<BookPages> openBookPages(
       }
     }
   }
-  return BookPages(Retriever.records(db), (bookId, page) {
+  return BookPages(
+      Retriever.records(db, group: 'bookId', kind: 'kind', page: 'page'),
+      (bookId, page) {
     final data = db.getById('page:$bookId:$page')?.toMap();
     if (data == null) return null;
     return {'text': data['text']! as String, 'alt': data['alt']! as String};

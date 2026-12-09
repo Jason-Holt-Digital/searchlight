@@ -239,23 +239,24 @@ final records = Searchlight.create(
 );
 final pages = DiskCollection.open('$supportDir/pages');
 final index = SearchIndex([
-  Retriever.records(records),
+  Retriever.records(records, group: 'bookId', kind: 'kind', page: 'page'),
   Retriever.pages(pages),
 ]);
 
-SearchIndexResult search(String input, SearchContext context) =>
-    index.search(Query.parse(input), context);
+SearchIndexResult search(String input, {Set<String>? books}) =>
+    index.search(Query.parse(input), groups: books);
 ```
 
 - Index each book's pages as one group whose id is the book id; the
   records' `bookId` uses the same ids.
-- Declare `bookId` and `kind` as enum fields. Records without a book rank
-  with the library; without the fields, a book or kind filter finds no
-  records. `Retriever.records` throws `ArgumentError` when either field
-  has another type.
-- Build the `SearchContext` from the screen: the open book, and the books of
-  the open Set. Use `SearchContext.library` elsewhere.
-- Pass `bookIds` for a hard scope such as "This Book only".
+- Name the record fields that hold the book and kind, and declare them as
+  enum fields. A book filter skips records without a book; without the
+  field names, a book or kind filter finds no records. `Retriever.records`
+  throws `ArgumentError` when either field has another type.
+- Pass `groups` to search only some books, such as the open book or the
+  books of the open Set, and `kinds` to search only some kinds.
+- To rank the open book above the rest, run one search per scope; use
+  `limit: 0` for counts alone (`countsByGroup`, `countsByKind`).
 - Page with `result.next`. A cursor throws `StateError` once the records
   or the disk collection have changed; search again from the first page.
 - `SearchIndex.search` blocks on file I/O when it reads the disk

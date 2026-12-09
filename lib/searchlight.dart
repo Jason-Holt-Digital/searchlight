@@ -29,9 +29,7 @@ export 'src/search/filters.dart';
 export 'src/search/query.dart';
 export 'src/search_index.dart'
     show
-        ContextTier,
         Retriever,
-        SearchContext,
         SearchIndex,
         SearchIndexCursor,
         SearchIndexHit,

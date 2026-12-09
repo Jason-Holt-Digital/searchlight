@@ -259,8 +259,6 @@ final class SearchResult {
     required this.elapsed,
     this.facets,
     this.groups,
-    this.countsByBook = const {},
-    this.countsByKind = const {},
   });
 
   /// The matching hits (page of results).
@@ -284,14 +282,4 @@ final class SearchResult {
   ///
   /// Each entry maps a group value to its list of hits.
   final List<GroupResult>? groups;
-
-  /// The number of results for each value of their top-level `bookId`
-  /// string field, over the same results as [count]. Documents without one
-  /// are not counted.
-  final Map<String, int> countsByBook;
-
-  /// The number of results for each value of their top-level `kind`
-  /// string field, over the same results as [count]. Documents without one
-  /// are not counted.
-  final Map<String, int> countsByKind;
 }
