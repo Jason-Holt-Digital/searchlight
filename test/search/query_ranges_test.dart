@@ -43,6 +43,20 @@ void main() {
       expect(marked('wolves dragons', 'running wolves'), ['wolves']);
     });
 
+    test('sorts ranges by start whatever the clause order', () {
+      expect(marked('dark fear', 'The fear of the dark'), ['fear', 'dark']);
+    });
+
+    test('merges ranges that clauses or occurrences share', () {
+      expect(marked('magic "magic missile"', 'magic missile'), [
+        'magic',
+        'missile',
+      ]);
+      expect(marked('"ha ha"', 'ha ha ha'), ['ha', 'ha', 'ha']);
+      // The prefix also matches the joined word, which spans both parts.
+      expect(marked('grid', 'grid-based'), ['grid-based']);
+    });
+
     test('is empty for an empty query', () {
       expect(Query.parse('').ranges('anything'), isEmpty);
     });
@@ -63,7 +77,8 @@ void main() {
       'resume',
       'fireb',
       '"fire"',
-      'fire ball',
+      'dark fear',
+      'grid',
       'grid-based',
       '"magic missile"',
       'the',

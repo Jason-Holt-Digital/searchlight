@@ -42,10 +42,12 @@ final class QueryClause {
       final found = <Token>[];
       var all = true;
       for (var i = 0; i < tokens.length && all; i++) {
-        final at = tokensAt[start + tokens[i].position - first] ?? const [];
-        final matched = at.where((token) => same(i, token));
-        all = matched.isNotEmpty;
-        found.addAll(matched);
+        final before = found.length;
+        for (final token in tokensAt[start + tokens[i].position - first] ??
+            const <Token>[]) {
+          if (same(i, token)) found.add(token);
+        }
+        all = found.length > before;
       }
       if (all) yield found;
     }
