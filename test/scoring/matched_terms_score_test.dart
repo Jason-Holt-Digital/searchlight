@@ -12,7 +12,6 @@ void main() {
   test('PT15 scores a quoted word only where it is the whole word (#22)', () {
     final db = create(SearchAlgorithm.pt15)
       ..insert({'id': 'a', 'title': 'fire fireball'});
-    addTearDown(db.dispose);
 
     expect(db.search(query: Query.parse('"fire"')).hits.single.score, 14.0);
     expect(db.search(query: Query.parse('fireb')).hits.single.score, 13.0);
@@ -25,7 +24,6 @@ void main() {
       final db = create(SearchAlgorithm.qps, tokenizer: tokenizer)
         ..insert({'id': 'a', 'title': 'new york'})
         ..insert({'id': 'b', 'title': 'new yorker'});
-      addTearDown(db.dispose);
 
       final hits =
           db.search(query: Query.parse('new york', tokenizer: tokenizer)).hits;
