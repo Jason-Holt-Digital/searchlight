@@ -1,0 +1,461 @@
+# Searchlight semantic search plan
+
+Status: draft 3, 2026-12-09: Jason's decisions folded in, hosting researched, safety requirements added. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
+
+## Answer
+
+Add meaning-based search to Searchlight with **multilingual-e5-small**, split over two packages:
+
+- **searchlight** (pure Dart, no ONNX) gains a vector store and a merge step. `VectorCollection` keeps one int8 vector per page, on disk or in memory, with the same groups, batches and crash rules as `DiskCollection`. `Retriever.vectors` searches it, and `SearchIndex` merges text and vector hits. These are additions, so they ship as searchlight 0.4.1 and nothing that already uses 0.4.0 changes.
+- **searchlight_semantic** (new package) holds everything that needs the model: a Dart port of the XLM-R tokenizer, the fonnx embedder on a worker isolate, model file checks, and a resumable background indexer. Apps that do not add it never load ONNX Runtime.
+
+Before any of that is built, a feasibility PR (SEM-F) answers the three things that could still sink the plan: memory on a 2 GB Android device, whether fonnx runs on a background isolate with the options we need, and whether a Dart tokenizer can match Hugging Face exactly.
+
+Semantic search is **opt-in and safe by design**. Nothing downloads until the reader turns it on. Before the model is downloaded or loaded, a capability check covers the CPU architecture, memory and OS version; a device that fails sees the reason and the switch stays off. A crash while the model loads turns the feature off at the next launch instead of crashing again. Tome Keeper adds vectors in the background after page text and shows semantic results where an approved design sheet says. Merging keeps text search's top hits in place when text search is confident, which is the fix for the keyword regressions in the trial (question 12 among them). Nothing ships unless no question gets worse than text search alone.
+
+Jason decided the open questions on 2026-12-09 (see "Jason's decisions"). One is still open: where the model files are hosted. The hosting comparison below recommends Cloudflare R2 on an existing Jason Holt Digital zone: it costs nothing at 1,000, 10,000 or 100,000 downloads a month, because R2 has no egress fees.
+
+## What the trial settled
+
+| Fact | Number | Source |
+|----|----|----|
+| English, as typed: better / same / worse than text | 12 / 8 / 0 | SL-5 second pass |
+| English, rules keyword: better / same / worse | 8 / 8 / 4 (questions 6, 7, 12, 18) | SL-5 second pass |
+| German / Spanish question finds a relevant page in the vector top 5 | 9 / 11 of 20 | SL-5 second pass |
+| iPhone 14 Pro page embed p50 / p90 | 98 / 99 ms | release build, 300 pre-tokenized pages, on the charger |
+| Whole 10,619-page library on that phone | about 17 min, estimated from the p50 | not run end to end |
+| Question embed + scan of 10,619 vectors | 2.3 + 7.2 ms | p50 |
+| App memory: before / model loaded / peak | 111 / 389 / 425 MB (+314 MB) | same run, tokenizer not loaded |
+| Vectors | 4 MB per 10,000 pages | trial format |
+| fonnx + ONNX Runtime in the app | +19.0 MB installed, +7.0 MB IPA | measured |
+| Pages past 512 tokens | 6,119 of 10,619 (58%) | e5 tokenizer |
+| Android | NOT_RUN | Wacom tablet not visible to adb |
+
+The memory number is the weakest link: 314 MB more on a phone, before the tokenizer, the app and PDFium.
+
+## Jason's decisions (2026-12-09)
+
+1. **Delivery: C.** The model downloads only when the reader turns semantic search on. (The plan had recommended B.)
+2. **Hosting: open.** Research R2 against others, including Serverpod Cloud. See "Hosting the model"; the recommendation is Cloudflare R2.
+3. **iPhone: yes.** Agents may use Holtnet for SEM-F, SEM-4, SEM-EX, TK-S1 and TK-S2 under the trial's rules: one named test app, removed afterwards, battery and heat recorded.
+4. **Indexing:** any time the app is open, under the pause rules; in the background only on power.
+5. **Fallback accepted, with a hard requirement:** semantic search is optional and must not crash people's devices. See "Optional and safe on every device".
+6. **Publish** searchlight 0.4.1, searchlight_pdf 0.2.1 and searchlight_semantic 0.1.0 after SEM-EX proves them.
+
+## Decisions this plan makes
+
+1.  **Two packages.** The vector store and merging are plain Dart and go in searchlight. The model, tokenizer and indexer go in `searchlight_semantic`, which depends on fonnx. searchlight never depends on fonnx.
+2.  **Vectors in their own files, not a segment section.** The unified search plan left room for a vector section in text segments. Embedding takes about 30 times longer than text indexing and is redone whenever the model changes; text segments must not be rewritten for either. So `VectorCollection` mirrors `DiskCollection` instead: one immutable file per 32-page batch, merged when the book is done, a manifest swapped by rename, a write lock, `refresh()`, and damaged files dropped with `needsRebuild`.
+3.  **Additive release.** searchlight 0.4.1 and searchlight_pdf 0.2.1, not 0.5.0, so searchlight_pdf's `^0.4.0` constraint and Tome Keeper keep resolving. If an addition turns out to need a breaking change, the plan stops and asks.
+4.  **One vector per page, from the first 512 tokens.** The file format stores a window number, so a second window can come later without a format change. SEM-7 measures it first.
+5.  **Text keeps its confident hits.** Merging is reciprocal rank fusion with one rule on top: when text search finds at least 5 pages, its top `p` pages cannot be pushed down by pages only vectors found. `p` is tuned, with `p = 5` as the pre-agreed safe fallback.
+6.  **One model at a time.** Vectors from one model can only be searched with that model's query vectors, so two models never run side by side. After a model change, each book uses text search alone until its new vectors are complete. The open book is re-indexed first.
+7.  **Page-at-a-time embedding with queries first.** The worker embeds one page per ONNX call and answers a waiting query before the next page, so a search during indexing waits at most one page (about 100 ms on the iPhone).
+8.  **The app owns policy.** The packages expose pause, resume, cancel and progress. When to index (power, heat, battery) is Tome Keeper code.
+9.  **Opt-in, checked and guarded.** The model never downloads or loads without the reader turning it on, a passing capability check, and the load marker (see "Optional and safe on every device").
+
+## Package placement
+
+| Option | ONNX in text-only apps | Web build | Verdict |
+|----|----|----|----|
+| Everything in searchlight | Yes, through native assets | Breaks or needs stubs | Rejected: forces a 20 MB runtime on every user |
+| searchlight + new `searchlight_semantic` | No | searchlight unchanged | **Chosen** |
+| Everything in `searchlight_semantic` | No | Yes | Rejected: `Retriever` is sealed, and the refactor kept it sealed on purpose |
+
+```text
+searchlight 0.4.1 (pure Dart, web-safe)      searchlight_semantic 0.1.0 (fonnx)
+  VectorCollection.disk / .memory              E5Tokenizer (XLM-R unigram, Dart)
+  Retriever.vectors(store)                     E5Model (file names, sizes, SHA-256)
+  SearchIndex.search(query, vector:,           EmbedWorker (isolate, one ORT session)
+      merge: HybridMerge(...))                 SemanticPageIndex (batches, resume)
+searchlight_pdf 0.2.1
+  PdfPageIndex.pages(bookId) / readPages(...)  batch reads of stored page text
+```
+
+`SemanticPageIndex` reads page text through a batch callback, so it does not depend on searchlight_pdf. Tome Keeper feeds it from the new `PdfPageIndex.readPages`, which reads the stored normalized `text` field (not `alt`) and opens each segment file once per batch. Today's `pageText` opens and closes the file on every call and scans the group's documents linearly (disk_collection_io.dart:394-409), which is fine for one snippet and too slow for 10,000 pages.
+
+## Data shape
+
+```dart
+// searchlight 0.4.1
+abstract base class VectorCollection {        // base, like DiskCollection
+  static VectorCollection open(String directory, {required VectorSpec spec});
+  factory VectorCollection.memory({required VectorSpec spec});
+  VectorSpec get spec;
+  bool get needsRebuild;                      // other spec, other format, or a damaged file
+  Map<String, VectorGroup> get groups;        // complete flag, committed batches
+  int get generation;                         // changes on every commit; cursors check it
+  void refresh();
+  void putBatch(String group, int batch, List<PageVector> vectors); // may be empty
+  void finishGroup(String group);
+  void replaceGroup(String group, List<PageVector> vectors);
+  void removeGroup(String group);
+}
+
+final class VectorSpec {                      // in the manifest; any change means rebuild
+  final String model;                         // 'multilingual-e5-small'
+  final String modelSha256;                   // ONNX file
+  final String tokenizerSha256;               // compact tokenizer file
+  final int dims;                             // 384
+  final String windows;                       // 'first512'
+  final int quantization;                     // 1 = int8, one f32 scale per vector
+}
+
+final class PageVector { final int page; final int window; final Float32List vector; }
+
+const factory Retriever.vectors(VectorCollection vectors, {String kind}) = _Vectors;
+
+SearchIndexResult search(Query query, {Float32List? vector, HybridMerge merge = const HybridMerge(),
+    Set<String>? groups, Set<String>? kinds, int limit = 50, SearchIndexCursor? after});
+
+final class HybridMerge {
+  final int k;              // RRF constant, 60
+  final double vectorWeight;
+  final int protectTop;     // text hits vector-only pages cannot pass
+  final int vectorLimit;    // 50
+  final double minMargin;   // floor, relative to the query's own scores
+}
+
+// searchlight_semantic 0.1.0
+final class EmbedWorker {
+  static Future<EmbedWorker> start(E5Model model, {int threads = 2});
+  Future<Float32List> query(String text);     // jumps the queue
+  Future<Float32List> passage(String text);   // one page per ONNX call
+  Future<void> close();
+}
+
+final class SemanticPageIndex {
+  Stream<SemanticProgress> index(String bookId, PageBatchReader read);
+  void pause(); void resume();                // stop after the current page
+}
+```
+
+Vector file rows are 396 bytes: page (u32), scale (f32), window (u8), 3 pad bytes, 384 int8 values, so rows stay 4-byte aligned and can be read as typed views. Loading checks magic, version, dims, exact length and finite scales; anything else drops the batch and sets `needsRebuild`. The whole collection is kept in memory once open (4 MB per 10,000 pages) and `refresh()` loads only changed files.
+
+## Merging text and vector results
+
+**Rule.** Score per page = `1 / (k + text rank) + vectorWeight / (k + vector rank)`, counting a page found by both once. Then one guard: when text search found at least 5 pages, its top `protectTop` pages stay above every page that only vectors found. When text finds fewer than 5 (long questions, other languages), vectors lead.
+
+**Why the guard.** The trial's losses were all keyword queries where text search already had the right pages. Question 12 (`stuck`) had five good Mythic pages; fusion swapped in pages close in meaning that did not answer it. Plain weighting cannot prevent that: with `k = 60` and a vector weight as low as 0.25, a page at text rank 20 and vector rank 1 still outscores text rank 1. The guard states the intent directly.
+
+**Floor.** e5 scores sit in a narrow band and cross-language queries score lower than English ones, so a fixed cosine cut would trade German recall for English precision. The floor is relative instead: a vector hit counts only if its score beats the median of the query's top 50 by `minMargin`.
+
+**Paging and counts.** Merging applies to the first window: text ranks 1 to 200 and vector ranks 1 to 50. After that, text continues in its own order and skips pages already shown; the cursor carries the shown vector-only page ids (at most 50) and the `VectorCollection.generation`. Match ranges for a page vectors found come from the text retriever when text also matched it, and otherwise from `Query.ranges` on its stored text, so any query words present are still marked. `countsByGroup` and `countsByKind` count text hits only, and a new `vectorOnlyByGroup` counts the rest; the design sheet decides which the reader sees.
+
+**Tuning (SEM-6).** Few parameters, so 20 questions are not memorized: `k = 60` fixed; `vectorWeight` in {0.5, 1.0}; `protectTop` in {0, 1, 3, 5}; `minMargin` in 5 steps. That is 40 settings. Every page any setting puts in a top 5 is judged blind once, before scoring, from one shuffled pool. Selection: no worse row on the 40 English rows, then the highest mean reciprocal rank, with German and Spanish at or above the trial. The winner then runs once on 20 held-out questions written before tuning starts (15 English, 5 in French, Italian or Portuguese) and 10 questions with no answer in the library. If a held-out question gets worse, the pre-agreed fallback `protectTop = 5` ships instead, with no further tuning.
+
+## Long pages
+
+| Option | iPhone estimate, 10.6k pages | Vectors per 10k pages | Fixes |
+|----|----|----|----|
+| First 512 tokens (chosen) | about 17 min | 4 MB | Nothing; 58% of pages lose their tail |
+| Second window for pages with at least 64 more tokens, 64-token overlap | under 27 min (tails are shorter, so less) | under 6.3 MB | Tails of long pages |
+| Two windows for every page | about 34 min | 8 MB | Same, at higher cost |
+
+The trial had 0 worse as-typed rows with the first 512 tokens only. SEM-7 runs the second option on the Mac, judged on a separate set of questions whose answers sit past token 512, and adopts it only if it improves that set and changes nothing in SEM-6's results. The 512 includes `<s>`, `</s>` and the `passage: ` prefix.
+
+## Background indexing on the device
+
+- **Order.** Text first. A book gets vectors only when its page text is complete. The open book goes first, then books by last opened.
+- **Unit of work.** Batches of 32 pages, committed one file each. A kill loses at most the current batch. Vector search uses committed batches as soon as the search isolate calls `refresh()`, so results improve while indexing runs. A book that is replaced or removed has its vectors removed in the same step as its text.
+- **Isolates.** One `EmbedWorker` per app process owns the ORT session with 2 threads and the CPU execution provider pinned. It embeds one page per call and serves queued queries first. The session loads on first use and is released after 2 minutes idle; SEM-F measures whether releasing it actually returns the memory and what a reload costs, and the idle rule is dropped if it does not pay.
+- **One process at a time.** Android's WorkManager runs Dart in a second engine. A lock file (the same `file_lock` searchlight uses) ensures only one process holds the model; the foreground app asks the background worker to stop and waits for the lock.
+- **When.** Any time the app is open, under the pause rules below; in the background only on external power (Jason, decision 4).
+- **Limits (Tome Keeper).** Pause on thermal state serious, Low Power Mode or battery saver, or battery under 20% and not charging. Tome Keeper has no thermal or Low Power bridge today, so TK-S2 adds a small platform channel (the trial app's `AppDelegate` already had one). iOS: a `BGProcessingTask` that requires external power, checking its expiration after every page. Android: WorkManager jobs of about 8 minutes that re-enqueue themselves, under the 10-minute limit, with charging and idle constraints. Desktop: while the app is open.
+- **Memory.** SEM-F measures real peak memory (iOS `phys_footprint`, Android `VmHWM`) with the model, tokenizer and a PDF open, on the iPhone and the 2 GB emulator, and tries the ORT options that lower it. If the added peak cannot get under 250 MB on the 2 GB emulator, the capability check turns semantic search off on devices under 3 GB of RAM (accepted by Jason, decision 5).
+
+## Delivering the model (decided: opt-in)
+
+Jason chose option C: the model downloads only when the reader turns semantic search on. Options A (bundle, about +88 MB for every download) and B (automatic download on Wi-Fi) are not built.
+
+The download is three files: the int8 ONNX model (118,308,185 bytes), a compact binary tokenizer built from `tokenizer.json` (estimate 5 to 10 MB; the JSON itself is about 17 MB), and the MIT license. They travel as one compressed archive of about 88 MB (gzip of the model measured 81 MB).
+
+When the reader turns the switch on:
+
+1. The capability check runs (see "Optional and safe on every device"). If it fails, the reader sees why and the switch stays off.
+2. The app shows the download size and asks again on an expensive or constrained network (cellular, iOS Personal Hotspot, Low Data Mode), which a plain Wi-Fi check misses. It needs 300 MB free.
+3. The archive downloads with range requests so it resumes after a cut, is checked against its SHA-256 once on completion, and is unpacked into Application Support, excluded from iCloud and Android backups.
+4. The model loads under the crash guard, then indexing starts under the pause rules.
+
+Without the model, search works exactly as in 0.4.0. The model file is pinned by hash to the one the trial measured: the Xenova/multilingual-e5-small int8 export of intfloat/multilingual-e5-small, Hugging Face revision `761b726dd34fb83930e26aab4e9ac3899aa1fa78`. A committed export script reproduces it. The hashes live in `E5Model`, because they describe the model, not the host; the download URL lives in Tome Keeper, in a small versioned manifest so the host can change without changing the hashes.
+
+## Hosting the model (open: research for Jason)
+
+Volumes assume the 88 MB archive, so 1,000 downloads a month is 88 GB, 10,000 is 880 GB and 100,000 is 8.8 TB. Hugging Face direct serves the raw 118 MB file instead (118 GB, 1.18 TB, 11.8 TB). Storage is about 0.25 GB (two model versions) everywhere, which is inside every free tier listed. Prices are list prices read on 2026-12-09 from the pages linked under the table, in US dollars, before tax.
+
+| Host | 1k downloads/month | 10k | 100k | Egress | Range resume | Limits and terms | Speed | Lock-in | Already used |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Cloudflare R2** (custom domain) | $0 | $0 | $0 | Free; 10M reads/month free, then $0.36 per million | Yes (S3 API) | R2 is a Developer Platform service, which Cloudflare's CDN terms require for large files. `r2.dev` URLs are for non-production use only | Cloudflare edge, cacheable on a custom domain | Low: S3-compatible | Yes: JHD Cloudflare account with 22 zones, including jasonholtdigital.com and holtdigital.app |
+| Serverpod Cloud (file storage) | about $13 | about $132 | about $1,320 | $0.150 per GB | Not documented | Starter plan $5/month with $5 usage credit | No CDN listed | Medium: tied to a Serverpod project | Yes: mythic_server runs on Serverpod Cloud; Tome Keeper itself does not use Serverpod (it syncs through CloudKit) |
+| Hugging Face, direct, pinned revision | $0 | $0 | $0 | No charge listed for public repos | Yes (checked: 206 from the CDN) | Rate limits per IP or account per 5 minutes (free: 5,000 file resolves); public storage is "best effort"; the Xenova repo is a third party's and could be deleted | Global CDN | Low | No |
+| Hugging Face, own mirror repo | $0 | $0 | $0 | Same | Yes | Same, but the repo is ours; PRO ($9/month) raises limits | Global CDN | Low | No |
+| GitHub Releases (searchlight_semantic repo) | $0 | $0 | $0 | "No limit on the total size of a release, nor bandwidth usage"; files under 2 GiB | Yes (checked: 206) | Acceptable use bars "excessive automated bulk activity" | Global CDN | Low | Yes: Jason-Holt-Digital org |
+| Bunny Storage + CDN (Standard) | about $1.30 ($1 minimum) | about $13 | about $130 | $0.01/GB Europe and North America, up to $0.06/GB elsewhere; Volume tier $0.005/GB | Yes | None relevant | 100+ locations | Low | No |
+| AWS S3 + CloudFront | $0 | $0 (inside the 1 TB free) | $15 flat-rate Pro, or about $660 pay-as-you-go | 1 TB/month free, then $0.085/GB; flat-rate Pro includes 50 TB | Yes | None relevant | Global CDN | Low | No AWS account found |
+| Firebase Storage (Blaze) | $0 | about $94 | about $970 | 100 GB/month free, then Google Cloud egress about $0.12/GiB | Yes | Needs a Firebase project and billing | Google network, no CDN cache | Medium | No |
+| Supabase Storage (Pro) | $25 | about $44 | about $282 | 250 GB cached egress included, then $0.03/GB; free projects pause after a week idle | Yes | Needs the $25 Pro plan to stay up | Smart CDN | Medium | No |
+| Backblaze B2 | about $1 | about $9 | about $88 | Free up to 3x stored, then $0.01/GB; free through partner CDNs | Yes | None relevant | Single region unless behind a CDN | Low: S3-compatible | No |
+| CloudKit public database | Not costed | | | Apple quotas grow with users | Not for this | Apple devices only; Android and Windows readers could not download | | High | Yes, for sync |
+
+Pricing sources: [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/), [R2 public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/), [Cloudflare CDN terms](https://www.cloudflare.com/service-specific-terms-application-services/), [Serverpod Cloud](https://serverpod.dev/cloud), [Hugging Face pricing](https://huggingface.co/pricing), [Hugging Face rate limits](https://huggingface.co/docs/hub/rate-limits), [Hugging Face storage limits](https://huggingface.co/docs/hub/storage-limits), [GitHub releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases), [GitHub acceptable use](https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies), [Bunny storage](https://bunny.net/pricing/storage/), [Bunny CDN](https://bunny.net/pricing/cdn/), [CloudFront flat-rate](https://aws.amazon.com/cloudfront/pricing/), [CloudFront pay-as-you-go](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/), [Firebase](https://firebase.google.com/pricing), [Google Cloud network pricing](https://cloud.google.com/vpc/network-pricing), [Supabase](https://supabase.com/pricing), [Backblaze B2](https://www.backblaze.com/cloud-storage/pricing).
+
+How the estimates were made:
+
+- **Serverpod Cloud:** egress at $0.150 per GB, with the Starter plan's $5 credit covering the $5 fee. Serverpod's page does not say whether Starter's "capped price" caps egress.
+- **Bunny:** a blend of mostly European and North American traffic at about $0.015 per GB.
+- **CloudFront pay-as-you-go at 100k:** (8.8 TB − 1 TB free) × $0.085.
+- **Firebase:** Google Cloud's Premium Tier rates after the free 100 GB.
+- **Supabase:** cached egress after the 250 GB included.
+- **Cloudflare R2 price change:** standard storage rises to $0.0185 per GB-month on 2027-01-01. That makes no difference here, because 0.25 GB stays inside the 10 GB free tier.
+
+**Recommendation: Cloudflare R2 behind a custom subdomain on an existing JHD zone (for example `models.jasonholtdigital.com`).** It costs $0 at all three volumes because R2 has no egress fees. It runs in the Cloudflare account Jason already has, it is the route Cloudflare's own terms require for large files, and it is S3-compatible, so moving away costs one manifest change. Serverpod Cloud was the comparison Jason asked about. It is already in use for mythic_server, but its $0.15 per GB egress makes it the most expensive option here (about $1,320 a month at 100,000 downloads), and it lists no CDN. The manifest also names the pinned Hugging Face revision as a second URL, so a Cloudflare outage still leaves a working download. This stays a recommendation until Jason decides.
+
+## Optional and safe on every device (hard requirement)
+
+Jason: "we need to make this somehow optional so this doesn't crash peoples computers." Every rule below is a requirement with an acceptance test in a named PR.
+
+1. **Opt-in.** Semantic search is off by default on every device. Turning it on is the only thing that downloads or loads the model. (TK-S1)
+2. **Capability check before download and before every load.** `SemanticCapability.check(DeviceFacts)` in searchlight_semantic is a pure function with thresholds set from SEM-F's measurements. Tome Keeper gathers the facts natively:
+   - **CPU architecture:** iOS arm64; Android arm64 or x64 (armv7 excluded); macOS arm64; Windows x64 or arm64; Linux x64 or aarch64.
+   - **Total memory:** at least 3 GB, unless SEM-F proves a lower figure safe.
+   - **Available memory:** at least the measured peak plus a 150 MB margin. This uses `os_proc_available_memory` on iOS, `ActivityManager.MemoryInfo` on Android (including its low-memory flag), and the system calls on desktop.
+   - **OS version:** iOS 17, Android 8 (API 26), macOS 14 and Windows 10 or later.
+
+   A device that fails sees a plain reason, for example "This iPad has 2 GB of memory; semantic search needs 3 GB", and the switch stays off. The check repeats before each load, because available memory changes. (SEM-4 unit, TK-S1 app live)
+3. **Loading never crashes the app on purpose.** The model loads on the worker isolate. A missing or corrupt file, an ONNX Runtime error status, an allocation failure that ORT reports, or the worker isolate dying all come back as an error. The feature then turns off with a reason. Nothing is left as an uncaught exception. The OS killing the whole process (iOS Jetsam, Android's low-memory killer) cannot be caught in-process, so rule 4 covers it. (SEM-4)
+4. **A crash during load disables the feature at the next launch.** Before loading, the app writes a "load in progress" marker file. It removes the marker only after the first page or query embeds successfully, because memory peaks there and not at session creation. If the marker is still there at launch, the last load died. Semantic search stays off, the reader is told what happened, and turning it on again needs an explicit retry. Two failed loads in a row hide the retry and show "not supported on this device". The same marker covers each indexing session's first batch. (`SemanticLoadGuard` in SEM-4; TK-S1 app live)
+5. **Turning it off frees memory and can delete data.** Turning the switch off closes the worker and releases the ORT session. SEM-F verifies that resident memory actually falls back. The reader chooses whether to also delete the model and vectors, and the app shows their size. (TK-S1)
+6. **If kills still happen in the field on Android**, the fallback is to run the embedder in a separate Android process, so the system kills that process and not the app. This is not planned work. It is triggered only if SEM-F or TK-S1 shows the marker firing on supported devices.
+
+## Platforms
+
+| Platform | fonnx 1.4.0 native support | Plan |
+|----|----|----|
+| iOS | arm64 device and simulator | Supported. Measured in the trial |
+| Android | armv7, arm64, x64 | Expected. NOT_RUN; measured first in SEM-F |
+| macOS | arm64 only (Intel dropped July 2026) | Apple silicon. SEM-F checks that a universal Tome Keeper build still links; Intel Macs get text search only |
+| Windows, Linux | Windows x64/arm64, Linux x64/aarch64 | Unverified until SEM-EX runs them; listed as unverified until then |
+| Web | ORT in Web Workers | No semantic search in this plan. The vector store works in memory on the web, so a WASM path stays possible; download size and WASM speed are untested. Tome Keeper has no web build |
+
+## Tome Keeper
+
+TK-5's approved design has a Sort and filter menu with "Search includes" in the order Tags, Bookmarks, Contents, Highlights (off), Page text. Semantic results apply to page text. Where they show is a question for a `design-options` sheet before any Tome Keeper code, for example a separate "Similar meaning" kind in that list, or merged into Page text with a label on pages found by meaning only. The sheet must also cover:
+
+- Results that arrive after typing pauses: text hits show first, so vector hits must not reorder what the reader is already looking at.
+- Book counts in the library: text-only counts against counts with vector-only pages.
+- Books whose vectors are not ready yet, and the download and indexing progress.
+- How a page found only by meaning looks in the Viewer when no words are marked.
+- The Settings switch and devices without the model.
+
+This plan does not design any of it.
+
+## How verification works
+
+The levels and levers from the unified search plan stay: unit, engine live, app live and perf, a results table in every PR, and `NOT_RUN` with a reason. This plan adds:
+
+1.  **Semantic eval data** (SEM-0): the 20 questions in both English forms, the German and Spanish sets, the held-out set, and judgments as page ids. Book text never enters a repository; reports name books by slug, as the decision log allows.
+2.  **`searchbench semantic`** (SEM-6): runs hybrid search through the real `SearchIndex` against a vector directory and fails on any worse row or any unjudged page in a top 5.
+3.  **Tokenizer parity fixtures** (SEM-3), generated by a committed script with a pinned Hugging Face `tokenizers` version.
+4.  **Device runs.** One clearly named test app per run, removed afterwards, with battery, charging and thermal state recorded at start and end. Perf runs on the Mac follow searchbench's rule: a run with load above the core count is `INCONCLUSIVE`.
+
+## PRs in landing order
+
+| Id | Repo | Change | Depends on | Gate |
+|----|----|----|----|----|
+| SEM-F | searchlight_semantic (new) | Feasibility: fonnx on an isolate, memory, tokenizer prototype, macOS universal link | 0.4.0 released | Stop and report if a check fails |
+| SEM-0 | searchlight | Eval data: questions, held-out set, judgments | none | none |
+| SEM-1 | searchlight | `VectorCollection`, disk and memory | 0.4.0 | none |
+| SEM-2 | searchlight | `Retriever.vectors`, hybrid merge, paging, counts | SEM-1 | none |
+| SEM-P | searchlight_pdf | `pages` and `readPages` batch reads | 0.2.0 released | none |
+| SEM-3 | searchlight_semantic | `E5Tokenizer` and its compact file, with parity | SEM-F | none |
+| SEM-4 | searchlight_semantic | `EmbedWorker` and `E5Model`, device numbers | SEM-3 | Android numbers set later gates |
+| SEM-5 | searchlight_semantic | `SemanticPageIndex` | SEM-1, SEM-4 | none |
+| SEM-6 | searchlight_semantic (tool) | `searchbench semantic`, tuning, acceptance | SEM-0, SEM-2, SEM-5, SEM-P | No worse row |
+| SEM-7 | searchlight_semantic (tool) | Second window experiment | SEM-6 | Adopt only if it wins |
+| SEM-EX | searchlight | Example app, devices, publish 0.4.1, searchlight_pdf 0.2.1, searchlight_semantic 0.1.0 | SEM-6, SEM-7 decided | Jason approves publish |
+| HOST-1 | infra | Model archive and manifest on the host | Jason's hosting decision | none |
+| TK-S0 | tome_keeper | Design-options sheet | SEM-6 | Jason approves the design |
+| TK-S1 | tome_keeper | Opt-in switch, capability check, load guard, download | SEM-EX, HOST-1, TK-S0 | jhd review |
+| TK-S2 | tome_keeper | Background vector indexing, power and heat limits | TK-S1 | jhd review |
+| TK-S3 | tome_keeper | Semantic results in search, as designed | TK-S2 | jhd review |
+
+SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools live in searchlight_semantic, because they need the model and searchlight must not depend on fonnx.
+
+## SEM-F: feasibility
+
+- [ ] Depends on: searchlight 0.4.0 released.
+- [ ] Files: new repo `Jason-Holt-Digital/searchlight_semantic` with CI; `example/` bench app (like the trial's); `spike/` notes; nothing in `lib/` that later PRs must keep.
+- [ ] Change: answer five questions with numbers.
+  1.  Does a fonnx session run inside `Isolate.spawn` on iOS and Android, with the CPU execution provider pinned and 2 threads?
+  2.  Peak added memory (`phys_footprint`, `VmHWM`) with the model loaded, during 300 pages, after release, on the iPhone 14 Pro, the Wacom tablet and the 2 GB emulator, with ORT's memory arena and memory pattern on and off.
+  3.  A prototype tokenizer stored as flat typed arrays: load time and memory against parsing the 17 MB `tokenizer.json`.
+  4.  Does a universal macOS Tome Keeper-style build link with fonnx's arm64-only library?
+  5.  Cosine agreement of the same pages on Mac, iPhone and Android.
+  6.  Safety: on the 2 GB emulator and the iPhone, what happens when memory runs out during load (process killed, or an error ORT reports), whether the load marker survives a `kill -9` during load, and whether resident memory falls after the session closes. These numbers set the thresholds in `SemanticCapability`.- [ ] Gate: stop and report to Jason if Android page p50 is over 400 ms (over 70 minutes for the library), if the 2 GB emulator is killed, or if fonnx cannot run off the UI isolate. Also stop if a load on the 2 GB emulator kills the process before the capability thresholds can exclude it.
+
+## SEM-0: semantic evaluation data
+
+- [ ] Depends on: nothing.
+- [ ] Files: `tool/searchbench/semantic/` in searchlight: questions in English (both forms), German and Spanish; 20 held-out questions and 10 no-answer questions written now, before any tuning; judgments as page ids; the grading rule and its unit tests.
+- [ ] Change: data and a grader only. Better: first relevant page moves up or two more relevant pages appear. Worse: the opposite. Same: both or neither.
+- [ ] Unit: the grader on hand-made rankings, including a tie that is same.
+- [ ] Engine live: the grader reproduces the trial's 12/8/0 and 8/8/4 from the trial's ranked lists.
+
+## SEM-1: VectorCollection
+
+- [ ] Depends on: 0.4.0.
+- [ ] Files: `lib/src/vectors/` (io and web behind the same conditional import as DiskCollection), `lib/searchlight.dart`, `test/vectors/`.
+- [ ] Change: the store in "Data shape": batch files, merge on finish, manifest by rename, write lock, `refresh`, `generation`, empty batches, damaged files dropped. A scan with a group filter, a limit, and best window per page.
+- [ ] Unit: quantized cosine within 0.004 of float cosine on random unit vectors; a writer killed between temp write and rename leaves the old manifest readable; truncated files and NaN scales are dropped with `needsRebuild`; disk and memory return identical hits; a second isolate sees a commit after `refresh`.
+- [ ] Engine live: load the trial's vectors and match the trial's int8 vector top 5 for the 40 English queries in at least 195 of 200 places.
+- [ ] Perf (Mac mini, load under the core count): open 229 group files under 50 ms; scan p50 under 5 ms at 10,619 vectors; under 50 ms at 100,000.
+
+## SEM-2: vector retriever and hybrid merge
+
+- [ ] Depends on: SEM-1.
+- [ ] Files: `lib/src/search_index.dart`, `test/search_index_test.dart`, `README.md`, `CHANGELOG.md`.
+- [ ] Change: `Retriever.vectors` with ids `<kind>:<group>:<page>` so they meet text page ids; the merge, guard, floor, paging and counts in "Merging". Without a `vector`, `search` behaves exactly as 0.4.0.
+- [ ] Unit: with no vector, results equal 0.4.0's on random retriever lists; a page found by both appears once; no page appears twice across cursor pages, including a page at text rank 80 that vectors promoted to page 1; a cursor throws `StateError` after a vector commit; with `protectTop = 3`, text ranks 1 to 3 stay on top whenever text has 5 or more hits.
+- [ ] Engine live: the golden file passes unchanged.
+- [ ] Perf: text-only query p50 within 1 ms of 0.4.0.
+
+## SEM-P: batch page reads in searchlight_pdf
+
+- [ ] Depends on: searchlight_pdf 0.2.0 released.
+- [ ] Files: `lib/src/page_index.dart`, `lib/src/disk_page_index_io.dart`, searchlight `lib/src/disk/` (an additive `pageNumbers` and `readPages` on DiskCollection), tests in both.
+- [ ] Change: `PdfPageIndex.pages(bookId)` lists stored page numbers; `readPages(bookId, pages)` returns each page's `text`, opening each segment file once.
+- [ ] Unit: equals `pageText` for every page of a fixture book; blank pages are absent.
+- [ ] Perf: reading the 663-page TBE rulebook in 32-page batches under 1 s on the Mac mini.
+
+## SEM-3: E5Tokenizer
+
+- [ ] Depends on: SEM-F.
+- [ ] Files: `lib/src/e5_tokenizer.dart`, `tool/tokenizer/` (converts `tokenizer.json` to the compact file), `tool/parity/` (Python with a pinned `tokenizers`), `test/parity/`.
+- [ ] Change: the full Hugging Face pipeline for this model: added tokens matched first, the `Precompiled` normalizer decoded from its SentencePiece double-array map, any following `Replace` steps, Metaspace splitting into words, unigram Viterbi over UTF-8 bytes with Hugging Face's unknown-token score and tie-breaking, consecutive unknowns fused, the `<s>`/`</s>` template with XLM-R ids, and truncation to 512 including the prefix. Named `E5Tokenizer` so it is not confused with Searchlight's `Tokenizer`.
+- [ ] Unit: exact id equality on at least 10,000 texts, each with `query: ` and `passage: ` prefixes: every page of the public fixture corpus; the Universal Declaration of Human Rights in at least 30 languages across Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Thai, Chinese, Japanese and Korean (license checked before commit); and edge cases (empty and whitespace-only text, literal `<s>`, emoji, combining marks, zero-width characters, ligatures, long numbers, a 7,264-token page).
+- [ ] Engine live: equal ids on all 10,619 private pages; only the count is committed.
+- [ ] Perf: compact file load under 100 ms and under 30 MB on the iPhone; page p50 under 2 ms and p99 under 20 ms on the Mac mini.
+- [ ] Fallback if parity cannot reach 100%: report the failing cases and propose a native SentencePiece binding as a separate decision.
+
+## SEM-4: EmbedWorker and E5Model
+
+- [ ] Depends on: SEM-3.
+- [ ] Files: `lib/src/embed_worker.dart`, `lib/src/e5_model.dart`, `test/`, `example/`.
+- [ ] Change: the worker in "Background indexing": one page per call, queries first, mean pooling, L2 normalization. `E5Model` holds file names, sizes, hashes, and the pinned input and output tensor names and types. Hashes are checked once after download, not on every load; a load checks sizes.
+- [ ] Unit: minimum cosine 0.999 against Python running the same int8 file, over 500 pages in English, German and Spanish, with prefixes and truncated pages; a wrong size refuses to load; a query sent during a passage batch returns before the next page.
+- [ ] Safety unit tests: `SemanticCapability.check` on a table of devices (2 GB phone, armv7, Intel Mac, iOS 16, low available memory) returns the expected reason each time; `EmbedWorker.start` on a missing file, a truncated file and an ORT error returns a failure and never throws past the caller; a worker isolate killed mid-load reports an error; `SemanticLoadGuard` reports an interrupted load when its marker is present at start, clears it after the first successful embed, and blocks retries after two failures.- [ ] App live and perf, release builds, 300 pages:
+  - iPhone 14 Pro (approved by Jason): page p50 at most 110 ms; query during indexing returns within 250 ms.
+  - Wacom tablet and 2 GB emulator: page p50/p90 and peak memory. These numbers become the Android gates in SEM-EX and TK-S2.
+
+## SEM-5: SemanticPageIndex
+
+- [ ] Depends on: SEM-1, SEM-4.
+- [ ] Files: `lib/src/semantic_page_index.dart`, `test/`.
+- [ ] Change: indexes one book in 32-page batches from a `PageBatchReader`, commits each batch (empty batches too), resumes, pauses after the current page. On a `VectorSpec` change, opens empty and starts over; Tome Keeper searches that book with text alone until it completes.
+- [ ] Unit: interrupted and uninterrupted runs give equal vectors; pause stops within one page; a spec change clears old vectors.
+- [ ] Engine live: a Dart CLI in `tool/` indexes the private corpus from a `PdfPageIndex.disk` directory and matches SEM-1's top 5 check.
+- [ ] Perf (Mac mini, load under the core count, 2 threads): pages per second recorded as the baseline; memory flat across books.
+
+## SEM-6: tune and accept
+
+- [ ] Depends on: SEM-0, SEM-2, SEM-5, SEM-P.
+- [ ] Files: `tool/searchbench_semantic/` in searchlight_semantic, results JSON, default `HybridMerge` values in searchlight (a follow-up 0.4.1 change before publish).
+- [ ] Change: the 40-setting search, one blind judging pass over the pooled pages, selection and the held-out run from "Merging".
+- [ ] Engine live (acceptance):
+  - English, both forms: no worse row; at least 12 better as typed.
+  - German and Spanish: relevant page in the top 5 for at least 9 and 11 of 20.
+  - Held-out: no worse row; at most 2 of 10 no-answer questions show a vector-only page. On failure, `protectTop = 5` ships.
+- [ ] Perf: hybrid query including the query embedding, p50 under 15 ms on the Mac mini.
+
+## SEM-7: second window
+
+- [ ] Depends on: SEM-6.
+- [ ] Change: window 1 for pages with at least 64 tokens past window 0, with a 64-token overlap.
+- [ ] Engine live: judged on 10 new questions whose answers sit past token 512, plus SEM-6's sets unchanged. Adopt if the new set improves and SEM-6's results do not move; otherwise close and record.
+- [ ] Perf: indexing time and vector bytes against SEM-5.
+
+## SEM-EX: example app, devices, publish
+
+- [ ] Depends on: SEM-6, and SEM-7 adopted or closed.
+- [ ] Change: the searchlight example app adds vectors on macOS for the two public books and shows hybrid results; the web build stays text only and says so.
+- [ ] App live: macOS; Windows and Linux builds if a machine is reachable, else `NOT_RUN`.
+- [ ] Perf, release builds:
+  - iPhone 14 Pro, on battery: page p50 at most 110 ms and p90 at most 130 ms; query plus scan p50 at most 15 ms at 10,619 vectors; added peak memory at most the SEM-F figure plus 10%; a full 10,619-page run with thermal state and minutes recorded.
+  - Android: the SEM-4 gates.
+- [ ] Gate: Jason approves publishing searchlight 0.4.1, searchlight_pdf 0.2.1 and searchlight_semantic 0.1.0.
+
+## HOST-1: model on the host
+
+- [ ] Depends on: Jason's hosting decision (recommended: Cloudflare R2 on a JHD zone).
+- [ ] Change: upload the archive and manifest under a versioned path; check that a range request resumes; record sizes and hashes.
+
+## TK-S0: design-options sheet
+
+- [ ] Depends on: SEM-6, so the sheet shows real hits.
+- [ ] Covers: the list in "Tome Keeper", plus where the opt-in switch lives, what the download asks, and how a capability failure or a disabled-after-crash state reads.
+- [ ] Gate: Jason approves the design before TK-S1.
+
+## TK-S1: opt-in switch, capability check, download
+
+- [ ] Depends on: SEM-EX, HOST-1, TK-S0.
+- [ ] Change: the switch is off by default and turning it on runs the steps in "Delivering the model". A native bridge provides architecture, total and available memory, and OS version for `SemanticCapability`. The load marker is checked at launch. Turning the switch off releases the session and offers to delete files. Backup exclusion is set natively on iOS and in Android's backup rules.
+- [ ] Unit: a wrong hash, a cut connection and a full disk each leave text search working and the download retryable; a launch with the marker present starts with semantic search off and the explanation queued.
+- [ ] App live:
+  - **Fresh install:** on macOS, the Wacom tablet and the iPhone, no model is downloaded and none is loaded until the switch is on.
+  - **Capability failure:** on the 2 GB emulator, if it fails the check, the switch shows the reason and stays off.
+  - **Crash during load:** killing the app with `adb shell am kill` or `kill -9` while the model loads leaves semantic search off at the next launch, with the message shown.
+  - **Turning off:** turning the switch off drops resident memory back to within 30 MB of the level before loading. Choosing delete removes the model and vector files.
+  - **Network:** a hotspot connection asks before downloading; airplane mode leaves text search working.
+
+## TK-S2: background vector indexing
+
+- [ ] Depends on: TK-S1.
+- [ ] Change: the queue, process lock, platform limits and thermal bridge in "Background indexing".
+- [ ] Unit: the policy pauses on each limit and resumes when clear; the foreground app takes the lock from a background job.
+- [ ] App live: kill mid-book and relaunch, indexing resumes at the next batch (macOS, tablet, iPhone); a simulated `BGProcessingTask` launch on the iPhone indexes and stops on expiration.
+- [ ] Perf: while indexing and scrolling search results, UI p99 frame time within the device's frame budget (profile build, tablet and iPhone).
+
+## TK-S3: semantic results in search
+
+- [ ] Depends on: TK-S2 and the approved sheet.
+- [ ] Change: embed the query 300 ms after typing stops, pass the vector to `SearchIndex`, show hits as designed.
+- [ ] App live: from a book, a Set and the library, search the trial's question 13 in English and German; One Ring Shadow pages appear as designed; `stuck` keeps the Mythic pages first.
+- [ ] Perf: after the 300 ms pause, fused results within 100 ms with the session warm, and within 400 ms after an idle release, while indexing runs (tablet and iPhone).
+
+## Unproven
+
+- Android speed and memory: nothing has run there.
+- Exact tokenizer parity on the `Precompiled` normalizer.
+- Whether ORT memory options and session release help on fonnx.
+- That the relative floor separates no-answer questions in other languages.
+- Web and Intel Macs: no semantic search in this plan.
+
+## Gemini 4 Neon critique
+
+Neon checked draft 1 against searchlight 0.4.0, searchlight_pdf's `PdfPageIndex` branch and the trial's results. Most findings held and changed the plan.
+
+### Accepted and folded in
+
+- Weights keyed by kind could not tell text pages from vector pages, and `Fusion` lacked the tuned values. Replaced by `HybridMerge` with explicit fields.
+- RRF with `SearchIndex`'s per-retriever cursors would show a page twice and lose its match ranges. Merging now covers a fixed first window, the cursor carries shown ids and the vector generation, and ranges come from `Query.ranges` when text did not match the page.
+- `VectorCollection` lacked DiskCollection's batch files, lock, `refresh`, damaged-file handling and generation, and rows were unaligned. All added; rows are now 396 bytes.
+- `PdfPageIndex` cannot list pages, and `pageText` opens a file per call. New SEM-P adds batch reads of `text` only.
+- The trial's +314 MB already fails a 300 MB gate. Memory moved into SEM-F first, measured as `phys_footprint` and `VmHWM`, with the tokenizer stored as typed arrays.
+- The tokenizer description missed added tokens, the double-array normalizer, Metaspace splitting, byte-level Viterbi, fused unknowns and XLM-R ids. SEM-3 now lists them, tests prefixed inputs, and has a fallback.
+- Weighted RRF cannot protect text rank 1 for keyword queries, a global cosine floor fights cross-language recall, and 2,000 settings overfit 20 questions. Now a guard, a relative floor, 40 settings, pooled blind judging up front, and a pre-agreed fallback.
+- A 32-page ONNX batch and a single queue would block searches for seconds. Now one page per call, queries first.
+- searchlight 0.5.0 would conflict with searchlight_pdf's `^0.4.0`. Now an additive 0.4.1 and 0.2.1. Tuning tools move to searchlight_semantic to avoid a circular dependency. SEM-EX waits for SEM-7.
+- Searching old-model vectors with new-model queries returns nonsense. Now one model at a time with text-only fallback per book, and `VectorSpec` records the tokenizer hash and quantization.
+- WorkManager's 10-minute limit, two engines each loading the model, expiration handling, and the missing thermal bridge. All in TK-S2, with iPhone checks added to TK-S1 and TK-S2.
+- The tokenizer's size, compressed range resume, hash cost on every load, backup exclusion, hotspot detection and model provenance. All in the delivery section.
+- Vague gates: tightened conditions for SEM-1, SEM-4, SEM-5, SEM-EX, TK-S2 and TK-S3. SEM-7's tail and overlap rules and a separate question set.
+- Results jumping after typing, book counts, partial coverage and macOS universal builds go to the design sheet and SEM-F.
+- Corrupt vector files: validated on load and dropped.
+
+### Rejected or changed
+
+- "fonnx is a Flutter plugin, so a Dart CLI cannot use it." Rejected: the trial's build and timing tools ran fonnx 1.4.0 from `dart run`. The CLIs still move to searchlight_semantic, for the dependency reason.
+- "fonnx may route through platform channels." Rejected: fonnx 1.4.0's changelog says every native target uses one Dart FFI worker through native assets. SEM-F still confirms it runs inside `Isolate.spawn`.
+- "Publishing searchlight_semantic needs HOST-1 first, because the hashes are written by HOST-1." Rejected: hashes describe the model file and live in `E5Model`; the URL lives in Tome Keeper. Publishing does not wait on hosting.
+- "Keep old vectors searchable during a model change by loading both models." Neon offered this as one option; rejected for memory. Text-only fallback per book was chosen.
+- Neon cited an App Store guideline number for backup exclusion. The point is kept (Apple's data storage rules), the number is not.
