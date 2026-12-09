@@ -62,6 +62,7 @@ export 'src/search/filters.dart';
 export 'src/search/query.dart';
 export 'src/search_index.dart'
     show
+        HybridMerge,
         Retriever,
         SearchIndex,
         SearchIndexCursor,

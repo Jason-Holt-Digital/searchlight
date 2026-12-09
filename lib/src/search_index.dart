@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
 import 'package:meta/meta.dart';
 import 'package:searchlight/src/core/database.dart';
 import 'package:searchlight/src/core/document.dart';
@@ -5,6 +8,7 @@ import 'package:searchlight/src/core/schema.dart';
 import 'package:searchlight/src/disk/disk_collection.dart';
 import 'package:searchlight/src/search/filters.dart';
 import 'package:searchlight/src/search/query.dart';
+import 'package:searchlight/src/vectors/vector_collection.dart';
 
 /// One source of hits for a [SearchIndex].
 ///
@@ -34,6 +38,14 @@ sealed class Retriever {
   /// Every hit has kind [kind] and the id `<kind>:<group>:<page>`.
   const factory Retriever.pages(DiskCollection pages, {String kind}) = _Pages;
 
+  /// The pages in [vectors], ranked by closeness to the query vector passed
+  /// to [SearchIndex.search]; it finds nothing without one. A hit's group is
+  /// its [VectorCollection] group, its kind [kind], and its id
+  /// `<kind>:<group>:<page>`, so it meets the same page from
+  /// [Retriever.pages] with the same kind.
+  const factory Retriever.vectors(VectorCollection vectors, {String kind}) =
+      _Vectors;
+
   _Fetched _fetch(Query query, _Scope scope, Object? position, int limit);
 }
 
@@ -48,6 +60,7 @@ final class SearchIndexHit {
     required this.score,
     required this.matches,
     required this.document,
+    this.vectorOnly = false,
   });
 
   /// The record's id, or `<kind>:<group>:<page>` for a page.
@@ -63,7 +76,8 @@ final class SearchIndexHit {
   final int? page;
 
   /// The relevance its retriever gave it. Scores from different retrievers
-  /// are not comparable.
+  /// are not comparable. In a search with a vector, a hit from the merged
+  /// first window has its merged score instead; see [HybridMerge].
   final double score;
 
   /// The matched words by field, as UTF-16 ranges into that field's text.
@@ -73,6 +87,11 @@ final class SearchIndexHit {
   /// The record, for a hit from [Retriever.records]; null for a page.
   final Document? document;
 
+  /// Whether only [Retriever.vectors] found the hit: text search did not
+  /// rank it in the merged window. Its [matches] then mark the query's
+  /// words wherever they occur in the page's stored text, if any.
+  final bool vectorOnly;
+
   @override
   String toString() => 'SearchIndexHit($id, $score)';
 }
@@ -81,9 +100,12 @@ final class SearchIndexHit {
 /// as `after`, with the same query and filters, for the next page.
 @immutable
 final class SearchIndexCursor {
-  const SearchIndexCursor._(this._positions);
+  const SearchIndexCursor._(this._positions, [this._hybrid]);
 
   final List<Object?> _positions;
+
+  // Where a search with a vector stopped; null for a text-only search.
+  final _HybridPosition? _hybrid;
 }
 
 /// One page of [SearchIndex.search] results.
@@ -94,39 +116,101 @@ final class SearchIndexResult {
     this.total,
     this.countsByGroup,
     this.countsByKind,
-    this.next,
-  );
+    this.next, [
+    this.vectorOnlyByGroup = const {},
+  ]);
 
   /// The hits on this page, by rank. Unmodifiable.
   final List<SearchIndexHit> hits;
 
-  /// The number of hits over every page.
+  /// The number of hits over every page: the text hits plus the
+  /// vector-only hits.
+  ///
+  /// When text search finds more than the merged window holds, a page only
+  /// vectors put in the window can also be a text hit further down. It is
+  /// shown once but counted in both, so [total] can exceed the hits shown
+  /// by up to [HybridMerge.vectorLimit].
   final int total;
 
-  /// The number of hits in each group over every page. Hits without a
+  /// The number of text hits in each group over every page. Hits without a
   /// group are not counted. Unmodifiable.
   final Map<String, int> countsByGroup;
 
-  /// The number of hits of each kind over every page. Hits without a kind
-  /// are not counted. Unmodifiable.
+  /// The number of text hits of each kind over every page. Hits without a
+  /// kind are not counted. Unmodifiable.
   final Map<String, int> countsByKind;
+
+  /// The number of vector-only hits in each group; empty without a vector.
+  /// Unmodifiable.
+  final Map<String, int> vectorOnlyByGroup;
 
   /// The cursor for the next page, or null on the last page.
   final SearchIndexCursor? next;
+}
+
+/// How [SearchIndex.search] merges text hits with [Retriever.vectors] hits
+/// when it is given a query vector.
+///
+/// The merge covers a first window: the top 200 text hits and the top
+/// [vectorLimit] vector hits. Each page there scores
+/// `1 / (k + text rank) + vectorWeight / (k + vector rank)`, counting a
+/// page both found once. When text search found at least 5 hits, its top
+/// [protectTop] stay above every page only vectors found. After the window,
+/// text hits continue in their own order, skipping pages already shown.
+@immutable
+final class HybridMerge {
+  /// Creates merge settings.
+  const HybridMerge({
+    this.k = 60,
+    this.vectorWeight = 1.0,
+    this.protectTop = 5,
+    this.vectorLimit = 50,
+    this.minMargin = double.negativeInfinity,
+  });
+
+  /// The reciprocal rank fusion constant. Positive.
+  final int k;
+
+  /// The weight of a vector rank against a text rank.
+  final double vectorWeight;
+
+  /// The number of top text hits that pages only vectors found cannot pass,
+  /// when text search found at least 5 hits.
+  final int protectTop;
+
+  /// The number of vector hits merged.
+  final int vectorLimit;
+
+  /// How far a vector hit's score must beat the median score of the
+  /// query's top [vectorLimit] vector hits to be merged. The default keeps
+  /// them all.
+  final double minMargin;
 }
 
 /// One search over several retrievers.
 ///
 /// Each retriever's hits keep its own order, and the retrievers interleave
 /// by rank: the first hit of each, then the second of each, in the order of
-/// [retrievers].
+/// [retrievers]. A search with a query vector merges in the hits of a
+/// [Retriever.vectors]; see [HybridMerge].
 final class SearchIndex {
-  /// Searches [retrievers].
+  /// Searches [retrievers], which may hold at most one [Retriever.vectors].
   SearchIndex(List<Retriever> retrievers)
-    : retrievers = List.unmodifiable(retrievers);
+    : retrievers = List.unmodifiable(retrievers) {
+    if (retrievers.whereType<_Vectors>().length > 1) {
+      throw ArgumentError.value(
+        retrievers,
+        'retrievers',
+        'holds more than one Retriever.vectors',
+      );
+    }
+  }
 
   /// The sources searched, in the order their equal-rank hits appear.
   final List<Retriever> retrievers;
+
+  /// The number of text hits a search with a vector merges.
+  static const _textWindow = 200;
 
   /// The hits for [query].
   ///
@@ -135,12 +219,21 @@ final class SearchIndex {
   /// hits on this page; pass the previous result's [SearchIndexResult.next]
   /// as [after] for the following page.
   ///
+  /// With [vector], the query's embedding, hits of a [Retriever.vectors]
+  /// are merged with the text hits as [merge] says. Without it the search
+  /// is text only, and a [Retriever.vectors] finds nothing.
+  ///
   /// Blocks on file I/O when a retriever reads from disk. Throws
   /// [StateError] when [after] holds a position in a records database or
   /// [DiskCollection] whose documents have since changed; a retriever none
-  /// of whose hits were shown yet starts again from the new state.
+  /// of whose hits were shown yet starts again from the new state. With a
+  /// vector, it throws [StateError] when any store has changed since [after]
+  /// was made, while the merged window is being paged, and when the
+  /// [VectorCollection] has changed at all.
   SearchIndexResult search(
     Query query, {
+    Float32List? vector,
+    HybridMerge merge = const HybridMerge(),
     Set<String>? groups,
     Set<String>? kinds,
     int limit = 50,
@@ -151,26 +244,24 @@ final class SearchIndex {
     if (positions != null && positions.length != retrievers.length) {
       throw ArgumentError.value(after, 'after', 'came from another index');
     }
+    if (after != null && (after._hybrid == null) != (vector == null)) {
+      throw ArgumentError.value(
+        after,
+        'after',
+        vector == null
+            ? 'came from a search with a vector'
+            : 'came from a search without a vector',
+      );
+    }
     final scope = (groups: groups, kinds: kinds);
+    if (vector != null) {
+      return _hybrid(query, vector, merge, scope, limit, after?._hybrid);
+    }
     final fetched = [
       for (final (i, retriever) in retrievers.indexed)
         retriever._fetch(query, scope, positions?[i], limit),
     ];
-    final taken = List.filled(fetched.length, 0);
-    final hits = <SearchIndexHit>[];
-    while (hits.length < limit) {
-      int? best;
-      for (var i = 0; i < fetched.length; i++) {
-        if (taken[i] == fetched[i].hits.length) continue;
-        final rank = fetched[i].firstRank + taken[i];
-        if (best == null || rank < fetched[best].firstRank + taken[best]) {
-          best = i;
-        }
-      }
-      if (best == null) break;
-      hits.add(fetched[best].hits[taken[best]]);
-      taken[best]++;
-    }
+    final (:hits, :taken) = _interleave(fetched, limit);
     final countsByGroup = <String, int>{};
     final countsByKind = <String, int>{};
     var total = 0;
@@ -195,6 +286,300 @@ final class SearchIndex {
           : null,
     );
   }
+
+  SearchIndexResult _hybrid(
+    Query query,
+    Float32List vector,
+    HybridMerge merge,
+    _Scope scope,
+    int limit,
+    _HybridPosition? at,
+  ) {
+    if (merge.k <= 0) throw ArgumentError.value(merge.k, 'merge.k');
+    RangeError.checkNotNegative(merge.vectorLimit, 'merge.vectorLimit');
+    RangeError.checkNotNegative(merge.protectTop, 'merge.protectTop');
+    final vectors = retrievers.whereType<_Vectors>().firstOrNull;
+    final generation = vectors?.vectors.generation ?? 0;
+    if (at != null && at.generation != generation) {
+      throw StateError(
+        'The vectors changed since this cursor was made; '
+        'search again from the first page',
+      );
+    }
+
+    // The window is merged again on every page that shows part of it, after
+    // checking that no text store changed since the cursor was made.
+    _Window? window;
+    if (at == null || at.shown < at.window) {
+      if (at != null) {
+        for (final (i, retriever) in retrievers.indexed) {
+          retriever._fetch(query, scope, at.afterWindow[i], 0);
+        }
+      }
+      window = _window(query, vector, merge, scope, vectors);
+    }
+    final windowLength = window?.ids.length ?? at!.window;
+    final afterWindow = window?.afterWindow ?? at!.afterWindow;
+    final skip = window?.skip ?? at!.skip;
+    final counts = window?.counts ?? at!.counts;
+
+    final start = at?.shown ?? 0;
+    final end = math.min(start + limit, windowLength);
+    final hits = <SearchIndexHit>[
+      if (window != null)
+        for (final id in window.ids.sublist(start, end)) window.hit(query, id),
+    ];
+
+    // After the window, text continues in its own order.
+    var afterText = at?.afterText ?? afterWindow;
+    final bool more;
+    if (limit == 0) {
+      more = false;
+    } else if (end < windowLength) {
+      more = true;
+    } else if (hits.length < limit) {
+      final want = limit - hits.length;
+      final fetched = [
+        for (final (i, retriever) in retrievers.indexed)
+          retriever._fetch(query, scope, afterText[i], want + skip.length),
+      ];
+      final (hits: rest, :taken) = _interleave(fetched, want, skip: skip);
+      hits.addAll(rest);
+      afterText = [
+        for (final (i, f) in fetched.indexed) f.positionAfter(taken[i]),
+      ];
+      more = fetched.indexed.any(
+        (e) => e.$2.more || taken[e.$1] < e.$2.hits.length,
+      );
+    } else {
+      more = window!.textMore;
+    }
+
+    return SearchIndexResult._(
+      List.unmodifiable(hits),
+      counts.total,
+      counts.byGroup,
+      counts.byKind,
+      more
+          ? SearchIndexCursor._(List.filled(retrievers.length, null), (
+              generation: generation,
+              shown: end,
+              window: windowLength,
+              afterWindow: afterWindow,
+              afterText: List.unmodifiable(afterText),
+              skip: skip,
+              counts: counts,
+            ))
+          : null,
+      counts.vectorOnlyByGroup,
+    );
+  }
+
+  _Window _window(
+    Query query,
+    Float32List vector,
+    HybridMerge merge,
+    _Scope scope,
+    _Vectors? vectors,
+  ) {
+    final fetched = [
+      for (final retriever in retrievers)
+        retriever._fetch(query, scope, null, _textWindow),
+    ];
+    final (hits: text, :taken) = _interleave(fetched, _textWindow);
+    final byGroup = <String, int>{};
+    final byKind = <String, int>{};
+    var textTotal = 0;
+    var textMore = false;
+    for (final (i, f) in fetched.indexed) {
+      textTotal += f.total;
+      textMore = textMore || f.more || taken[i] < f.hits.length;
+      _addCounts(byGroup, f.countsByGroup);
+      _addCounts(byKind, f.countsByKind);
+    }
+
+    final near = vectors?._near(vector, scope, merge.vectorLimit) ?? const [];
+    final median = _median([for (final h in near) h.score]);
+    final textRank = {for (final (r, h) in text.indexed) h.id: r};
+    final vectorRank = <String, int>{};
+    final vectorOnly = <String, VectorHit>{};
+    for (final h in near) {
+      if (h.score - median < merge.minMargin) continue;
+      final id = '${vectors!.kind}:${h.group}:${h.page}';
+      vectorRank[id] = vectorRank.length;
+      if (!textRank.containsKey(id)) vectorOnly[id] = h;
+    }
+    double part(int? rank, double weight) =>
+        rank == null ? 0 : weight / (merge.k + rank + 1);
+    final scores = {
+      for (final id in [...textRank.keys, ...vectorOnly.keys])
+        id: part(textRank[id], 1) + part(vectorRank[id], merge.vectorWeight),
+    };
+    const unranked = 1 << 30;
+    var ids = scores.keys.toList()
+      ..sort((a, b) {
+        final byScore = scores[b]!.compareTo(scores[a]!);
+        if (byScore != 0) return byScore;
+        final byText = (textRank[a] ?? unranked) - (textRank[b] ?? unranked);
+        if (byText != 0) return byText;
+        return (vectorRank[a] ?? unranked) - (vectorRank[b] ?? unranked);
+      });
+
+    // The guard: no vector-only page above the protected text hits.
+    if (textTotal >= 5 && merge.protectTop > 0 && text.isNotEmpty) {
+      final protect = {for (final h in text.take(merge.protectTop)) h.id};
+      final head = ids.take(ids.lastIndexWhere(protect.contains) + 1);
+      ids = [
+        ...head.where((id) => !vectorOnly.containsKey(id)),
+        ...head.where(vectorOnly.containsKey),
+        ...ids.skip(head.length),
+      ];
+    }
+
+    final vectorOnlyByGroup = <String, int>{};
+    for (final h in vectorOnly.values) {
+      vectorOnlyByGroup.update(h.group, (n) => n + 1, ifAbsent: () => 1);
+    }
+    return _Window(
+      ids: ids,
+      text: {for (final h in text) h.id: h},
+      vectorOnly: vectorOnly,
+      scores: scores,
+      pages: [
+        for (final r in retrievers)
+          if (r is _Pages && r.kind == vectors?.kind) r.pages,
+      ].firstOrNull,
+      afterWindow: List.unmodifiable([
+        for (final (i, f) in fetched.indexed) f.positionAfter(taken[i]),
+      ]),
+      textMore: textMore,
+      skip: Set.unmodifiable(vectorOnly.keys),
+      counts: (
+        total: textTotal + vectorOnly.length,
+        byGroup: Map.unmodifiable(byGroup),
+        byKind: Map.unmodifiable(byKind),
+        vectorOnlyByGroup: Map.unmodifiable(vectorOnlyByGroup),
+      ),
+    );
+  }
+}
+
+double _median(List<double> values) {
+  if (values.isEmpty) return 0;
+  final sorted = [...values]..sort();
+  final mid = sorted.length ~/ 2;
+  return sorted.length.isOdd
+      ? sorted[mid]
+      : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+typedef _Counts = ({
+  int total,
+  Map<String, int> byGroup,
+  Map<String, int> byKind,
+  Map<String, int> vectorOnlyByGroup,
+});
+
+// Where a search with a vector stopped: [shown] of the [window] merged
+// hits, the text positions after the window and after the last text hit
+// shown past it, and the vector-only ids that text paging skips.
+typedef _HybridPosition = ({
+  int generation,
+  int shown,
+  int window,
+  List<Object?> afterWindow,
+  List<Object?> afterText,
+  Set<String> skip,
+  _Counts counts,
+});
+
+// The merged first window of a search with a vector.
+final class _Window {
+  _Window({
+    required this.ids,
+    required this.text,
+    required this.vectorOnly,
+    required this.scores,
+    required this.pages,
+    required this.afterWindow,
+    required this.textMore,
+    required this.skip,
+    required this.counts,
+  });
+
+  // Merged order.
+  final List<String> ids;
+  final Map<String, SearchIndexHit> text;
+  final Map<String, VectorHit> vectorOnly;
+  final Map<String, double> scores;
+
+  // Stored page text for vector-only hits, when a pages retriever has the
+  // vectors' kind.
+  final DiskCollection? pages;
+  final List<Object?> afterWindow;
+
+  // Whether text has hits after the window.
+  final bool textMore;
+  final Set<String> skip;
+  final _Counts counts;
+
+  SearchIndexHit hit(Query query, String id) {
+    final score = scores[id]!;
+    if (text[id] case final h?) {
+      return SearchIndexHit._(
+        id: h.id,
+        kind: h.kind,
+        group: h.group,
+        page: h.page,
+        score: score,
+        matches: h.matches,
+        document: h.document,
+      );
+    }
+    final v = vectorOnly[id]!;
+    final stored = pages?.pageText(v.group, v.page) ?? const {};
+    return SearchIndexHit._(
+      id: id,
+      kind: id.substring(0, id.length - '${v.group}:${v.page}'.length - 1),
+      group: v.group,
+      page: v.page,
+      score: score,
+      matches: Map.unmodifiable({
+        for (final MapEntry(key: field, :value) in stored.entries)
+          if (query.ranges(value) case final ranges when ranges.isNotEmpty)
+            field: ranges,
+      }),
+      document: null,
+      vectorOnly: true,
+    );
+  }
+}
+
+// Takes up to [want] hits from [fetched] by rank, the first of each, then
+// the second of each, in retriever order. A hit whose id is in [skip] is
+// consumed but not returned.
+({List<SearchIndexHit> hits, List<int> taken}) _interleave(
+  List<_Fetched> fetched,
+  int want, {
+  Set<String> skip = const {},
+}) {
+  final taken = List.filled(fetched.length, 0);
+  final hits = <SearchIndexHit>[];
+  while (hits.length < want) {
+    int? best;
+    for (var i = 0; i < fetched.length; i++) {
+      if (taken[i] == fetched[i].hits.length) continue;
+      final rank = fetched[i].firstRank + taken[i];
+      if (best == null || rank < fetched[best].firstRank + taken[best]) {
+        best = i;
+      }
+    }
+    if (best == null) break;
+    final hit = fetched[best].hits[taken[best]];
+    taken[best]++;
+    if (!skip.contains(hit.id)) hits.add(hit);
+  }
+  return (hits: hits, taken: taken);
 }
 
 void _addCounts(Map<String, int> into, Map<String, int> counts) =>
@@ -371,5 +756,24 @@ final class _Pages extends Retriever {
               offset: at.offset + n,
             ),
     );
+  }
+}
+
+final class _Vectors extends Retriever {
+  const _Vectors(this.vectors, {this.kind = 'page'}) : super._();
+
+  final VectorCollection vectors;
+  final String kind;
+
+  // Vectors have no text hits; [SearchIndex] asks [_near] for a vector.
+  @override
+  _Fetched _fetch(Query query, _Scope scope, Object? position, int limit) =>
+      _Fetched.empty(position);
+
+  List<VectorHit> _near(Float32List vector, _Scope scope, int limit) {
+    if (scope.kinds case final kinds? when !kinds.contains(kind)) {
+      return const [];
+    }
+    return vectors.search(vector, groups: scope.groups, limit: limit);
   }
 }
