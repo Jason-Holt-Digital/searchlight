@@ -417,7 +417,8 @@ final class _DiskCollectionIo extends DiskCollection {
     DiskCursor? after,
   }) {
     RangeError.checkNotNegative(limit, 'limit');
-    return _whileFilesMove(() => _search(query, groups, tiers, limit, after));
+    final own = Query.parse(query.input, tokenizer: _tokenizer);
+    return _whileFilesMove(() => _search(own, groups, tiers, limit, after));
   }
 
   // A writer deletes the files its new manifest drops; a reader that still

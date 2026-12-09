@@ -187,8 +187,8 @@ final class DiskSearchResult {
 /// that lacks pages you expected.
 ///
 /// Matching follows [Query.matches]: a page matches when one of its fields
-/// satisfies the whole query. Index and query with the same analyzer: the
-/// default here is the one `Query.parse` uses by default.
+/// satisfies the whole query. [search] reads the query's text with this
+/// collection's tokenizer, whatever tokenizer parsed it.
 abstract base class DiskCollection {
   /// Only the file-backed implementation extends this class.
   @internal

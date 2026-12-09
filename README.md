@@ -204,13 +204,10 @@ void main() {
 }
 ```
 
-Watch for three subtleties when passing custom tokenizers or languages:
+Watch for two subtleties when passing custom tokenizers or languages:
 
-- `Searchlight.search` re-parses `query.input` using the database's tokenizer,
-  so indexed terms and query terms always match.
-- `DiskCollection.search` evaluates `query.clauses` as parsed. If you open a
-  `DiskCollection` with a custom `Tokenizer`, pass that same `Tokenizer` to
-  `Query.parse`.
+- `Searchlight.search` and `DiskCollection.search` re-parse `query.input`
+  with their own tokenizer, so indexed terms and query terms always match.
 - `Tokenizer(language: ...)` requires full names (`'english'`, `'german'`).
   `Searchlight.create(language: ...)` accepts full names or 11 two-letter codes
   (`en`, `de`, `es`, `fi`, `fr`, `it`, `nl`, `no`, `pt`, `ru`, `sv`).
