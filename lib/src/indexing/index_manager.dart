@@ -870,23 +870,21 @@ final class IndexManager {
         }
       }
     }
-    final queryTerms = [
-      for (final clause in query.clauses)
-        for (final token in clause.tokens) token.term,
-    ];
     switch (algorithm) {
       case SearchAlgorithm.bm25:
         break;
       case SearchAlgorithm.qps:
+        final queryTerms = [
+          for (final clause in query.clauses)
+            for (final token in clause.tokens) token.term,
+        ];
         final resultMap = <int, (double, int)>{};
         matchedDocs.forEach((prop, docs) {
           qpsSearchString(
             tokens: matchedTerms[prop]!.toList(),
-            exactTerms: [
-              ...queryTerms,
-              if (query.tokenizer.tokenizeSkipProperties.contains(prop))
-                query.tokenizer.normalizeToken(prop, query.unquotedInput),
-            ],
+            exactTerms: query.tokenizer.tokenizeSkipProperties.contains(prop)
+                ? [query.tokenizer.normalizeToken(prop, query.unquotedInput)]
+                : queryTerms,
             radixNode: indexes[prop]!.node as RadixTree,
             stats: qpsStats[prop]!,
             boostPerProp: boost[prop] ?? 1.0,

@@ -202,6 +202,43 @@ void main() {
         expect(score('fireball')[1], 13.0);
         expect(score('fireb'), isEmpty);
       });
+      test('counts each whole word in a shared bucket', () {
+        final storage = createPositionsStorage();
+        final tokenizer = Tokenizer(allowDuplicates: true);
+
+        // 45 words, so each bucket holds three: "fire fire fireball" in
+        // bucket 14, "firefly fire w0" in bucket 13.
+        insertString(
+          value: [
+            'fire fire fireball firefly fire',
+            for (var i = 0; i < 40; i++) 'w$i',
+          ].join(' '),
+          positionsStorage: storage,
+          prop: 'title',
+          internalId: 1,
+          language: null,
+          tokenizer: tokenizer,
+        );
+        insertString(
+          value: 'fireball',
+          positionsStorage: storage,
+          prop: 'title',
+          internalId: 2,
+          language: null,
+          tokenizer: tokenizer,
+        );
+
+        final results = searchTerms(
+          terms: ['fire'],
+          longer: (_) => ['fireball', 'firefly'],
+          positionsStorage: storage,
+          boostPerProp: 1,
+          docs: const {1, 2},
+        );
+
+        expect(results, {1: 2 * 14.0 + 13.0});
+      });
+
       test('scores only the given docs', () {
         final storage = createPositionsStorage();
         final tokenizer = Tokenizer(allowDuplicates: true);

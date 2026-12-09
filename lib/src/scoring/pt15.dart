@@ -103,7 +103,7 @@ Map<int, double> searchTerms({
         }
       }
       held.forEach((id, count) {
-        if (count > 0) ret[id] = (ret[id] ?? 0) + i * boostPerProp;
+        if (count > 0) ret[id] = (ret[id] ?? 0) + count * i * boostPerProp;
       });
     }
   }
