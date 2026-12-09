@@ -748,6 +748,20 @@ void main() {
             file.writeAsBytesSync(file.readAsBytesSync().sublist(0, 20)),
       };
 
+      test('a cursor from before a drop throws StateError', () {
+        final c = DiskCollection.open(dir)
+          ..replaceGroup('a', [page(1, 'dragon'), page(2, 'dragon')])
+          ..replaceGroup('b', [page(1, 'dragon')]);
+        final first = c.search(Query.parse('dragon'), limit: 1);
+        segmentOf('b', 0).deleteSync();
+
+        expect(
+          () => c.search(Query.parse('dragon'), after: first.next),
+          throwsStateError,
+        );
+        expect(foundSet(c, 'dragon'), {('a', 1), ('a', 2)});
+      });
+
       test('finishGroup over postings found damaged in the merge', () {
         DiskCollection.open(dir)
           ..replaceGroup('b', [page(1, 'dragon')])
@@ -827,18 +841,14 @@ void main() {
           expect(c.needsRebuild, isTrue);
           expect(c.groups['a']!.pages, 0);
           expect(c.groups['a']!.complete, isFalse);
-
-          // Another write keeps the drop on disk, so later opens see it.
-          c.replaceGroup('c', [page(1, 'dragon')]);
-          expect(c.needsRebuild, isTrue);
           final reopened = DiskCollection.open(dir);
           expect(reopened.needsRebuild, isTrue);
-          expect(foundSet(reopened, 'dragon'), {('b', 1), ('c', 1)});
+          expect(foundSet(reopened, 'dragon'), {('b', 1)});
 
           reopened.replaceGroup('a', [page(1, 'dragon')]);
           expect(reopened.needsRebuild, isFalse);
           expect(DiskCollection.open(dir).needsRebuild, isFalse);
-          expect(Directory('$dir/segments').listSync(), hasLength(3));
+          expect(Directory('$dir/segments').listSync(), hasLength(2));
         });
       }
     });

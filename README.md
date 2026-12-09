@@ -364,9 +364,12 @@ directory alongside a `manifest.json`.
   write finds a segment file missing or damaged, it drops only that file
   instead of crashing: the group loses that batch (or all its pages, if it was
   complete) and is no longer complete, and every other group and batch stays.
-  `needsRebuild` then stays true, in later opens too, until each affected group
-  is replaced, removed, or given its dropped batches again with `putBatch`;
-  until then `finishGroup` leaves the group incomplete.
+  The loss is recorded on disk at once, and `needsRebuild` stays true, in later
+  opens too, until each affected group is replaced, removed, or given its
+  dropped batches again with `putBatch`; until then `finishGroup` leaves the
+  group incomplete. A complete group is stored as batch 0, so putting batch 0
+  starts it over as a batched group that still needs its other batches and
+  `finishGroup`. Replace it with `replaceGroup` to restore it in one step.
 
 ```dart
 import 'package:searchlight/searchlight.dart';

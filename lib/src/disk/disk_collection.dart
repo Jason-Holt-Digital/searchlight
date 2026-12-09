@@ -78,9 +78,10 @@ final class DiskHit {
 /// Where a [DiskSearchResult] page ended. Pass it to
 /// [DiskCollection.search] as `after` for the next page.
 ///
-/// A cursor holds for the collection state that produced it. Once a write
-/// or [DiskCollection.refresh] changes that state, the collection throws
-/// [StateError] for it; search again from the first page.
+/// A cursor holds for the collection state that produced it. Once a write,
+/// [DiskCollection.refresh], or a dropped damaged file changes that state,
+/// the collection throws [StateError] for it; search again from the first
+/// page.
 @immutable
 final class DiskCursor {
   const DiskCursor._(
@@ -88,14 +89,14 @@ final class DiskCursor {
     this._score,
     this._group,
     this._page,
-    this._generation,
+    this._state,
   );
 
   final int _tier;
   final double _score;
   final String _group;
   final int _page;
-  final int _generation;
+  final String _state;
 }
 
 /// One page of search results.
@@ -106,10 +107,10 @@ final class DiskSearchResult {
     this.total,
     this.countsByGroup,
     this.next,
-    this._generation,
+    this._state,
   );
 
-  static const _empty = DiskSearchResult._([], 0, {}, null, 0);
+  static const _empty = DiskSearchResult._([], 0, {}, null, '');
 
   /// The hits on this page, best first: by tier, then score, then group,
   /// then page. Unmodifiable.
@@ -125,7 +126,7 @@ final class DiskSearchResult {
   /// The cursor for the next page, or null on the last page.
   final DiskCursor? next;
 
-  final int _generation;
+  final String _state;
 
   /// A cursor that continues after [hit], which must be one of [hits], for
   /// a caller that uses only part of this page.
@@ -133,7 +134,7 @@ final class DiskSearchResult {
     if (!hits.any((h) => identical(h, hit))) {
       throw ArgumentError.value(hit, 'hit', 'is not on this page');
     }
-    return DiskCursor._(hit.tier, hit.score, hit.group, hit.page, _generation);
+    return DiskCursor._(hit.tier, hit.score, hit.group, hit.page, _state);
   }
 }
 
@@ -256,6 +257,10 @@ final class DiskCollection {
   // write drops them on disk.
   final _damaged = <String>{};
 
+  // The state a cursor holds for: the committed manifest and the files
+  // dropped from it since.
+  String get _state => '${_manifest.generation} ${_damaged.join(' ')}';
+
   String get _manifestPath => '$directory/manifest.json';
   String get _segmentDir => '$directory/segments';
   // What decides the terms a page is indexed under. Stop words are not part
@@ -273,12 +278,13 @@ final class DiskCollection {
   ///
   /// When a segment file turns out damaged or missing, only that file is
   /// dropped: its group loses that batch, or all its pages when it was
-  /// complete, and is no longer complete. Every other file stays. The
-  /// collection's next write records the loss on disk, so later opens see
-  /// it too. This stays true until each such group is replaced, removed, or
-  /// given its dropped batches again with [putBatch]. A complete group
-  /// counts as batch 0. Until then [finishGroup] leaves the group
-  /// incomplete.
+  /// complete, and is no longer complete. Every other file stays. The loss
+  /// is recorded on disk at once, so later opens see it too. This stays
+  /// true until each such group is replaced, removed, or given its dropped
+  /// batches again with [putBatch]. Until then [finishGroup] leaves the
+  /// group incomplete. A complete group is stored as batch 0, so putting
+  /// batch 0 starts it over as a group added in batches, which still needs
+  /// its other batches and [finishGroup].
   bool get needsRebuild => _needsRebuild;
 
   /// Every group, by id. Unmodifiable.
@@ -582,8 +588,8 @@ final class DiskCollection {
   ///
   /// Blocks on file I/O. Throws [StateError] when [after] came from another
   /// state of the collection. A segment file found damaged or missing is
-  /// dropped and [needsRebuild] set; the result holds the other files'
-  /// pages.
+  /// dropped, under the write lock, and [needsRebuild] set; the result
+  /// holds the other files' pages.
   DiskSearchResult search(
     Query query, {
     Set<String>? groups,
@@ -597,7 +603,9 @@ final class DiskCollection {
 
   // A writer deletes the files its new manifest drops; a reader that still
   // holds the older manifest rereads it and tries again. A file still
-  // missing after many rereads, or a damaged one, is dropped.
+  // missing after many rereads, or a damaged one, is dropped, and the drop
+  // committed under the write lock. Writers never delete a file the latest
+  // manifest names, so one that is still named there is truly lost.
   T _whileFilesMove<T>(T Function() read) {
     for (var attempt = 1;; attempt++) {
       try {
@@ -606,11 +614,14 @@ final class DiskCollection {
         if (attempt < 10) {
           debugReaderRetries++;
           refresh();
-        } else if (!_drop(e)) {
+        } else if (_drop(e)) {
+          _write(() {});
+        } else {
           rethrow;
         }
       } on SegmentFormatException catch (e) {
         if (!_drop(e)) rethrow;
+        _write(() {});
       }
     }
   }
@@ -622,7 +633,7 @@ final class DiskCollection {
     int limit,
     DiskCursor? after,
   ) {
-    if (after != null && after._generation != _manifest.generation) {
+    if (after != null && after._state != _state) {
       throw StateError(
         'The collection changed since this cursor was made; '
         'search again from the first page',
@@ -735,10 +746,10 @@ final class DiskCollection {
               hits.last.score,
               hits.last.group,
               hits.last.page,
-              _manifest.generation,
+              _state,
             )
           : null,
-      _manifest.generation,
+      _state,
     );
   }
 
