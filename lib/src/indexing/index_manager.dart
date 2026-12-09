@@ -882,7 +882,11 @@ final class IndexManager {
         matchedDocs.forEach((prop, docs) {
           qpsSearchString(
             tokens: matchedTerms[prop]!.toList(),
-            exactTerms: queryTerms,
+            exactTerms: [
+              ...queryTerms,
+              if (query.tokenizer.tokenizeSkipProperties.contains(prop))
+                query.tokenizer.normalizeToken(prop, query.unquotedInput),
+            ],
             radixNode: indexes[prop]!.node as RadixTree,
             stats: qpsStats[prop]!,
             boostPerProp: boost[prop] ?? 1.0,
@@ -892,15 +896,17 @@ final class IndexManager {
         });
         resultMap.forEach((doc, score) => scores[doc] = score.$1);
       case SearchAlgorithm.pt15:
-        // PT15 stores every prefix of each word, so the query's own terms
-        // already reach the longer words a prefix matched.
         matchedDocs.forEach((prop, docs) {
           pt15
-              .searchString(
-                tokens: queryTerms,
+              .searchTerms(
+                terms: matchedTerms[prop]!,
+                longer: (term) => [
+                  for (final entry in positions[prop]!.withPrefix(term))
+                    if (entry.key != term) entry.key,
+                ],
                 positionsStorage: indexes[prop]!.node as pt15.PositionsStorage,
                 boostPerProp: boost[prop] ?? 1.0,
-                whereFiltersIDs: docs,
+                docs: docs,
               )
               .forEach((doc, score) => scores[doc] = scores[doc]! + score);
         });

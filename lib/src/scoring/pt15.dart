@@ -66,37 +66,47 @@ void insertString({
   }
 }
 
-/// Searches positional storage for [tokens] and returns a map of
-/// document IDs to positional scores.
+/// Scores each of [docs] by the bucket of every one of [terms] it holds
+/// as a whole word: a word in bucket `i` adds `i * boostPerProp`.
+/// Bucket 14 (first word) scores highest; bucket 0 (last word) scores 0.
 ///
-/// Score accumulation: for each token found in bucket `i`, the score
-/// contribution is `i * boostPerProp`. Bucket 14 (first token position)
-/// yields the highest score; bucket 0 (last token position) yields 0.
+/// A bucket stores every prefix of its words, so `fire` is also stored for
+/// `fireball`. [longer] returns the indexed terms longer than a term that
+/// begin with it. A document holds the term itself in a bucket when it is
+/// stored there under the term more often than under the one-letter-longer
+/// prefixes of those terms.
 ///
-/// Matches Orama's `searchString` from `plugin-pt15/algorithm.ts:165-199`.
-Map<int, double> searchString({
-  required List<String> tokens,
+/// Orama's `searchString` (`plugin-pt15/algorithm.ts:165-199`) scores the
+/// query's words as prefixes instead, which also counts longer words.
+Map<int, double> searchTerms({
+  required Iterable<String> terms,
+  required Iterable<String> Function(String term) longer,
   required PositionsStorage positionsStorage,
   required double boostPerProp,
-  Set<int>? whereFiltersIDs,
+  required Set<int> docs,
 }) {
   final ret = <int, double>{};
-
-  for (final token in tokens) {
+  for (final term in terms) {
+    final next = {
+      for (final word in longer(term)) word.substring(0, term.length + 1),
+    };
     for (var i = 0; i < maxPosition; i++) {
-      final positionStorage = positionsStorage[i];
-      final docIds = positionStorage[token];
-      if (docIds != null) {
-        for (final id in docIds) {
-          if (whereFiltersIDs != null && !whereFiltersIDs.contains(id)) {
-            continue;
-          }
-          ret[id] = (ret[id] ?? 0) + i * boostPerProp;
+      final bucket = positionsStorage[i];
+      final held = <int, int>{};
+      for (final id in bucket[term] ?? const <int>[]) {
+        if (docs.contains(id)) held[id] = (held[id] ?? 0) + 1;
+      }
+      if (held.isEmpty) continue;
+      for (final prefix in next) {
+        for (final id in bucket[prefix] ?? const <int>[]) {
+          if (held[id] case final count?) held[id] = count - 1;
         }
       }
+      held.forEach((id, count) {
+        if (count > 0) ret[id] = (ret[id] ?? 0) + i * boostPerProp;
+      });
     }
   }
-
   return ret;
 }
 
