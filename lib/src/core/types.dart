@@ -206,7 +206,7 @@ final class SearchHit {
   final Document document;
 
   /// The words the query matched, by field path, as UTF-16 ranges into
-  /// that field's text. Sorted by start, without duplicates. Only fields
+  /// that field's text. Sorted by start, non-overlapping. Only fields
   /// that satisfy the whole query appear, and only when [document] holds
   /// the indexed text at that path: a field a property resolver reads from
   /// elsewhere has no ranges. Empty when the search had no query.

@@ -36,19 +36,21 @@ All notable changes to this project will be documented in this file.
   (`putBatch`, `finishGroup`) so indexing can resume after a crash. Every
   write swaps a manifest by rename, so a crash leaves the last committed
   state. `search(Query)` matches the way `Query.matches` does, ranks by BM25
-  over the whole collection, filters by group, returns match ranges per
-  field and counts per group, and pages with a cursor that throws
-  `StateError` once the collection changes. Writes from any isolate or
-  process take a lock on `write.lock` and wait for each other; readers call
-  `refresh` to see new writes. Every call blocks on file I/O, so run it off
-  the UI isolate. A format or analyzer mismatch, or a damaged or missing
-  segment, reads as empty with `needsRebuild` set.
+  over the whole collection, filters by group, returns sorted,
+  non-overlapping match ranges per field and counts per group, and pages
+  with a cursor that throws `StateError` once the collection changes.
+  Writes from any isolate or process take a lock on `write.lock` and wait
+  for each other; readers call `refresh` to see new writes. Every call
+  blocks on file I/O, so run it off the UI isolate. A format or analyzer
+  mismatch, or a damaged or missing segment, reads as empty with
+  `needsRebuild` set.
 
 - `Searchlight.search(query:)` takes a `Query` and matches by its rules,
   using word positions the index now stores for every string field. Each
-  `SearchHit` carries `matches`, the matched words as UTF-16 ranges by
-  field, and `SearchResult` carries `countsByBook` and `countsByKind`,
-  counted by `bookId` and `kind` over the same results as `count`.
+  `SearchHit` carries `matches`, the matched words as sorted,
+  non-overlapping UTF-16 ranges by field, and `SearchResult` carries
+  `countsByBook` and `countsByKind`, counted by `bookId` and `kind` over
+  the same results as `count`.
 - `Token.stopWord`, set on stop words that `Tokenizer.analyze` keeps.
 
 ### Changed
