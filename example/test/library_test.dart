@@ -9,15 +9,21 @@ import 'package:searchlight_example/src/library.dart';
 import 'package:searchlight_pdf/searchlight_pdf.dart';
 
 final class _Pages implements PdfTextSource {
-  _Pages(this.pages);
+  _Pages(this.pages, {this.failAt});
 
   final List<String> pages;
+  final int? failAt;
+  final read = <int>[];
 
   @override
   int get pageCount => pages.length;
 
   @override
-  Future<String> loadPageText(int pageNumber) async => pages[pageNumber - 1];
+  Future<String> loadPageText(int pageNumber) async {
+    if (pageNumber == failAt) throw StateError('read failed');
+    read.add(pageNumber);
+    return pages[pageNumber - 1];
+  }
 }
 
 typedef _Open = Future<PdfPageIndex> Function(Map<String, PdfTextSource> sources);
@@ -56,6 +62,42 @@ void main() {
         'text': 'New text.',
         'alt': '',
       });
+    });
+
+    test('a run that stops early resumes under the same fingerprint',
+        () async {
+      final directory = '${temp.path}/resumed';
+      final pages = [for (var i = 1; i <= 40; i++) 'Page $i.'];
+      await expectLater(
+        disk.openBookPages(
+          {Book.fate.id: _Pages(pages, failAt: 35)},
+          (_) {},
+          directory: directory,
+        ),
+        throwsStateError,
+      );
+      final source = _Pages(pages);
+      final index = await disk.openBookPages(
+        {Book.fate.id: source},
+        (_) {},
+        directory: directory,
+      );
+      expect(source.read.first, 33);
+      expect(index.progress(Book.fate.id, pageCount: 40).complete, isTrue);
+    });
+
+    test('an index written with another analyzer is built again', () async {
+      final directory = '${temp.path}/rebuilt';
+      await PdfPageIndex.disk(directory, tokenizer: Tokenizer())
+          .index(_Pages(['Old text.']), bookId: Book.fate.id)
+          .drain<void>();
+      File('$directory/fingerprint').writeAsStringSync('');
+      final index = await disk.openBookPages(
+        {Book.fate.id: _Pages(['New text.'])},
+        (_) {},
+        directory: directory,
+      );
+      expect(index.pageText(Book.fate.id, 1)?['text'], 'New text.');
     });
   });
 }
