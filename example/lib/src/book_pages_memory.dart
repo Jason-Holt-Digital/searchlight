@@ -6,12 +6,15 @@ import 'book_pages.dart';
 /// Indexes every page of [sources] into an in-memory [Searchlight]
 /// database, for the web, where [DiskCollection] has no file system. The
 /// records carry `kind` and `bookId` enum fields, so [SearchIndex] ranks
-/// and filters them as it does pages on disk.
+/// and filters them as it does pages on disk. The web reads the pages on
+/// every launch, so it ignores [fingerprint].
 Future<BookPages> openBookPages(
   Map<String, PdfTextSource> sources,
-  void Function(String status) onStatus,
-) async {
+  void Function(String status) onStatus, {
+  String fingerprint = '',
+}) async {
   final db = Searchlight.create(
+    tokenizer: englishTokenizer(),
     schema: Schema({
       'kind': const TypedField(SchemaType.enumType),
       'bookId': const TypedField(SchemaType.enumType),

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the two openly licensed books the example app searches into
-# assets/books/. Run from example/. Needs curl, unzip, pandoc and uv.
+# assets/books/. Run from example/. Needs curl, unzip, shasum, pandoc and uv.
 #
 # SRD 5.1 is Wizards of the Coast's own PDF. The Fate Core SRD is licensed
 # only as HTML (the Fate Core PDF is "All rights reserved"), so the PDF is

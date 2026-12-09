@@ -8,12 +8,13 @@ the page.
   both openly licensed; see [assets/books/ATTRIBUTION.md](assets/books/ATTRIBUTION.md).
   The PDFs are in git but not in the published `searchlight` package. To
   rebuild them from their sources, run `sh tool/build_books.sh` from
-  `example/`; it needs curl, unzip, pandoc and uv.
+  `example/`; it needs curl, unzip, shasum, pandoc and uv.
 - On macOS (and other `dart:io` platforms) the app indexes each book once
   with `PdfBookIndexer` from
   [searchlight_pdf](https://github.com/Jason-Holt-Digital/searchlight_pdf)
   into a `DiskCollection` in the app support folder, and searches it with
-  `Retriever.pages`. Later launches reuse the index.
+  `Retriever.pages`. Later launches reuse the index until a bundled PDF's
+  sha256 changes.
 - On the web, where `DiskCollection` has no file system, it reads every page
   at launch into an in-memory `Searchlight` database with `bookId` and
   `kind` enum fields and searches it with `Retriever.records`.
@@ -47,4 +48,5 @@ flutter test
 `test/library_test.dart` runs the search over fake page text through both
 page indexes, in memory and on disk in a temporary folder: context tiers, a
 hyphenated word split across lines, a note found by a word from its middle,
-and empty pages left out.
+a stop word in the query, and empty pages left out; and that the disk index
+is rebuilt when the books change.

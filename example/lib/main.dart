@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:searchlight/searchlight.dart';
@@ -32,11 +34,14 @@ class _SearchScreenState extends State<SearchScreen> {
   final _documents = <Book, PdfDocument>{};
   Library? _library;
   String _status = 'Opening books';
+  bool _failed = false;
   Place _place = Place.library;
   SearchIndexResult? _result;
+  List<SearchIndexHit> _hits = const [];
   Duration? _elapsed;
   bool _searched = false;
   _Shown? _shown;
+  int _selection = 0;
 
   @override
   void initState() {
@@ -54,15 +59,36 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _open() async {
-    await pdfrxFlutterInitialize();
-    for (final book in Book.values) {
-      _documents[book] = await PdfDocument.openAsset(book.asset);
+    try {
+      await pdfrxFlutterInitialize();
+      final digests = <String>[];
+      for (final book in Book.values) {
+        final data = await rootBundle.load(book.asset);
+        final bytes = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
+        );
+        digests.add('${book.id} ${sha256.convert(bytes)}');
+        _documents[book] = await PdfDocument.openData(
+          bytes,
+          sourceName: 'asset:${book.asset}',
+        );
+      }
+      final pages = await openBookPages(
+        {
+          for (final MapEntry(:key, :value) in _documents.entries)
+            key.id: PdfrxTextSource(value),
+        },
+        (status) => setState(() => _status = status),
+        fingerprint: digests.join('\n'),
+      );
+      setState(() => _library = Library(pages, sampleNotes));
+    } catch (error) {
+      setState(() {
+        _status = 'Could not open the books: $error';
+        _failed = true;
+      });
     }
-    final pages = await openBookPages({
-      for (final MapEntry(:key, :value) in _documents.entries)
-        key.id: PdfrxTextSource(value),
-    }, (status) => setState(() => _status = status));
-    setState(() => _library = Library(pages, sampleNotes));
   }
 
   void _search() {
@@ -70,7 +96,10 @@ class _SearchScreenState extends State<SearchScreen> {
     if (library == null) return;
     final input = _query.text;
     if (input.trim().isEmpty) {
-      setState(() => _result = null);
+      setState(() {
+        _result = null;
+        _hits = const [];
+      });
       return;
     }
     final (result, elapsed) = library.search(input, _place.context);
@@ -80,16 +109,32 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     setState(() {
       _result = result;
+      _hits = result.hits;
       _elapsed = elapsed;
     });
   }
 
+  void _loadMore() {
+    final (result, _) = _library!.search(
+      _query.text,
+      _place.context,
+      after: _result!.next,
+    );
+    setState(() {
+      _result = result;
+      _hits = [..._hits, ...result.hits];
+    });
+  }
+
   Future<void> _show(SearchIndexHit hit) async {
+    final selection = ++_selection;
     final book = Book.byId(hit.bookId);
     final page = hit.page;
     final marks = book != null && page != null && hit.kind == 'page'
         ? await pageMarks(_documents[book]!.pages[page - 1], hit.matches)
         : const <PdfRect>[];
+    // A page's marks can arrive after a later selection.
+    if (selection != _selection) return;
     setState(() => _shown = (hit: hit, marks: marks));
   }
 
@@ -163,19 +208,27 @@ class _SearchScreenState extends State<SearchScreen> {
                 ? 'Pages and notes ready'
                 : '${result.total} hits in '
                       '${(_elapsed!.inMicroseconds / 1000).toStringAsFixed(1)} ms'
-                      '${_tierCounts(result)}',
+                      '${_tierCounts(_hits)}',
             style: theme.textTheme.bodySmall,
           ),
-          if (library == null) const LinearProgressIndicator(),
+          if (library == null && !_failed) const LinearProgressIndicator(),
           const SizedBox(height: 8),
           Expanded(
             child: result == null || library == null
                 ? const SizedBox.shrink()
                 : ListView.separated(
-                    itemCount: result.hits.length,
+                    itemCount: _hits.length + (result.next == null ? 0 : 1),
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, i) {
-                      final hit = result.hits[i];
+                      if (i == _hits.length) {
+                        return TextButton(
+                          onPressed: _loadMore,
+                          child: Text(
+                            'Load more (${_hits.length} of ${result.total})',
+                          ),
+                        );
+                      }
+                      final hit = _hits[i];
                       return _HitTile(
                         hit: hit,
                         fields: library.fieldsOf(hit),
@@ -270,10 +323,10 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
-/// How many shown hits fall in each tier, as " · 12 This book · 3 Library".
-String _tierCounts(SearchIndexResult result) {
+/// How many of [hits] fall in each tier, as " · 12 This book · 3 Library".
+String _tierCounts(List<SearchIndexHit> hits) {
   final counts = <ContextTier, int>{};
-  for (final hit in result.hits) {
+  for (final hit in hits) {
     counts.update(hit.tier, (n) => n + 1, ifAbsent: () => 1);
   }
   return [
@@ -342,49 +395,68 @@ class _HitText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final maxLines = this.maxLines;
+    if (maxLines == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final field in const ['title', 'body'])
+            if (fields[field] case final text?)
+              Text.rich(
+                TextSpan(children: _marked(text, hit.matches[field], 0)),
+                style: field == 'title'
+                    ? Theme.of(context).textTheme.titleMedium
+                    : null,
+              ),
+        ],
+      );
+    }
     final field = ['title', 'body', 'text', 'alt'].firstWhere(
       (f) => hit.matches[f]?.isNotEmpty ?? false,
       orElse: () => fields.containsKey('body') ? 'body' : 'text',
     );
     final text = fields[field] ?? '';
     final ranges = hit.matches[field] ?? const [];
-    final from = maxLines == null || ranges.isEmpty
+    final from = ranges.isEmpty
         ? 0
         : (ranges.first.start - 60).clamp(0, text.length);
-    final mark = TextStyle(
-      backgroundColor: const Color(0x66FFC400),
-      fontWeight: FontWeight.bold,
-    );
-    final spans = <TextSpan>[
-      // `alt` holds only the halves of words split across lines.
-      if (field == 'alt')
-        const TextSpan(text: 'Split across a line: ')
-      else if (from > 0)
-        const TextSpan(text: '…'),
-    ];
-    var at = from;
-    for (final r in ranges) {
-      if (r.start < at) continue;
-      spans
-        ..add(TextSpan(text: text.substring(at, r.start)))
-        ..add(TextSpan(text: text.substring(r.start, r.end), style: mark));
-      at = r.end;
-    }
-    spans.add(TextSpan(text: text.substring(at)));
-    final title = fields['title'];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (maxLines == null && title != null && field != 'title')
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-        Text.rich(
-          TextSpan(children: spans),
-          maxLines: maxLines,
-          overflow: maxLines == null ? null : TextOverflow.ellipsis,
-        ),
-      ],
+    return Text.rich(
+      TextSpan(
+        children: [
+          // `alt` holds only the halves of words split across lines.
+          if (field == 'alt')
+            const TextSpan(text: 'Split across a line: ')
+          else if (from > 0)
+            const TextSpan(text: '…'),
+          ..._marked(text, ranges, from),
+        ],
+      ),
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
     );
   }
+}
+
+/// [text] from [from] on, with [ranges] marked.
+List<TextSpan> _marked(
+  String text,
+  List<({int start, int end})>? ranges,
+  int from,
+) {
+  const mark = TextStyle(
+    backgroundColor: Color(0x66FFC400),
+    fontWeight: FontWeight.bold,
+  );
+  final spans = <TextSpan>[];
+  var at = from;
+  for (final r in ranges ?? const <({int start, int end})>[]) {
+    if (r.start < at) continue;
+    spans
+      ..add(TextSpan(text: text.substring(at, r.start)))
+      ..add(TextSpan(text: text.substring(r.start, r.end), style: mark));
+    at = r.end;
+  }
+  return spans..add(TextSpan(text: text.substring(at)));
 }
 
 const _attribution =

@@ -6,6 +6,7 @@ import 'book_pages.dart';
 final class Library {
   Library(this.pages, List<Map<String, Object?>> notes)
     : _notes = Searchlight.create(
+        tokenizer: englishTokenizer(),
         schema: Schema({
           'kind': const TypedField(SchemaType.enumType),
           'bookId': const TypedField(SchemaType.enumType),
@@ -23,10 +24,20 @@ final class Library {
   late final SearchIndex _index;
 
   /// The hits for [input], ranked by [context], with the time the search
-  /// took.
-  (SearchIndexResult, Duration) search(String input, SearchContext context) {
+  /// took. Pass the previous result's [SearchIndexResult.next] as [after]
+  /// for the following hits.
+  (SearchIndexResult, Duration) search(
+    String input,
+    SearchContext context, {
+    SearchIndexCursor? after,
+  }) {
     final watch = Stopwatch()..start();
-    final result = _index.search(Query.parse(input), context, limit: 100);
+    final result = _index.search(
+      Query.parse(input),
+      context,
+      limit: 100,
+      after: after,
+    );
     return (result, watch.elapsed);
   }
 

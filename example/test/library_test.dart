@@ -37,6 +37,27 @@ void main() {
       (sources) =>
           disk.openBookPages(sources, (_) {}, directory: '${temp.path}/pages'),
     );
+
+    test('books with another fingerprint are indexed again', () async {
+      Future<BookPages> open(String text, String fingerprint) =>
+          disk.openBookPages(
+            {
+              Book.fate.id: _Pages([text]),
+            },
+            (_) {},
+            fingerprint: fingerprint,
+            directory: '${temp.path}/pages',
+          );
+      await open('Old text.', 'a');
+      expect((await open('New text.', 'a')).pageText(Book.fate.id, 1), {
+        'text': 'Old text.',
+        'alt': '',
+      });
+      expect((await open('New text.', 'b')).pageText(Book.fate.id, 1), {
+        'text': 'New text.',
+        'alt': '',
+      });
+    });
   });
 }
 
@@ -88,6 +109,20 @@ void _searchTests(_Open open) {
     final hits = search('fear', Place.library);
     expect(hits, hasLength(6));
     expect(hits.every((h) => h.tier == ContextTier.library), isTrue);
+  });
+
+  test('a stop word in the query need not match', () {
+    expect(
+      {for (final h in search('fear of', Place.library)) h.id},
+      {
+        'page:fate:1',
+        'page:srd:2',
+        'note:session-3',
+        'note:frightened',
+        'note:compel',
+        'note:villain',
+      },
+    );
   });
 
   test('a hyphenated word split across lines matches both halves', () {
