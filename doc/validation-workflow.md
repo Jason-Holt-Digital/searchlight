@@ -11,6 +11,7 @@ From the repository root:
 dart analyze
 dart format --set-exit-if-changed .
 dart test
+dart test -p node test/web_test.dart
 dart run tool/searchbench/bin/searchbench.dart check --corpus tool/searchbench/corpus
 dart pub publish --dry-run
 ```
@@ -195,48 +196,7 @@ Committed public-safe data:
 - `test/fixtures/search_corpus.json`
 - `test/fixtures/search_expectations.json`
 
-Local private data:
-
-- `.local/source/`
-- `.local/generated_search_corpus.json`
-- `.local/generated_search_snapshot.json`
-
 Only public-safe fixture data should be committed.
-
-## What Each Validation Path Proves
-
-- public fixture corpus:
-  committed safe records that prove the default in-memory indexing path
-- local generated corpus:
-  generated extracted records that prove your extraction output before
-  persistence
-- local generated snapshot:
-  generated persisted index data that proves the restore path you will usually
-  prefer in production
-
-The example app is designed to make those three paths easy to compare.
-
-## Generate Local Validation Assets
-
-From the repository root:
-
-```bash
-dart run example/tool/build_validation_assets.dart
-```
-
-The tool:
-
-1. reads markdown files from `.local/source/`
-2. converts them into records with `url`, `title`, `content`, `type`, and
-   `group`
-3. builds a Searchlight index from those records
-4. writes both a raw corpus JSON file and a persisted snapshot JSON file
-
-The generator always writes those files to the package-root `.local/`
-directory, even when you run it from `example/`.
-
-Then copy the generated files into `example/assets/local/` if you want to run
-the Flutter validation app with those local assets.
 
 ## Validate in Tests
 
@@ -254,32 +214,15 @@ Integration coverage includes:
 
 - fixture loading and schema validation
 - search behavior against the public corpus
-- local asset generation and snapshot round-tripping
 
 ## Validate in the Example App
 
-From `example/`:
-
-```bash
-flutter pub get
-flutter analyze
-flutter run -d chrome
-```
-
-The example app can validate:
-
-- raw fixture corpus loading
-- desktop folder indexing from live `.md` files on macOS, Windows, and Linux
-- local generated corpus loading
-- local generated snapshot restore
-- excerpt match computation over search hits through `searchlight_highlight`
-
-See [example/README.md](../example/README.md) for the manual verification
-checklist inside the app.
-
-For desktop folder validation on macOS:
+The example app searches two PDF rulebooks and a few notes through
+`SearchIndex`, with a picker for the reader's context, and marks the
+matched words on the page. See [example/README.md](../example/README.md).
 
 ```bash
 cd example
 flutter run -d macos
+flutter run -d web-server
 ```

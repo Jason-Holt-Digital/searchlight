@@ -7,6 +7,7 @@ reference/
 !.companions/.gitkeep
 .DS_Store
 build/
+!.agents/skills/build/
 pubspec.lock
 findings.md
 progress.md

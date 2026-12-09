@@ -1,25 +1,29 @@
 name: searchlight_example
-description: "Searchlight validation example app."
+description: "Searches two PDF rulebooks and a few notes with Searchlight."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.3.0
 
 environment:
   sdk: ^3.11.4
 
 dependencies:
-  cupertino_icons: ^1.0.8
-  file_selector: ^1.0.3
+  crypto: ^3.0.6
   flutter:
     sdk: flutter
-  flutter_markdown_plus: ^1.0.3
   material_ui: ^1.13.0
-  path: ^1.9.1
+  path_provider: ^2.1.5
+  pdfrx: ^3.6.0
   searchlight:
     path: ..
-  searchlight_highlight:
+  searchlight_pdf:
     git:
-      url: https://github.com/kingdomseed/searchlight_highlight.git
-      ref: main
+      url: https://github.com/Jason-Holt-Digital/searchlight_pdf.git
+      ref: 9ba60612fe8e66d530d249f517587f775f29764c
+
+# searchlight_pdf pins searchlight by git ref; build against this checkout.
+dependency_overrides:
+  searchlight:
+    path: ..
 
 dev_dependencies:
   flutter_test:
@@ -29,6 +33,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/search_corpus.json
-    - assets/local/generated_search_corpus.json
-    - assets/local/generated_search_snapshot.json
+    - assets/books/fate-core-srd.pdf
+    - assets/books/srd-5.1.pdf

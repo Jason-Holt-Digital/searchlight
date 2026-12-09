@@ -3,6 +3,10 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
+/// Does nothing on platforms with `dart:io` and `dart:ffi`; the web
+/// stand-in throws [UnsupportedError].
+void checkFileSystem() {}
+
 /// Runs [body] while holding an exclusive lock on the file at [path],
 /// creating the file when missing. Blocks while any other holder, in this
 /// isolate, another isolate, or another process, has the lock.

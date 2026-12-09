@@ -13,3 +13,5 @@ reference/
 tools/
 tool/searchbench/
 test/tool/
+# 4 MB of PDFs; example/tool/build_books.sh rebuilds them.
+example/assets/books/*.pdf

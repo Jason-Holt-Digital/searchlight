@@ -54,9 +54,16 @@ library.
 
 ## Platform Support
 
-`searchlight` is a pure Dart package. It works anywhere Dart runs, including
-Flutter mobile, desktop, and web. The core package does not include
-platform-channel code or platform-specific subpackages.
+`searchlight` is a pure Dart package with no platform-channel code. The
+in-memory engine (`Searchlight`, `Query`, and `SearchIndex` over
+`Retriever.records`) works anywhere Dart runs, including the web.
+
+`DiskCollection` and `FileStorage` need a file system and run only where
+`dart:io` does: Flutter mobile and desktop, and the Dart VM. On the web
+they compile, but `DiskCollection.open` and `FileStorage` calls throw
+`UnsupportedError`. There, keep page text as records in a `Searchlight`
+database with `bookId` and `kind` enum fields and search it through
+`Retriever.records`, as the example app does.
 
 ## Start Here
 
@@ -64,7 +71,7 @@ platform-channel code or platform-specific subpackages.
   app architecture.
 - Read [doc/validation-workflow.md](doc/validation-workflow.md) for the
   canonical repository validation sequence.
-- Open [example/README.md](example/README.md) for the Flutter validation app.
+- Open [example/README.md](example/README.md) for the Flutter example app.
 
 ## What It Provides
 
@@ -193,8 +200,7 @@ extract the text first.
 In this repository specifically:
 
 - the core package accepts records and snapshots only
-- the validation example's live folder mode currently reads `.md` files only
-- the validation assets are JSON corpus and JSON snapshot files
+- the example app reads PDFs through `searchlight_pdf` and `pdfrx`
 
 ## Choose the Right Runtime Pattern
 
@@ -477,30 +483,18 @@ Example pattern:
 
 The package includes a practical reference implementation:
 
-- `example/` shows a Flutter validation app for fixture, snapshot, and
-  desktop-folder indexing flows
-- `example/tool/build_validation_assets.dart` shows a simple
-  extraction-to-index flow used by the example
+- `example/` is a Flutter app for macOS and the web that indexes two PDF
+  rulebooks, searches them and a few notes through `SearchIndex` from a
+  book, a Set or the library, and marks the matched words on the page; see
+  [example/README.md](example/README.md)
 - `tool/searchbench/` checks results against golden queries and measures
   build, open, query and memory on a corpus of book page text
+- `test/fixtures/` holds public-safe fixture data; see
+  [test/fixtures/README.md](test/fixtures/README.md)
 
-For a fuller walkthrough, see [doc/app-integration.md](doc/app-integration.md).
-
-## Validation Example
-
-The package includes a validation workflow with:
-
-- Public-safe fixture data under `test/fixtures/`
-- An example-owned local-only `.local/` corpus flow for private validation
-- A Flutter example app that can load either raw records or a persisted
-  snapshot
-
-See:
-
-- [example/README.md](example/README.md)
-- [test/fixtures/README.md](test/fixtures/README.md)
-- [doc/README.md](doc/README.md)
-- [doc/validation-workflow.md](doc/validation-workflow.md)
+For a fuller walkthrough, see [doc/app-integration.md](doc/app-integration.md),
+[doc/README.md](doc/README.md) and
+[doc/validation-workflow.md](doc/validation-workflow.md).
 
 ## Search Verification
 
