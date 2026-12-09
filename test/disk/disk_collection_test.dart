@@ -66,7 +66,14 @@ void main() {
         c.search(Query.parse('"runs"', tokenizer: plain)).hits.single.page,
         1,
       );
-      expect(c.search(Query.parse('the', tokenizer: plain)).hits, hasLength(1));
+
+      final literal = DiskCollection.open('$dir-plain', tokenizer: plain)
+        ..replaceGroup('book', [
+          page(1, 'The wolves were running.'),
+          page(2, 'Wolves run.'),
+        ]);
+      expect(found(literal, '"running"'), [('book', 1)]);
+      expect(found(literal, '"wolves run"'), [('book', 2)]);
     });
 
     test('match ranges that overlap merge into one', () {
