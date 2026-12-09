@@ -57,6 +57,18 @@ void main() {
       });
     });
 
+    test('reads the query with its own tokenizer', () {
+      final c = DiskCollection.open(dir)
+        ..replaceGroup('book', [page(1, 'The wolves were running.')]);
+
+      final plain = Tokenizer();
+      expect(
+        c.search(Query.parse('"runs"', tokenizer: plain)).hits.single.page,
+        1,
+      );
+      expect(c.search(Query.parse('the', tokenizer: plain)).hits, hasLength(1));
+    });
+
     test('match ranges that overlap merge into one', () {
       final c = DiskCollection.open(dir)
         ..replaceGroup('book', [page(1, 'boards-basics and bats')]);
