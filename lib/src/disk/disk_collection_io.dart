@@ -413,6 +413,47 @@ final class _DiskCollectionIo extends DiskCollection {
   }
 
   @override
+  List<int> pageNumbers(String group) => _whileFilesMove(() {
+    final pages = <int>[];
+    for (final file in _manifest.groups[group]?.files.values ?? <_File>[]) {
+      final segment = _reader(file);
+      for (var doc = 0; doc < segment.docCount; doc++) {
+        pages.add(segment.page(doc));
+      }
+    }
+    return pages..sort();
+  });
+
+  @override
+  Map<int, Map<String, String>> readPages(String group, Iterable<int> pages) {
+    final wanted = pages.toSet();
+    return _whileFilesMove(() {
+      final found = <int, Map<String, String>>{};
+      for (final file in _manifest.groups[group]?.files.values ?? <_File>[]) {
+        final segment = _reader(file);
+        final docs = [
+          for (var doc = 0; doc < segment.docCount; doc++)
+            if (wanted.contains(segment.page(doc))) doc,
+        ];
+        if (docs.isEmpty) continue;
+        final handle = File(segment.path).openSync();
+        try {
+          for (final doc in docs) {
+            found[segment.page(doc)] = Map.unmodifiable(
+              segment.readStored(handle, doc),
+            );
+          }
+        } finally {
+          handle.closeSync();
+        }
+      }
+      return {
+        for (final page in found.keys.toList()..sort()) page: found[page]!,
+      };
+    });
+  }
+
+  @override
   DiskSearchResult search(
     Query query, {
     Set<String>? groups,

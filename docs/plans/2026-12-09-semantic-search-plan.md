@@ -400,11 +400,11 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
 
 ## SEM-P: batch page reads in searchlight_pdf
 
-- [ ] Depends on: searchlight_pdf 0.2.0 released.
-- [ ] Files: `lib/src/page_index.dart`, `lib/src/disk_page_index_io.dart`, searchlight `lib/src/disk/` (an additive `pageNumbers` and `readPages` on DiskCollection), tests in both.
-- [ ] Change: `PdfPageIndex.pages(bookId)` lists stored page numbers; `readPages(bookId, pages)` returns each page's `text`, opening each segment file once.
-- [ ] Unit: equals `pageText` for every page of a fixture book; blank pages are absent.
-- [ ] Perf: reading the 663-page TBE rulebook in 32-page batches under 1 s on the Mac mini.
+- [x] Depends on: searchlight_pdf 0.2.0 released.
+- [x] Files: `lib/src/page_index.dart`, `lib/src/disk_page_index_io.dart`, searchlight `lib/src/disk/` (an additive `pageNumbers` and `readPages` on DiskCollection), tests in both. Two PRs: searchlight first, then searchlight_pdf, which resolves searchlight from git `main` through a `dependency_overrides` entry until SEM-EX publishes searchlight 0.4.2 and removes it.
+- [x] Change: `PdfPageIndex.pages(bookId)` lists stored page numbers; `readPages(bookId, pages)` returns each page's `text`, opening each segment file once.
+- [x] Unit: equals `pageText` for every page of a fixture book; blank pages are absent.
+- [x] Perf: reading the 663-page TBE rulebook in 32-page batches under 1 s on the Mac mini. Result: 3.8 ms for its 659 stored pages (median of 5 AOT runs, range 3.6 to 6.1 ms), against 11.6 ms through `pageText` (searchlight_pdf `tool/read_pages_perf.dart`).
 
 ## SEM-3: E5Tokenizer
 

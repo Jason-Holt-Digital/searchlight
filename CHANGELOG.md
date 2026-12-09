@@ -20,6 +20,9 @@ All notable changes to this project will be documented in this file.
   top hits above pages only vectors found. `SearchIndexHit.vectorOnly` and
   `SearchIndexResult.vectorOnlyByGroup` mark and count those pages. Without
   a vector, `search` returns exactly what it did before.
+- `DiskCollection.pageNumbers(group)` and `DiskCollection.readPages(group,
+  pages)`: list a group's stored pages and read many pages' stored text,
+  opening each segment file once.
 
 ## [0.4.1] - 2026-12-09
 
