@@ -1,4 +1,5 @@
 import 'package:searchlight/searchlight.dart';
+import 'package:searchlight_pdf/searchlight_pdf.dart';
 
 import 'book_pages.dart';
 
@@ -22,7 +23,7 @@ final class Library {
     ]);
   }
 
-  final BookPages pages;
+  final PdfPageIndex pages;
   final Searchlight _notes;
   late final SearchIndex _index;
 

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:searchlight/searchlight.dart';
-import 'package:searchlight_example/src/book_pages.dart' show BookPages;
 import 'package:searchlight_example/src/book_pages_disk.dart' as disk;
 import 'package:searchlight_example/src/book_pages_memory.dart' as memory;
 import 'package:searchlight_example/src/books.dart';
@@ -21,7 +20,7 @@ final class _Pages implements PdfTextSource {
   Future<String> loadPageText(int pageNumber) async => pages[pageNumber - 1];
 }
 
-typedef _Open = Future<BookPages> Function(Map<String, PdfTextSource> sources);
+typedef _Open = Future<PdfPageIndex> Function(Map<String, PdfTextSource> sources);
 
 void main() {
   group(
@@ -39,7 +38,7 @@ void main() {
     );
 
     test('books with another fingerprint are indexed again', () async {
-      Future<BookPages> open(String text, String fingerprint) =>
+      Future<PdfPageIndex> open(String text, String fingerprint) =>
           disk.openBookPages(
             {
               Book.fate.id: _Pages([text]),

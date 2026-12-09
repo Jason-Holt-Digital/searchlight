@@ -641,11 +641,11 @@ void searchLibrary(String pagesDir) {
 | `FileStorage` | Supported | Compiles; `save` and `load` complete with `UnsupportedError` |
 | `DiskCollection` and `Retriever.pages` | Supported (blocking I/O) | Compiles; `DiskCollection.open` throws `UnsupportedError` |
 
-To share one `SearchIndex` across native and web, swap page storage behind a
-conditional import (`if (dart.library.js_interop)`). On native platforms, index
-pages into a `DiskCollection` and pass `Retriever.pages`. On the web, insert
-page records (`kind: 'page'`, `bookId`, `page`, `text`) into a `Searchlight`
-database and pass `Retriever.records`. See
+To share one `SearchIndex` across native and web for PDF pages, use
+`searchlight_pdf`'s `PdfPageIndex`, with `PdfPageIndex.disk` on native platforms
+and `PdfPageIndex.memory` on the web, chosen behind a conditional import
+(`if (dart.library.js_interop)`). Both give the same hits through
+`pages.retriever`. See
 [`example/lib/src/book_pages.dart`](example/lib/src/book_pages.dart) for a
 working implementation.
 
