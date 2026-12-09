@@ -74,8 +74,9 @@ DiskCollection openDiskCollection(
 
 const _emptyResult = DiskSearchResult.internal([], 0, {}, null, '');
 
-final class _DiskCollectionIo implements DiskCollection {
-  _DiskCollectionIo(this.directory, this._tokenizer, this._files);
+final class _DiskCollectionIo extends DiskCollection {
+  _DiskCollectionIo(this.directory, this._tokenizer, this._files)
+      : super.internal();
 
   @override
   final String directory;

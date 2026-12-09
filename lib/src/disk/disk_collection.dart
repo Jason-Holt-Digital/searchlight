@@ -127,7 +127,7 @@ final class DiskSearchResult {
     this.total,
     this.countsByGroup,
     this.next,
-    this.state,
+    this._state,
   );
 
   /// The hits on this page, best first: by tier, then score, then group,
@@ -144,9 +144,7 @@ final class DiskSearchResult {
   /// The cursor for the next page, or null on the last page.
   final DiskCursor? next;
 
-  /// The collection state the result was read from.
-  @internal
-  final String state;
+  final String _state;
 
   /// A cursor that continues after [hit], which must be one of [hits], for
   /// a caller that uses only part of this page.
@@ -159,7 +157,7 @@ final class DiskSearchResult {
       hit.score,
       hit.group,
       hit.page,
-      state,
+      _state,
     );
   }
 }
@@ -191,7 +189,11 @@ final class DiskSearchResult {
 /// Matching follows [Query.matches]: a page matches when one of its fields
 /// satisfies the whole query. Index and query with the same analyzer: the
 /// default here is the one `Query.parse` uses by default.
-abstract interface class DiskCollection {
+abstract base class DiskCollection {
+  /// Only the file-backed implementation extends this class.
+  @internal
+  DiskCollection.internal();
+
   /// Opens the collection in [directory], creating it when missing. Text is
   /// analyzed with [tokenizer], by default English with stemming.
   ///
