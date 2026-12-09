@@ -21,10 +21,6 @@ dependencies:
   unorm_dart: ^0.3.2
 
 dev_dependencies:
-  searchlight_highlight:
-    git:
-      url: https://github.com/Jason-Holt-Digital/searchlight_highlight.git
-      ref: main
   # 3.x bundles SQLite through build hooks, which `dart compile exe` rejects.
   sqlite3: ^2.9.0
   test: ^1.25.0
