@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:searchlight/src/search/match_ranges.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
 
 /// Words that a match must hold at fixed distances from each other: a quoted
@@ -28,23 +29,28 @@ final class QueryClause {
   @override
   String toString() => 'QueryClause($tokens${prefix ? ', prefix' : ''})';
 
-  bool _matches(Map<int, List<String>> termsAt) {
+  // Each place [tokensAt] holds this clause, as the tokens that matched
+  // its words there.
+  Iterable<List<Token>> _occurrences(Map<int, List<Token>> tokensAt) sync* {
     final first = tokens.first.position;
     final last = tokens.length - 1;
-    bool same(int i, String term) => prefix && i == last
-        ? term.startsWith(tokens[i].term)
-        : term == tokens[i].term;
-    bool hasAt(int position, int i) =>
-        termsAt[position]?.any((term) => same(i, term)) ?? false;
+    bool same(int i, Token token) => prefix && i == last
+        ? token.term.startsWith(tokens[i].term)
+        : token.term == tokens[i].term;
 
-    for (final start in termsAt.keys) {
+    for (final start in tokensAt.keys) {
+      final found = <Token>[];
       var all = true;
       for (var i = 0; i < tokens.length && all; i++) {
-        all = hasAt(start + tokens[i].position - first, i);
+        final before = found.length;
+        for (final token in tokensAt[start + tokens[i].position - first] ??
+            const <Token>[]) {
+          if (same(i, token)) found.add(token);
+        }
+        all = found.length > before;
       }
-      if (all) return true;
+      if (all) yield found;
     }
-    return false;
   }
 }
 
@@ -149,11 +155,32 @@ final class Query {
   /// Whether [text] satisfies every clause. An empty query matches nothing.
   bool matches(String text) {
     if (clauses.isEmpty) return false;
-    final termsAt = <int, List<String>>{};
+    final tokensAt = _tokensAt(text);
+    return clauses.every((c) => c._occurrences(tokensAt).isNotEmpty);
+  }
+
+  /// The UTF-16 ranges of [text] that any clause matches, sorted by start,
+  /// with overlapping ranges merged.
+  ///
+  /// Unlike [matches], a clause's ranges count even when another clause
+  /// has no match in [text], so an excerpt keeps the matches it holds.
+  /// Words are read with the tokenizer that parsed the query.
+  List<({int start, int end})> ranges(String text) {
+    if (clauses.isEmpty) return const [];
+    final tokensAt = _tokensAt(text);
+    return sortedRanges([
+      for (final clause in clauses)
+        for (final occurrence in clause._occurrences(tokensAt))
+          for (final token in occurrence) (token.start, token.end),
+    ]);
+  }
+
+  Map<int, List<Token>> _tokensAt(String text) {
+    final tokensAt = <int, List<Token>>{};
     for (final token in _tokenizer.analyze(text, keepStopWords: true)) {
-      (termsAt[token.position] ??= []).add(token.term);
+      (tokensAt[token.position] ??= []).add(token);
     }
-    return clauses.every((clause) => clause._matches(termsAt));
+    return tokensAt;
   }
 
   @override
