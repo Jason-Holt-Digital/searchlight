@@ -11,24 +11,31 @@ It runs locally without a server, platform channels, or bundled native binaries,
 with five direct dependencies (`cbor`, `ffi`, `meta`, `snowball_stemmer`,
 `unorm_dart`).
 
-Every layer shares one query parser (`Query`) and one text analyzer
-(`Tokenizer`), so queries like `"magic missile"` or `grid-based` match the same
+All four layers share one query parser (`Query`) and one text analyzer
+(`Tokenizer`). Queries such as `"magic missile"` or `grid-based` match the same
 way across plain strings, in-memory structured records (`Searchlight`),
-crash-safe on-disk segment storage (`DiskCollection`), and multi-source
-search filtered by group and kind (`SearchIndex`).
+crash-safe on-disk segments (`DiskCollection`), and multi-source search filtered
+by group and kind (`SearchIndex`).
 
 ## Choosing an API
 
 | Use case | API | Platforms |
 | --- | --- | --- |
-| Filter an in-memory list of strings (titles, tags, bookmarks) | `Query.parse` + `Query.matches` | All Dart platforms (including web) |
-| Search structured records with filters, facets, sorting, grouping, or snapshots | `Searchlight` | All Dart platforms (including web) |
-| Search large page corpora on disk (books, manuals, thousands of pages) | `DiskCollection` | Native only (`dart:io` + `dart:ffi`); blocking I/O |
+| Filter or mark matches in in-memory strings (titles, tags, bookmarks) | `Query.parse` + `Query.matches` / `Query.ranges` | All Dart platforms (including web) |
+| Search structured records with filters, facets, sorting, grouping, pinning, or snapshots | `Searchlight` | All Dart platforms (including web) |
+| Search large page corpora on disk (books, manuals, thousands of pages) | `DiskCollection` | Native only (`dart:io` and `dart:ffi`); blocking I/O |
 | Search across multiple stores, filtered by group (such as a book) and kind | `SearchIndex` | Records on all platforms; disk pages native only |
 
 ## Installation
 
-Requires Dart `^3.3.0`.
+Requires Dart `^3.3.0`. Add `searchlight` to `pubspec.yaml`.
+
+```yaml
+dependencies:
+  searchlight: ^0.4.0
+```
+
+Add it from the command line instead.
 
 ```bash
 dart pub add searchlight
@@ -37,16 +44,12 @@ dart pub add searchlight
 flutter pub add searchlight
 ```
 
-Import the single public entrypoint:
-
-```dart
-import 'package:searchlight/searchlight.dart';
-```
+Import `package:searchlight/searchlight.dart`, the single public library.
 
 ## Quick Start
 
-Create an in-memory `Searchlight` database, insert structured records, search
-with `Query.parse`, and slice matched word ranges straight from `hit.matches`:
+Create an in-memory `Searchlight` database, insert records, search with
+`Query.parse`, and slice matched UTF-16 ranges from `hit.matches`.
 
 ```dart
 import 'package:searchlight/searchlight.dart';
@@ -93,33 +96,33 @@ void main() {
 
 ### Tokenizer Defaults
 
-Each entry point has its own default analyzer settings:
+Each entry point sets its own default analyzer options.
 
 | Entry point | Default `language` | Default `stemming` | Default stop words |
 | --- | --- | --- | --- |
 | `Query.parse` | `'english'` | `true` | Built-in English |
-| `DiskCollection.open` | `'english'` | `true` | Built-in English (indexed with stop words kept) |
+| `DiskCollection.open` | `'english'` | `true` | Built-in English (pages indexed with stop words kept) |
 | `Searchlight.create` | `'english'` | `false` | None |
 | `Tokenizer()` | `'english'` | `false` | None |
 
 Pass `tokenizer: Tokenizer(stemming: true, useDefaultStopWords: true)` to
-`Searchlight.create` when you want `Searchlight`, `Query.parse`, and
-`DiskCollection.open` to match identically. The tokenizer is the only way to
-configure text analysis, and snapshots record it. A custom `stemmer` function
-cannot be recorded, so `toJson`, `serialize` and `persist` throw
+`Searchlight.create` so `Searchlight`, `Query.parse`, and `DiskCollection.open`
+match identically. `tokenizer` is the only text-analysis parameter on
+`Searchlight.create`, and snapshots record it. A custom `stemmer` callback
+cannot be recorded. `toJson`, `serialize`, and `persist` throw
 `SerializationException` for it, and `DiskCollection.open` throws
-`ArgumentError` for it or for skip properties.
+`ArgumentError` for a custom `stemmer` or skip properties.
 
 ## Queries and Text Analysis
 
 ### Query Rules (`Query.parse`)
 
 `Query.parse(input, {Tokenizer? tokenizer})` parses user input into
-`QueryClause` entries evaluated identically by `Query.matches`,
-`Searchlight.search`, `DiskCollection.search`, and `SearchIndex.search`:
+`QueryClause` entries evaluated identically by `Query.matches`, `Query.ranges`,
+`Searchlight.search`, `DiskCollection.search`, and `SearchIndex.search`.
 
-- **Every word is required.** A document or page matches when **at least one
-  field** satisfies every clause.
+- **Every word is required.** A document or page matches when at least one field
+  satisfies every clause.
 - **Quoted text is a phrase.** Straight (`"..."`) or curly (`“...”`) quotes
   require words in order at the same spacing (dropped stop words still advance
   word position). An unclosed quote runs to the end of input.
@@ -137,12 +140,16 @@ cannot be recorded, so `toJson`, `serialize` and `persist` throw
   `owlbear` and `s`.
 - **Stop words drop out unless they make up the entire query.** A query like
   `the` or `a` searches for that exact word with no prefix.
-- **Blank or punctuation-only input produces an empty query** (`query.isEmpty`
-  is `true`), which matches nothing.
+- **Blank or punctuation-only input produces an empty query.** `query.isEmpty`
+  is `true`, and an empty query matches nothing.
 
-### Matching Strings Without an Index (`Query.matches`)
+### Matching Strings and Finding Ranges (`Query.matches`, `Query.ranges`)
 
-Use `Query.matches` directly on strings you already have in memory:
+Call `Query.matches` on strings in memory without maintaining an index. Call
+`Query.ranges` to get sorted, merged UTF-16 ranges of matched words using the
+same tokenizer, including stemmed and diacritic-folded forms. Unlike `matches`,
+`ranges` includes matches for any clause even when another clause does not match
+in that string, so partial excerpts keep their highlights.
 
 ```dart
 import 'package:searchlight/searchlight.dart';
@@ -155,44 +162,64 @@ void main() {
   ];
 
   final query = Query.parse('"magic missile"');
-  final found = [
-    for (final title in titles)
-      if (query.matches(title)) title,
-  ];
-  print(found); // [Magic Missile and Other Spells]
+  for (final title in titles) {
+    if (!query.matches(title)) continue;
+    final words = [
+      for (final r in query.ranges(title)) title.substring(r.start, r.end),
+    ];
+    print('$title -> $words');
+    // Magic Missile and Other Spells -> [Magic, Missile]
+  }
 }
 ```
 
-### Text Analysis (`Tokenizer`)
+### Tokenizer Configuration (`Tokenizer`)
 
 `Tokenizer` splits text into runs of Unicode letters, combining marks, and
-digits across 30 supported languages (passing an unsupported language name
-throws `ArgumentError`):
+digits across 30 supported languages. Passing an unsupported language throws
+`ArgumentError`.
 
-- **Diacritic folding runs before stemming**, stripping combining marks across
-  Unicode and folding `ß` to `ss` (`Jérémie` matches `jeremie`; `Straße`
-  matches `strasse`).
-- **Hyphenated words** emit the joined form (`joined: true`) followed by each
-  part (`grid-based` yields `gridbased`, `grid`, and `based`).
-- **Built-in Snowball stemmers** cover 25 languages. For the 5 supported
-  languages without a built-in stemmer (`bulgarian`, `czech`, `sanskrit`,
+- **Language names and codes.** `Tokenizer(language: ...)` accepts full names
+  (`'english'`, `'german'`) or 11 two-letter codes (`en`, `de`, `es`, `fi`,
+  `fr`, `it`, `nl`, `no`, `pt`, `ru`, `sv`). `Tokenizer.language` and
+  `Searchlight.language` return the full name. `Tokenizer.tokenize(language:)`
+  also accepts two-letter codes and throws `ArgumentError` if the language does
+  not match the tokenizer.
+- **Diacritic folding runs before stemming.** Combining marks strip across
+  Unicode and `ß` folds to `ss` (`Jérémie` matches `jeremie`; `Straße` matches
+  `strasse`).
+- **Hyphenated words.** `analyze` emits the joined form (`joined: true`)
+  followed by each part (`grid-based` yields `gridbased`, `grid`, and `based`).
+- **Built-in Snowball stemmers.** Built-in stemmers cover 25 languages. For the
+  5 supported languages without one (`bulgarian`, `czech`, `sanskrit`,
   `slovenian`, `ukrainian`), `stemming: true` leaves `stemmingEnabled == false`
   unless you pass a custom `stemmer` callback.
-- **Built-in stop-word lists** cover 28 languages via `stopWordsForLanguage`
-  (all supported languages except `czech` and `slovenian`), plus standalone
-  `japaneseStopWords` and `chineseStopWords` constants for explicit
-  `stopWords:`.
-- **`Tokenizer.analyze`** returns `List<Token>` with UTF-16 `start` and `end`
-  offsets, word `position` (counting dropped stop words so phrase spacing
-  stays intact), `joined`, and `stopWord` (when `keepStopWords: true`).
-  `Tokenizer.tokenize` returns deduplicated `List<String>` unless
-  `allowDuplicates: true`.
+- **Stop words.** Built-in lists cover 28 languages via `stopWordsForLanguage`
+  (all supported languages except `czech` and `slovenian`), enabled with
+  `useDefaultStopWords: true` when `stopWords` is omitted. Standalone
+  `japaneseStopWords` and `chineseStopWords` sets can be passed as `.toList()` via
+  `stopWords:`. Passing an empty `stopWords` list disables stop-word filtering.
+- **Skip properties and duplicates.** `tokenizeSkipProperties` and
+  `stemmerSkipProperties` are stored as unmodifiable copies. `allowDuplicates`
+  controls whether `tokenize` keeps repeated terms.
+- **`analyze` and `tokenize`.** `Tokenizer.analyze` returns `List<Token>` with
+  UTF-16 `start` and `end` offsets, word `position` (counting dropped stop words
+  so phrase spacing stays intact), `joined`, and `stopWord` (when
+  `keepStopWords: true`). `Tokenizer.tokenize` returns deduplicated
+  `List<String>` unless `allowDuplicates: true`.
+- **Query re-parsing.** `Searchlight.search` and `DiskCollection.search`
+  re-parse `query.input` with their own tokenizer so indexed terms and query
+  terms always match.
 
 ```dart
 import 'package:searchlight/searchlight.dart';
 
 void main() {
-  final tokenizer = Tokenizer(stemming: true, useDefaultStopWords: true);
+  final tokenizer = Tokenizer(
+    language: 'en',
+    stemming: true,
+    useDefaultStopWords: true,
+  );
   for (final token in tokenizer.analyze('Grid-based spells')) {
     print(
       '${token.term} [${token.start}..${token.end}] '
@@ -202,16 +229,7 @@ void main() {
 }
 ```
 
-Watch for two subtleties when passing custom tokenizers or languages:
-
-- `Searchlight.search` and `DiskCollection.search` re-parse `query.input`
-  with their own tokenizer, so indexed terms and query terms always match.
-- `Tokenizer(language: ...)` accepts full names (`'english'`, `'german'`) or
-  11 two-letter codes (`en`, `de`, `es`, `fi`, `fr`, `it`, `nl`, `no`, `pt`,
-  `ru`, `sv`); `Tokenizer.language` and `Searchlight.language` return the full
-  name.
-
-## In-Memory Database (`Searchlight`)
+## Record Database (`Searchlight`)
 
 `Searchlight` indexes structured records in memory and supports full-text
 search, filters, facets, sorting, grouping, pinning, and JSON/CBOR snapshots.
@@ -221,9 +239,9 @@ search, filters, facets, sorting, grouping, pinning, and JSON/CBOR snapshots.
 `Schema` validates field definitions on construction and throws
 `SchemaValidationException` for an empty schema or an empty `NestedField`. Only
 schema-declared fields are indexed, filtered, sorted, grouped, or faceted.
-Missing or `null` field values are allowed; wrong types throw
+Missing or `null` values are allowed; wrong types throw
 `DocumentValidationException`. Undeclared keys (such as `id` or display-only
-fields) are stored on the `Document` and not indexed.
+fields) stay on the `Document` without being indexed.
 
 | `SchemaType` / field | Dart value | Supported operations |
 | --- | --- | --- |
@@ -232,36 +250,37 @@ fields) are stored on the `Document` and not indexed.
 | `SchemaType.boolean` | `bool` | `where` (`eq`), `sortBy`, `groupBy`, `facets` |
 | `SchemaType.enumType` | `String` or `num` | `where` (`eq`, `inFilter`, `ninFilter`), `facets`, `SearchIndex` `group`/`kind` fields (`String` values) |
 | `SchemaType.geopoint` | `GeoPoint` | `where` (`geoRadius`, `geoPolygon`) with inverse-distance scoring on geo-only searches |
-| `SchemaType.stringArray` | `List<String>` | `where` (`eq`, `inFilter`), `facets` (cannot be passed in `properties`) |
+| `SchemaType.stringArray` | `List<String>` | `where` (`eq`, `inFilter`; unsupported in `pt15`), `facets` (cannot be passed in `properties`) |
 | `SchemaType.numberArray` | `List<num>` | `where` (`eq`, `gt`, `gte`, `lt`, `lte`, `between`), range `facets` (`ranges` required) |
 | `SchemaType.booleanArray` | `List<bool>` | `where` (`eq`), `facets` |
 | `SchemaType.enumArray` | `List<String>` or `List<num>` | `where` (`filterContainsAll`, `filterContainsAny`), `facets` |
-| `NestedField` | `Map<String, Object?>` | Dot-path child fields (for example `'meta.rating'`) |
+| `NestedField` | `Map<String, Object?>` | Dot-path child fields (such as `'meta.rating'`) |
 
 ### Writing and Reading Records
 
 Documents use `String` IDs. When `data['id']` is omitted, `Searchlight`
-generates a string ID and returns it:
+generates a string ID and returns it.
 
-- `insert(data)` / `insertMultiple(docs)`: throws `DocumentValidationException`
-  on schema mismatch, non-string `id`, or duplicate ID. `insertMultiple` aborts
-  on the first error without rolling back earlier inserts.
-- `update(id, newDoc)` / `updateMultiple(ids, newDocs)`: `update` removes `id`
-  (no-op if absent) then inserts `newDoc` (include `'id': id` in `newDoc` to
+- **`insert(data)` and `insertMultiple(docs)`.** Throw
+  `DocumentValidationException` on schema mismatch, non-string `id`, or
+  duplicate ID. `insertMultiple` aborts on the first error without rolling back
+  earlier inserts.
+- **`update(id, newDoc)` and `updateMultiple(ids, newDocs)`.** `update` removes
+  `id` (no-op if absent) and inserts `newDoc`. Include `'id': id` in `newDoc` to
   keep the same ID; if `newDoc` fails validation, the old document stays
-  removed). `updateMultiple` validates all `newDocs` before removing any.
-- `upsert(data)` / `upsertMultiple(docs)`: updates existing IDs and inserts new
-  ones. `upsertMultiple` validates all documents before modifying state.
-- `patch(id, fields)`: shallow-merges `fields` into the existing document,
+  removed. `updateMultiple` validates all `newDocs` before removing any.
+- **`upsert(data)` and `upsertMultiple(docs)`.** Update existing IDs and insert
+  new ones. `upsertMultiple` validates all documents before modifying state.
+- **`patch(id, fields)`.** Shallow-merges `fields` into the existing document,
   validates before modifying, and replaces it. Throws
   `DocumentNotFoundException` if `id` is missing.
-- `remove(id)` (returns `bool`) / `removeMultiple(ids)` (returns removed `int`
-  count) / `clear()`.
-- `getById(id)` (returns `Document?`), `count`, and `isEmpty`. `Document`
-  exposes throwing typed getters (`getString`, `getNumber`, `getBool`,
-  `getStringList`, `getNumberList`, `getGeoPoint`, `getNested`), nullable
-  getters (`tryGetString`, `tryGetNumber`, `tryGetBool`), and `toMap()`
-  (shallowly unmodifiable).
+- **Removal.** `remove(id)` returns `bool`, `removeMultiple(ids)` returns the
+  removed `int` count, and `clear()` removes every document.
+- **Reads.** `getById(id)` returns `Document?`; `count` and `isEmpty` report
+  stored document count. `Document` provides throwing getters (`getString`,
+  `getNumber`, `getBool`, `getStringList`, `getNumberList`, `getGeoPoint`,
+  `getNested`), nullable getters (`tryGetString`, `tryGetNumber`, `tryGetBool`),
+  and `toMap()` (shallowly unmodifiable).
 
 ### Searching, Filters, Facets, and Grouping
 
@@ -295,50 +314,49 @@ void searchCatalog(Searchlight db) {
 }
 ```
 
-Contracts and defaults for `Searchlight.search`:
+#### Contracts and Failure Modes
 
-- **`query: null` vs empty `Query`**: Omitting `query` (or passing `null`)
-  returns every document passing `where`. Passing `Query.parse('')` returns
-  zero hits.
-- **`properties` and `boost`**: `properties` defaults to all
-  `SchemaType.string` fields in the schema; passing a non-string or
-  `stringArray` field throws `QueryException`. Each `boost` multiplier must be
-  `> 0` (`QueryException` otherwise).
-- **`tokenizeSkipProperties`**: String fields listed in
-  `tokenizeSkipProperties` index each value as a single normalized term without
-  splitting or lowercasing. A query matches when its unquoted input equals the
-  term, or begins it when the query ends with a prefix clause.
-- **Pagination defaults**: `limit` defaults to `10` and `offset` defaults to
+- **`query: null` vs empty `Query`.** Omitting `query` (or passing `null`)
+  returns every document passing `where`. Passing `Query.parse('')` returns zero
+  hits.
+- **`properties` and `boost`.** `properties` defaults to all `SchemaType.string`
+  fields. Passing a non-string or `stringArray` field throws `QueryException`.
+  Each `boost` multiplier must be `> 0` (`QueryException` otherwise).
+- **`tokenizeSkipProperties`.** Listed string fields index each value as one
+  normalized term without splitting or lowercasing. A query matches when its
+  unquoted input equals the term, or begins it when the query ends with a prefix
+  clause.
+- **Pagination defaults.** `limit` defaults to `10` and `offset` defaults to
   `0`.
-- **`hit.matches`**: `Map<String, List<({int start, int end})>>` of sorted,
+- **`hit.matches`.** `Map<String, List<({int start, int end})>>` of sorted,
   non-overlapping UTF-16 ranges into each matching field's text. Only fields
-  that satisfy the whole query appear; empty when `query == null`.
-- **Filters (`where`)**: Top-level entries are ANDed. Filter helpers: `eq`,
+  that satisfy the whole query appear. Empty when `query == null`.
+- **Filters (`where`).** Top-level entries are ANDed. Filter helpers are `eq`,
   `gt`, `gte`, `lt`, `lte`, `between`, `inFilter`, `ninFilter`,
-  `filterContainsAll`, `filterContainsAny`, `geoRadius` (with `DistanceUnit`:
+  `filterContainsAll`, `filterContainsAny`, `geoRadius` (`DistanceUnit` values
   `cm`, `m` default, `km`, `mi`, `yd`, `ft`), `geoPolygon`, `and`, `or`, and
   `not`. A geo-only search (`query: null` with a single `geoRadius` or
   `geoPolygon` filter) scores hits by inverse distance. Unknown fields or
   incompatible operators throw `QueryException`.
-- **Facets and grouping**: Both run on the full result set before pagination.
+- **Facets and grouping.** Both run on the full result set before pagination.
   For `SchemaType.string` facets, `FacetConfig.sort`, `offset`, and `limit`
   slice sorted entries as `sublist(offset, limit)` (`limit` is an exclusive end
   index, not a count). `number` and `numberArray` facets require `ranges`.
   `sortBy` and `groupBy` accept `string`, `number`, and `boolean` fields only
-  (`QueryException` otherwise); use `GroupBy.properties` for multi-field
+  (`QueryException` otherwise). Use `GroupBy.properties` for multi-field
   grouping and optional `GroupReduce`.
-- **Pinning**: Manage query-triggered promotions with `insertPin`, `updatePin`,
+- **Pinning.** Manage query-triggered promotions with `insertPin`, `updatePin`,
   `deletePin`, `getPin`, and `getAllPins`.
 
 ### Ranking Algorithms
 
-Choose an algorithm in `Searchlight.create` or rebuild into a new database with
-`reindex`:
+Pick an algorithm in `Searchlight.create` or rebuild into a new database with
+`reindex`.
 
-- `SearchAlgorithm.bm25` (default): general-purpose relevance ranking with full
-  feature support.
-- `SearchAlgorithm.qps`: proximity-aware scoring.
-- `SearchAlgorithm.pt15`: position-aware scoring favoring early tokens.
+- `SearchAlgorithm.bm25` (default) provides general-purpose relevance ranking
+  with full feature support.
+- `SearchAlgorithm.qps` provides proximity-aware scoring.
+- `SearchAlgorithm.pt15` provides position-aware scoring favoring early tokens.
   String-field `where` filters throw `QueryException`.
 
 ```dart
@@ -351,12 +369,12 @@ Searchlight buildWithQps(Schema schema) {
 ```
 
 `reindex` copies all documents and pinning rules into a new instance with the
-same tokenizer, leaving the original unchanged.
+same tokenizer, plugins, and components, leaving the original unchanged.
 
 ### Persistence
 
 Persist a `Searchlight` database as CBOR (default) or JSON and restore it on
-later launches:
+later launches.
 
 ```dart
 import 'package:searchlight/searchlight.dart';
@@ -371,25 +389,25 @@ Future<void> saveAndRestore(Searchlight db, String path) async {
 }
 ```
 
-- Pass `format: PersistenceFormat.json` to both `persist` and `restore` for
-  JSON instead of CBOR. `restore` throws `StorageException` when
-  `storage.load()` returns `null`.
-- For web or custom stores, implement `SearchlightStorage`, or call `toJson()` /
-  `Searchlight.fromJson(...)` or CBOR `serialize()` /
-  `Searchlight.deserialize(...)` directly.
-- The tokenizer passed to `Searchlight.create` round-trips through snapshots:
-  language, stemming, stop words, `allowDuplicates`, `tokenizeSkipProperties`
-  and `stemmerSkipProperties`. A tokenizer with a custom `stemmer` callback
-  throws `SerializationException` on `toJson`, `serialize`, and `persist`.
-- Snapshot format version is `currentFormatVersion` (`3`). Older snapshots from
-  0.2.x throw `SerializationException` and must be rebuilt from source records.
+- Pass `format: PersistenceFormat.json` to both `persist` and `restore` for JSON
+  instead of CBOR. `restore` throws `StorageException` when `storage.load()`
+  returns `null`.
+- For web or custom stores, implement `SearchlightStorage`, or call `toJson()`
+  and `Searchlight.fromJson(...)`, or CBOR `serialize()` and
+  `Searchlight.deserialize(...)`.
+- Snapshots round-trip the tokenizer (`language`, `stemming`, `stopWords`,
+  `allowDuplicates`, `tokenizeSkipProperties`, and `stemmerSkipProperties`). A
+  tokenizer with a custom `stemmer` callback throws `SerializationException` on
+  `toJson`, `serialize`, and `persist`.
+- The snapshot format version is `currentFormatVersion` (`3`), so snapshots
+  written by 0.3.x restore directly.
 
 ## On-Disk Search (`DiskCollection`)
 
 `DiskCollection` stores page text and inverted indexes on disk as immutable
-binary segment files (`segments/*.seg`) alongside a `manifest.json`. Pages are
-organized into groups (for example, one group per book). Segment dictionaries
-load lazily into memory on first read; postings and stored text stay on disk.
+binary segment files (`segments/*.seg`) alongside `manifest.json`. Pages are
+organized into groups (such as one group per book). Segment dictionaries load
+lazily into memory on first read while postings and stored text stay on disk.
 
 ```dart
 import 'package:searchlight/searchlight.dart';
@@ -401,12 +419,12 @@ void indexAndSearchPages(String directory) {
   }
 
   pages
-    // Replace a whole group at once (one group per book):
+    // Replace a whole group at once (one group per book).
     ..replaceGroup('srd', [
       DiskPage(1, const {'text': 'Cast magic missile at the goblin.'}),
       DiskPage(2, const {'text': 'Fireball deals fire damage in a sphere.'}),
     ])
-    // Or stream a large book in numbered batches that survive crashes:
+    // Or stream a large book in numbered batches that survive crashes.
     ..putBatch('fate', 0, [
       DiskPage(1, const {'text': 'Aspects can be compelled for a fate point.'}),
     ])
@@ -441,97 +459,94 @@ void indexAndSearchPages(String directory) {
 
 ### Writing and Concurrency
 
-- **Whole or resumable batched writes**: `DiskCollection.open(directory)`
-  creates `directory` if missing. `replaceGroup(group, pages)` writes a group
-  as one complete segment; `removeGroup(group)` removes it (no-op if absent).
-  For large inputs, call `putBatch(group, batch, pages)` (`batch >= 0`,
-  replacing any existing batch with that number) followed by
-  `finishGroup(group)`. Each committed batch is immediately searchable; inspect
-  `groups[id]` (`DiskGroup`: `complete`, `batches`, `pages`) to resume
-  interrupted work.
-- **Write preconditions**: Negative or duplicate page numbers within a group
-  throw `ArgumentError` (`RangeError` for negative numbers). `putBatch` throws
-  `StateError` if the group is already complete. `finishGroup` throws
-  `StateError` if the group does not exist, and is a no-op if the group is
-  already complete or still lacks a dropped damaged batch.
-- **Crash-safe atomic commits**: Writes write `.tmp` files, rename the new
+- **Whole or resumable batched writes.** `DiskCollection.open(directory)`
+  creates `directory` if missing. `replaceGroup(group, pages)` writes a group as
+  one complete segment; `removeGroup(group)` removes it (no-op if absent). For
+  large inputs, call `putBatch(group, batch, pages)` (`batch >= 0`, replacing
+  any existing batch with that number) followed by `finishGroup(group)`. Each
+  committed batch is immediately searchable. Inspect `groups[id]` (`DiskGroup`
+  with `complete`, `batches`, and `pages`) to resume interrupted work.
+- **Write preconditions.** Negative `batch` or page numbers throw `RangeError`
+  (`ArgumentError`). Duplicate page numbers within a group throw
+  `ArgumentError`. `putBatch` throws `StateError` if the group is already
+  complete. `finishGroup` throws `StateError` if the group does not exist, and
+  does nothing if the group is complete or still lacks a dropped damaged batch.
+- **Crash-safe atomic commits.** Writes create `.tmp` files, rename the new
   segment and `manifest.json` atomically (with directory `fsync` on POSIX), and
   sweep obsolete segment files. A crash at any step leaves the last committed
   state readable.
-- **Multi-isolate and multi-process locking**: Writes hold an exclusive lock on
+- **Multi-isolate and multi-process locking.** Writes hold an exclusive lock on
   `write.lock` (`flock` on POSIX, `LockFileEx` on Windows) and reread the
   manifest under the lock so concurrent writers preserve each other's groups.
-  Readers do not take the lock; call `refresh()` to see writes made by other
-  instances.
+  Readers do not lock. Call `refresh()` to see writes made by other instances.
 
 ### Searching and Pagination
 
-- **Whole-collection BM25**: `search(query, {groups, limit = 50, after})`
-  ranks by BM25 across the full collection (`groups:` filters hits without
-  changing scores). Hits sort by score descending, then `group`, then
-  `page`.
-- **Results and stored text**: `DiskSearchResult` returns unmodifiable `hits`
-  (each with UTF-16 `matches`), `total`, `countsByGroup` (both across all
-  result pages), `next`, and `cursorAfter(hit)` (throws `ArgumentError` if
-  `hit` is not on that page). Call `pageText(group, page)` to read stored
-  fields (`Map<String, String>?`, unmodifiable).
-- **Cursor invalidation**: Passing `after` after a write, `refresh()`, or a
-  dropped damaged segment changes collection state throws `StateError`; restart
-  from the first page (`after: null`).
+- **Whole-collection BM25.** `search(query, {groups, limit = 50, after})` ranks
+  by BM25 across the full collection (`groups:` filters hits without changing
+  scores; negative `limit` throws `RangeError`). Hits sort by score descending,
+  then `group`, then `page`.
+- **Results and stored text.** `DiskSearchResult` returns unmodifiable `hits`
+  (each with UTF-16 `matches`), `total`, `countsByGroup` (both across all result
+  pages), `next`, and `cursorAfter(hit)` (throws `ArgumentError` if `hit` is not
+  on that page). Call `pageText(group, page)` to read stored fields
+  (`Map<String, String>?`, unmodifiable).
+- **Cursor invalidation.** Passing `after` throws `StateError` if a write,
+  `refresh()`, or a dropped damaged segment changed the collection state.
+  Restart from the first page (`after: null`).
 
 ### Rebuilds and Damaged Files
 
-- **Format, analyzer, or manifest mismatch**: When `manifest.json` has a
+- **Format, analyzer, or manifest mismatch.** When `manifest.json` has a
   different format version, different analyzer (`Tokenizer.analyzerVersion`,
   `language`, or `stemming`), or corrupt JSON, `open` and `refresh` open empty
-  (`groups` is empty) with `needsRebuild == true`. Re-index all groups; the
-  next write starts a fresh index and clears `needsRebuild`. Stop-word settings
-  do not trigger a rebuild because pages are indexed with stop words kept.
-  `open` throws `ArgumentError` for a tokenizer with a custom `stemmer` or
-  skip properties, which the manifest cannot record. A collection written by
-  0.3.x with a custom stemmer opens without `needsRebuild`; delete its
-  directory and index again.
-- **Missing or damaged segment files**: Segments are validated lazily when
-  `search`, `pageText`, `putBatch`, or `finishGroup` reads them (not on
-  `open`). Instead of crashing or clearing the collection, `DiskCollection`
-  drops only the failing segment file: its group loses that batch (or all its
-  pages if it was complete) and becomes incomplete (`complete == false`), while
-  every other group and batch stays searchable.
-- **Persisted loss tracking**: `needsRebuild` becomes `true` and the drop is
+  (`groups` is empty) with `needsRebuild == true`. Re-index all groups; the next
+  write starts a fresh index and clears `needsRebuild`. Stop-word settings do
+  not trigger a rebuild because pages are indexed with stop words kept.
+- **Unsupported tokenizer options.** `open` throws `ArgumentError` for a
+  tokenizer with a custom `stemmer` or skip properties
+  (`tokenizeSkipProperties` or `stemmerSkipProperties`), which the manifest
+  cannot record.
+- **Missing or damaged segment files.** Segments validate lazily when `search`,
+  `pageText`, `putBatch`, or `finishGroup` reads them (not on `open`). Instead
+  of crashing or clearing the collection, `DiskCollection` drops only the
+  failing segment file. Its group loses that batch (or all pages if it was
+  complete) and becomes incomplete (`complete == false`), while every other
+  group and batch stays searchable.
+- **Persisted loss tracking.** `needsRebuild` becomes `true` and the drop is
   committed to `manifest.json` under `write.lock` right away (including on
   searches and on writes that later throw for another reason). If committing
   fails (for example, in a read-only directory), reads still complete without
   the dropped file while `needsRebuild` stays `true` in memory and the drop
   remains pending for the next read or write.
-- **Repairing affected groups**: `needsRebuild` stays `true` across subsequent
-  opens, and `finishGroup` leaves an affected group incomplete, until every
-  affected group is replaced with `replaceGroup`, removed with `removeGroup`,
-  or given its dropped batches again with `putBatch`. A complete group is
-  stored as batch `0`: calling `putBatch(group, 0, ...)` starts it over as a
-  batched group (which still needs its other batches and `finishGroup`), while
-  `replaceGroup` restores it in one call.
-- **File system failures**: Unwritable directories, full disks, and lock
+- **Repairing affected groups.** `needsRebuild` stays `true` across opens, and
+  `finishGroup` leaves an affected group incomplete, until every affected group
+  is replaced with `replaceGroup`, removed with `removeGroup`, or given its
+  dropped batches again with `putBatch`. A complete group is stored as batch
+  `0`. Calling `putBatch(group, 0, ...)` starts it over as a batched group
+  (which still needs its other batches and `finishGroup`), while `replaceGroup`
+  restores it in one call.
+- **File system failures.** Unwritable directories, full disks, and lock
   failures throw `FileSystemException`.
 
 ### Operational Rules
 
-- **Run off the UI isolate.** `open`, `refresh`, `search`, `pageText`, and
-  every write perform synchronous blocking file I/O (and writes block on
-  `write.lock`). Keep a long-lived worker isolate in Flutter apps so segment
-  dictionaries stay loaded between searches.
-- **Native platforms only.** `DiskCollection` requires `dart:io` and
-  `dart:ffi`. On the web, `DiskCollection.open` throws `UnsupportedError`.
+- **Run off the UI isolate.** `open`, `refresh`, `search`, `pageText`, and every
+  write perform synchronous blocking file I/O, and writes block on `write.lock`.
+  Keep a long-lived worker isolate in Flutter apps so segment dictionaries stay
+  loaded between searches.
+- **Native platforms only.** `DiskCollection` requires `dart:io` and `dart:ffi`.
+  On the web, `DiskCollection.open` throws `UnsupportedError`.
 
-## Searching Records and Pages Together (`SearchIndex`)
+## Multi-Source Search (`SearchIndex`)
 
-`SearchIndex` runs one `Query` across multiple retrievers (`Retriever.records`,
-`Retriever.pages`). Each retriever keeps its own order and retrievers
-interleave by rank (first hit of each, then second of each, in the order
-listed in `SearchIndex`). Every hit has a `group` (for example its book) and
-a `kind`; `groups:` and `kinds:` keep only hits in those groups and of those
-kinds.
-`SearchIndexHit.score` is the retriever's own score and is not comparable
-across retrievers.
+`SearchIndex` runs one `Query` across multiple retrievers (`Retriever.records`
+and `Retriever.pages`). Each retriever keeps its own order and retrievers
+interleave by rank (first hit of each, then second of each, in the order listed
+in `SearchIndex`). Hits carry `group` (such as a book ID) and `kind`, and
+`groups:` and `kinds:` keep only matching hits. `SearchIndexHit.score` is the
+retriever's own score and is not comparable across retrievers. To rank one scope
+(such as the open book) above the rest, run one search per scope.
 
 ```dart
 import 'package:searchlight/searchlight.dart';
@@ -560,7 +575,7 @@ void searchLibrary(String pagesDir) {
       DiskPage(358, const {'text': 'A frightened creature fears its source.'}),
     ])
     ..replaceGroup('fate', [
-      DiskPage(12, const {'text': 'Compel a character’s fear of the dark.'}),
+      DiskPage(12, const {'text': "Compel a character's fear of the dark."}),
     ]);
 
   final index = SearchIndex([
@@ -571,11 +586,11 @@ void searchLibrary(String pagesDir) {
   final first = index.search(Query.parse('fear'), limit: 20);
 
   for (final hit in first.hits) {
-    print('${hit.kind} · ${hit.group} p.${hit.page}');
+    print('${hit.kind} | ${hit.group} p.${hit.page}');
   }
   print('Counts by book: ${first.countsByGroup}');
 
-  // Filter all retrievers at once (for example, "This book only"):
+  // Filter all retrievers at once (for example, one book only).
   final thisBookOnly = index.search(
     Query.parse('fear'),
     groups: const {'srd'},
@@ -583,7 +598,7 @@ void searchLibrary(String pagesDir) {
   );
   print('Counts by kind: ${thisBookOnly.countsByKind}');
 
-  // Page across retrievers with one cursor:
+  // Page across retrievers with one cursor.
   if (first.next case final cursor?) {
     final more = index.search(Query.parse('fear'), after: cursor);
     print('Next page hits: ${more.hits.length}');
@@ -591,27 +606,27 @@ void searchLibrary(String pagesDir) {
 }
 ```
 
-Contracts and failure modes for `SearchIndex`:
+### Contracts and Failure Modes
 
-- **`Retriever.records(db, {group, kind, page})` schema contract**: `group`
-  and `kind` name top-level fields declared as `SchemaType.enumType` with
-  `String` values (numeric enum values are treated as absent); an undeclared,
-  nested or other-typed field throws `ArgumentError`. Without `group`, `groups:` matches no
-  record; without `kind`, `kinds:` matches none. `page` names an optional
-  numeric field that populates `SearchIndexHit.page` (via `toInt()`).
-- **No pinning rules**: `SearchIndex.search` throws `StateError` if any
+- **`Retriever.records(db, {group, kind, page})` schema contract.** `group` and
+  `kind` name top-level fields declared as `SchemaType.enumType` with `String`
+  values (numeric enum values are treated as absent). An undeclared, nested, or
+  other-typed field throws `ArgumentError`. Without `group`, `groups:` matches
+  no record; without `kind`, `kinds:` matches none. Optional `page` names a
+  numeric field converted to `SearchIndexHit.page` via `toInt()`.
+- **No pinning rules.** `SearchIndex.search` throws `StateError` if any
   `Retriever.records` database has pinning rules.
-- **`Retriever.pages(collection, {String kind = 'page'})`**: Keeps the
-  collection's group as `group`, sets `id == '$kind:$group:$page'`,
-  `document == null`, and `matches` UTF-16 ranges into
-  `collection.pageText(hit.group!, hit.page!)`.
-  Blocks on file I/O.
-- **Pagination and counts**: `limit` defaults to `50` (`RangeError` if
+- **`Retriever.pages(collection, {String kind = 'page'})`.** Uses the
+  collection's group as `group`, sets `id == '$kind:$group:$page'` and
+  `document == null`, and returns UTF-16 `matches` into
+  `collection.pageText(hit.group!, hit.page!)`. Blocks on file I/O.
+- **Pagination and counts.** `limit` defaults to `50` (`RangeError` if
   negative). `total`, `countsByGroup`, and `countsByKind` span every page
-  (scoped to `groups`/`kinds` when given). Pass `limit: 0` to retrieve
-  counts only (`hits` is empty and `next` is `null`).
-- **Cursor safety**: Pass a `SearchIndexCursor` with the same query and
-  filters. A cursor from an index with a different retriever count throws
+  (scoped to `groups` and `kinds` when given; hits without a group or kind are
+  not counted in those maps). Pass `limit: 0` for counts only (`hits` is empty
+  and `next` is `null`).
+- **Cursor safety.** Pass a `SearchIndexCursor` with the same query and filters.
+  A cursor from an index with a different retriever count throws
   `ArgumentError`. If a retriever whose hits were already returned changes,
   continuing throws `StateError`; a retriever with no hits returned yet starts
   from its new state.
@@ -621,12 +636,12 @@ Contracts and failure modes for `SearchIndex`:
 | Feature | Mobile, Desktop, Dart VM | Web (`dart2js` / `dart2wasm`) |
 | --- | --- | --- |
 | `Query` and `Tokenizer` | Supported | Supported |
-| `Searchlight` + `toJson`/`fromJson` + CBOR `serialize`/`deserialize` | Supported | Supported |
+| `Searchlight`, `toJson`/`fromJson`, CBOR `serialize`/`deserialize` | Supported | Supported |
 | `SearchIndex` with `Retriever.records` | Supported | Supported |
-| `FileStorage` | Supported | Compiles; `save`/`load` throw `UnsupportedError` |
+| `FileStorage` | Supported | Compiles; `save` and `load` complete with `UnsupportedError` |
 | `DiskCollection` and `Retriever.pages` | Supported (blocking I/O) | Compiles; `DiskCollection.open` throws `UnsupportedError` |
 
-**Sharing `SearchIndex` across native and web:** Swap page storage behind a
+To share one `SearchIndex` across native and web, swap page storage behind a
 conditional import (`if (dart.library.js_interop)`). On native platforms, index
 pages into a `DiskCollection` and pass `Retriever.pages`. On the web, insert
 page records (`kind: 'page'`, `bookId`, `page`, `text`) into a `Searchlight`
@@ -634,10 +649,10 @@ database and pass `Retriever.records`. See
 [`example/lib/src/book_pages.dart`](example/lib/src/book_pages.dart) for a
 working implementation.
 
-**Not included:**
+This package omits the following.
 
-- No PDF, HTML, Markdown, CSV, or XML parsers (inserting raw markup indexes
-  tags and syntax as plain text; strip or extract text first)
+- No PDF, HTML, Markdown, CSV, or XML parsers (inserting raw markup indexes tags
+  and syntax as plain text; strip or extract text first)
 - No OCR or Flutter UI widgets
 - No vector or semantic search
 
@@ -648,135 +663,112 @@ working implementation.
 The [`example/`](example/README.md) Flutter app runs on macOS and the web. It
 indexes two openly licensed PDF rulebooks (the 5.1 Systems Reference Document
 and the Fate Core SRD, ~560 pages total) alongside sample notes through one
-`SearchIndex`, scopes the search to a book, the Rulebooks Set, or
-the library, pages past 100 hits with `SearchIndexCursor`, and draws match
-rectangles onto PDF pages (including words hyphenated across line breaks) using
-`searchlight_pdf` and `pdfrx`.
+`SearchIndex`. Users can scope queries to a book, the Rulebooks Set, or the
+library, page past 100 hits with `SearchIndexCursor`, and inspect match
+rectangles on PDF pages (including words hyphenated across line breaks) drawn
+with `searchlight_pdf` and `pdfrx`.
 
-The bundled PDFs live in git and are excluded from the pub.dev archive; run
+The bundled PDFs live in git and are excluded from the pub.dev archive. Run
 `sh tool/build_books.sh` from `example/` to rebuild them from source.
-
-### How Tome Keeper Uses Searchlight
-
-Tome Keeper, a Flutter tabletop RPG PDF reader, uses all four layers together:
-
-- **Book text search**: `searchlight_pdf`'s `PdfBookIndexer` indexes PDFs in
-  32-page resumable batches into a `DiskCollection`. A long-lived worker
-  isolate runs `SearchIndex([Retriever.pages(collection)])`, queries per-book
-  match counts with `limit: 0`, reads excerpt text via `pageText`, and caches
-  per-page `matches` ranges for the active book and query.
-- **Reader records search**: An in-memory `Searchlight` database (built on a
-  background isolate with `Tokenizer(stemming: true, useDefaultStopWords: true)`)
-  indexes highlights, bookmarks, page tags, PDF table-of-contents entries,
-  books, book sets, Boards, and clips. Only `kind`, `bookId`
-  (`SchemaType.enumType`), `text`, and `detail` (`SchemaType.string`) are
-  declared in the schema, while display and sort fields (`page`, `position`,
-  `count`, `display`) stay unindexed on each `Document`. Table update streams
-  apply incremental `insert`, `update`, and `remove` writes, and queries run
-  through `SearchIndex([Retriever.records(records, group: 'bookId', kind: 'kind')])`
-  with `kinds` and `groups` filters.
-- **Help search**: An in-memory `Searchlight` database with stemming and
-  built-in stop words indexes plain-text Help sections with field boosts
-  (`title: 5`, `heading: 3`, `keywords: 2`) and slices highlighted snippets
-  directly from `SearchHit.matches`.
-- **In-memory list filtering**: `Query.parse(input).matches(...)` filters small
-  UI lists (books, book sets, Boards, clips, tag icons, and import catalogs)
-  without maintaining an index.
 
 ### Companion Packages
 
-- **[`searchlight_pdf`](https://github.com/Jason-Holt-Digital/searchlight_pdf)**:
+- **[`searchlight_pdf`](https://github.com/Jason-Holt-Digital/searchlight_pdf).**
   Normalizes PDF text extraction quirks (line-break hyphens, letter-spaced
-  headings, ligatures), provides `PdfBookIndexer` for 32-page resumable
-  background indexing into `DiskCollection`, and maps `matches` ranges back to
+  headings, ligatures), provides `PdfPageIndex` for 32-page resumable
+  indexing on disk (`DiskCollection`) or in memory, and maps `matches` ranges back to
   PDF page line rectangles (`matchBoxes`).
-- **[`searchlight_highlight`](https://pub.dev/packages/searchlight_highlight)**:
+- **[`searchlight_highlight`](https://pub.dev/packages/searchlight_highlight).**
   Standalone excerpt trimming and HTML `<mark>` output (optional when
   `hit.matches` UTF-16 ranges are enough).
-- **[`searchlight_parsedoc`](https://pub.dev/packages/searchlight_parsedoc)**:
+- **[`searchlight_parsedoc`](https://pub.dev/packages/searchlight_parsedoc).**
   HTML and Markdown text extraction helpers for turning documents into
   `Searchlight` records.
+
+### How Tome Keeper Uses Searchlight
+
+Tome Keeper, a Flutter tabletop RPG PDF reader, uses all four layers together.
+
+- **Book text search.** `searchlight_pdf`'s `PdfPageIndex.disk` indexes PDFs in
+  32-page resumable batches into a `DiskCollection`. A long-lived worker isolate
+  runs `SearchIndex([pages.retriever])`, queries per-book match
+  counts with `limit: 0`, reads excerpt text via `pageText`, and caches per-page
+  `matches` ranges for the active book and query.
+- **Reader records search.** An in-memory `Searchlight` database (built on a
+  background isolate with `Tokenizer(stemming: true, useDefaultStopWords: true)`)
+  indexes highlights, bookmarks, page tags, PDF table-of-contents entries,
+  books, book sets, Boards, and clips. The schema declares only `kind`,
+  `bookId` (`SchemaType.enumType`), `text`, and `detail` (`SchemaType.string`),
+  leaving display and sort fields (`page`, `position`, `count`, `display`)
+  unindexed on each `Document`. Table update streams apply incremental
+  `insert`, `update`, and `remove` writes, and queries run through
+  `SearchIndex([Retriever.records(records, group: 'bookId', kind: 'kind')])`
+  with `kinds` and `groups` filters.
+- **Help search.** An in-memory `Searchlight` database with stemming and
+  built-in stop words indexes plain-text Help sections with field boosts
+  (`title: 5`, `heading: 3`, `keywords: 2`) and slices highlighted snippets
+  directly from `SearchHit.matches`.
+- **In-memory list filtering.** `Query.parse(input).matches(...)` filters small
+  UI lists (books, book sets, Boards, clips, tag icons, and import catalogs)
+  without maintaining an index.
 
 ## Extensions
 
 Pass `plugins` (`List<SearchlightPlugin<Object?>>`) or `components`
 (`SearchlightComponents`) to `Searchlight.create`, `Searchlight.fromJson`,
-`Searchlight.deserialize`, and `Searchlight.restore`:
+`Searchlight.deserialize`, and `Searchlight.restore`.
 
-- **Dispatched lifecycle hooks** (`SearchlightPlugin`): `afterCreate`,
+- **Dispatched lifecycle hooks (`SearchlightPlugin`).** `afterCreate`,
   `beforeInsert`, `afterInsert`, `beforeRemove`, `afterRemove`, `beforeUpdate`,
   `afterUpdate`, `beforeUpsert`, `afterUpsert`, `afterInsertMultiple`,
   `beforeRemoveMultiple`, `afterRemoveMultiple`, `beforeUpdateMultiple`,
   `afterUpdateMultiple`, `beforeUpsertMultiple`, `afterUpsertMultiple`,
-  `beforeSearch`, `afterSearch`.
-- **Component overrides** (`SearchlightComponents` or
-  `SearchlightPlugin.getComponents`): `index`, `sorter`,
-  `documentsStore`, `pinning`, `validateSchema`, `getDocumentIndexId`,
-  `getDocumentProperties`, `formatElapsedTime`.
+  `beforeSearch`, and `afterSearch`.
+- **Component overrides (`SearchlightComponents` or `SearchlightPlugin.getComponents`).**
+  `index` (creating an `IndexManager`), `sorter`, `documentsStore`, `pinning`,
+  `validateSchema`, `getDocumentIndexId`, `getDocumentProperties`, and
+  `formatElapsedTime`.
 
-Constraints:
+### Contracts and Failure Modes
 
-- Hooks are synchronous only; registering an `async` hook throws
+- Hook typedefs return `void`. Registering an `async` hook throws
   `UnsupportedError` before mutations or search run.
-- Conflicting component registrations throw `ExtensionResolutionException`.
-- Snapshots record plugin names (in order) and component IDs (`index`,
-  `sorter`, `documentsStore`, `pinning`); restoring with a different
-  plugin/component graph throws `SerializationException`.
+- Duplicate plugin names or conflicting component registrations throw
+  `ExtensionResolutionException`.
+- Snapshots record plugin names (in order) and component IDs (`index`, `sorter`,
+  `documentsStore`, `pinning`). Restoring with a different plugin or component
+  graph throws `SerializationException`.
 - `SearchHit.matches` omits ranges for any field whose value returned by
   `getDocumentProperties` differs from the value stored on the document.
 
 See [searchlight-extension-status.md](https://github.com/Jason-Holt-Digital/searchlight/blob/main/docs/research/searchlight-extension-status.md)
-for the full compatibility matrix.
+for the compatibility matrix.
 
-## Upgrading from 0.2.x to 0.3.0
+## Upgrading from 0.3.x to 0.4.0
 
-Breaking changes when migrating from `0.2.x`:
-
-| 0.2.x | 0.3.0 | Notes |
+| 0.3.x | 0.4.0 | Notes |
 | --- | --- | --- |
-| `db.search(term: 'ember')` | `db.search(query: Query.parse('ember'))` | `term`, `exact`, `tolerance`, `threshold`, and `SearchMode` are removed. |
-| `db.search(term: 'ember', exact: true)` | `db.search(query: Query.parse('"ember"'))` | Quote words to disable trailing prefix matching. |
-| `db.search(term: '')` | `db.search()` (or `query: null`) | `Query.parse('')` is empty and matches nothing; `query: null` returns all/filtered docs. |
-| Fuzzy matching (`tolerance: 1`) | Removed | Use stemming (`stemming: true`) and last-word prefix matching instead. |
-| Persisted 0.2.x snapshots (format `1`) | Rebuild from source records (`currentFormatVersion == 3`) | Old snapshots use an older analyzer and lack word positions; `fromJson`/`deserialize`/`restore` throw `SerializationException`. |
-| `SearchIndex` (internal per-field index in `SearchlightIndexFactory`) | `IndexManager` | `SearchIndex` now names the multi-retriever search. |
+| `Searchlight.create(language: 'german', stemming: true, ...)` | `Searchlight.create(tokenizer: Tokenizer(language: 'german', stemming: true, ...))` | `language`, `stemming`, `stemmer`, `stopWords`, `useDefaultStopWords`, `allowDuplicates`, `tokenizeSkipProperties`, and `stemmerSkipProperties` moved to `Tokenizer` with the same parameter names. |
+| `Searchlight.create(schema: s, components: SearchlightComponents(tokenizer: t))` | `Searchlight.create(schema: s, tokenizer: t)` | `SearchlightComponents.tokenizer` removed. |
+| `Retriever.records(db)` | `Retriever.records(db, group: 'bookId', kind: 'kind', page: 'page')` | Name top-level `SchemaType.enumType` fields for `group` and `kind` (`ArgumentError` otherwise) and optional numeric `page`. |
+| `index.search(query, SearchContext.library, bookIds: ids)` | `index.search(query, groups: ids)` | `SearchContext` and `ContextTier` removed. Run one search per scope to rank the open book above the rest. |
+| `hit.bookId` / `hit.tier` on `SearchIndexHit` | `hit.group` | `bookId` and `tier` removed. |
+| `result.countsByBook` on `SearchIndexResult` | `result.countsByGroup` | `countsByBook` removed. |
+| `result.countsByBook` / `result.countsByKind` on `SearchResult` | `SearchIndex([Retriever.records(...)]).search(query, limit: 0)` | Removed from `SearchResult`. Use `SearchIndex` with `limit: 0` for counts. |
+| `collection.search(query, tiers: ...)` / `DiskHit.tier` | One `collection.search(query, groups: ...)` per scope | `tiers:` and `DiskHit.tier` removed. `groups:` filters, so search once per tier to keep ranking by tier. |
+| `db.language == 'en'`, or `'en'` in a search hook's `language` | `db.language == 'english'` | `Searchlight.language` and the hook `language` are full names. |
+| Hook typedefs returning `FutureOr<void>`; `beforeInsertMultiple`, `beforeLoad`, `afterLoad`, `SearchlightLoadHook` | Hook typedefs returning `void` | Unused hooks and `SearchlightLoadHook` removed. |
+| `db.dispose()` | Remove call | `Searchlight.dispose` was a no-op and is removed. |
+| `DiskCollection.open(dir, tokenizer: customStemmerOrSkips)` | Built-in stemmer with no skip properties | `DiskCollection.open` throws `ArgumentError` for a custom `stemmer` or skip properties. A 0.3.x collection written with a custom stemmer opens without `needsRebuild`, so delete its directory and index again. |
 
-### Behavior Changes to Watch For
-
-1. **Stricter multi-word matching**: `Searchlight.search` requires every query
-   word in one `SchemaType.string` field, and only the last unquoted clause
-   matches as a prefix (0.2.x prefix-matched every word). `tokenizeSkipProperties`
-   fields hold each value as one term and match when the unquoted query equals
-   it, or begins it when the last word is a prefix.
-2. **Tokenizer updates**: Word splitting uses one Unicode rule across all
-   languages (apostrophes and underscores split words); hyphenated words index
-   their parts plus the joined form; diacritics fold before stemming, combining
-   accents strip across Unicode, and `ß` folds to `ss`; built-in English stop
-   words now include `a`.
-3. **Custom index components**: Replace `SearchIndex` with `IndexManager` in
-   `SearchlightIndexComponent` / `SearchlightIndexFactory` code:
-
-```dart
-import 'package:searchlight/searchlight.dart';
-
-Searchlight createWithCustomIndex(Schema schema) {
-  return Searchlight.create(
-    schema: schema,
-    components: SearchlightComponents(
-      index: SearchlightIndexComponent(
-        id: 'app.custom_index',
-        create: ({required schema, required algorithm}) =>
-            IndexManager.create(schema: schema, algorithm: algorithm),
-      ),
-    ),
-  );
-}
-```
+Snapshots written by 0.3.x and standard 0.3.x `DiskCollection` directories open
+without rebuilding. Snapshots from 0.2.x still throw `SerializationException`
+and must be rebuilt from source records.
 
 ## More Documentation
 
 - [App integration guide](doc/app-integration.md)
-- [Validation workflow & searchbench](doc/validation-workflow.md)
+- [Validation workflow and searchbench](doc/validation-workflow.md)
 - [Flutter PDF example app](example/README.md)
 - [Orama divergence ledger](https://github.com/Jason-Holt-Digital/searchlight/blob/main/docs/research/orama-divergence-ledger.md)
 
