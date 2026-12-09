@@ -197,7 +197,7 @@ digits across 30 supported languages. Passing an unsupported language throws
 - **Stop words.** Built-in lists cover 28 languages via `stopWordsForLanguage`
   (all supported languages except `czech` and `slovenian`), enabled with
   `useDefaultStopWords: true` when `stopWords` is omitted. Standalone
-  `japaneseStopWords` and `chineseStopWords` constants can be passed via
+  `japaneseStopWords` and `chineseStopWords` sets can be passed as `.toList()` via
   `stopWords:`. Passing an empty `stopWords` list disables stop-word filtering.
 - **Skip properties and duplicates.** `tokenizeSkipProperties` and
   `stemmerSkipProperties` are stored as unmodifiable copies. `allowDuplicates`
@@ -755,7 +755,8 @@ for the compatibility matrix.
 | `hit.bookId` / `hit.tier` on `SearchIndexHit` | `hit.group` | `bookId` and `tier` removed. |
 | `result.countsByBook` on `SearchIndexResult` | `result.countsByGroup` | `countsByBook` removed. |
 | `result.countsByBook` / `result.countsByKind` on `SearchResult` | `SearchIndex([Retriever.records(...)]).search(query, limit: 0)` | Removed from `SearchResult`. Use `SearchIndex` with `limit: 0` for counts. |
-| `collection.search(query, tiers: ...)` / `DiskHit.tier` | `collection.search(query, groups: ...)` | `tiers:` and `DiskHit.tier` removed. |
+| `collection.search(query, tiers: ...)` / `DiskHit.tier` | One `collection.search(query, groups: ...)` per scope | `tiers:` and `DiskHit.tier` removed. `groups:` filters, so search once per tier to keep ranking by tier. |
+| `db.language == 'en'`, or `'en'` in a search hook's `language` | `db.language == 'english'` | `Searchlight.language` and the hook `language` are full names. |
 | Hook typedefs returning `FutureOr<void>`; `beforeInsertMultiple`, `beforeLoad`, `afterLoad`, `SearchlightLoadHook` | Hook typedefs returning `void` | Unused hooks and `SearchlightLoadHook` removed. |
 | `db.dispose()` | Remove call | `Searchlight.dispose` was a no-op and is removed. |
 | `DiskCollection.open(dir, tokenizer: customStemmerOrSkips)` | Built-in stemmer with no skip properties | `DiskCollection.open` throws `ArgumentError` for a custom `stemmer` or skip properties. A 0.3.x collection written with a custom stemmer opens without `needsRebuild`, so delete its directory and index again. |

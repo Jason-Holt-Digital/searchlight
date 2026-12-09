@@ -9,11 +9,11 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - `Query.ranges(text)`: the UTF-16 ranges of the words a query matches in a
-  string, by the same rules as `SearchHit.matches`, so a renderer can mark
-  stemmed and diacritic-folded words.
+  string, by the same word rules as `SearchHit.matches`, so a renderer can
+  mark stemmed and diacritic-folded words. Unlike `SearchHit.matches`, each
+  clause is marked wherever it occurs, even when another clause does not.
 - `Tokenizer(language:)` accepts the 11 two-letter codes `en`, `de`, `es`,
-  `fi`, `fr`, `it`, `nl`, `no`, `pt`, `ru` and `sv`. `Tokenizer.language` and
-  `Searchlight.language` return the full name (`'english'`).
+  `fi`, `fr`, `it`, `nl`, `no`, `pt`, `ru` and `sv`.
 - `SearchIndexResult.countsByGroup` and `SearchIndexHit.group`.
 
 ### Changed
@@ -23,9 +23,13 @@ All notable changes to this project will be documented in this file.
   `useDefaultStopWords`, `allowDuplicates`, `tokenizeSkipProperties` and
   `stemmerSkipProperties` parameters and `SearchlightComponents.tokenizer`
   are removed.
-- Snapshots (`toJson`, `serialize`, `persist`) and `reindex` work with any
-  tokenizer. Only a tokenizer with a custom `stemmer` callback is refused,
-  with `SerializationException`, since a function cannot be saved.
+- **Breaking:** `Searchlight.language`, and the `language` passed to search
+  hooks, is the full language name (`'english'`, `'german'`), where 0.3.x
+  gave the code passed to `create` (`'en'` by default).
+- `reindex` works with any tokenizer, including one with a custom `stemmer`.
+  Snapshots (`toJson`, `serialize`, `persist`) work with any tokenizer
+  except one with a custom `stemmer` callback, which throws
+  `SerializationException`, since a function cannot be saved.
   Snapshots written by 0.3.0 restore with the same hits.
 - **Breaking:** `SearchIndex.search(query, {groups, kinds, limit, after})`
   filters by group and kind and no longer ranks by reader context.
@@ -35,7 +39,7 @@ All notable changes to this project will be documented in this file.
 - `DiskCollection.search` reads `query.input` with the collection's own
   tokenizer, so a query parsed with another tokenizer still finds what the
   collection indexed.
-- `DiskCollection.open` throws `ArgumentError` for a tokenizer with a custom
+- **Breaking:** `DiskCollection.open` throws `ArgumentError` for a tokenizer with a custom
   `stemmer` or skip properties, which its manifest cannot record. Collections
   written by 0.3.0 open without a rebuild.
 - **Breaking:** hook typedefs return `void` instead of `FutureOr<void>`.
@@ -57,8 +61,9 @@ All notable changes to this project will be documented in this file.
   ([#29](https://github.com/Jason-Holt-Digital/searchlight/issues/29)).
   `DiskCollection.open` throws `UnsupportedError` there, and `FileStorage`
   `save` and `load` complete with `UnsupportedError`.
-- PT15 scores a document by the whole words it matched, so a query word
-  that is only a prefix of indexed words no longer outranks an exact match
+- PT15 scores each matched word only where it appears as a whole word, so a
+  quoted or non-final word such as `"fire"` no longer also scores longer
+  indexed words that start with it, such as `fireball`
   ([#22](https://github.com/Jason-Holt-Digital/searchlight/issues/22)).
 - QPS gives a tokenize-skip field its exact-match score when the field's
   whole value equals the query
@@ -79,6 +84,15 @@ All notable changes to this project will be documented in this file.
 - `result.countsByBook` on a `SearchIndexResult` becomes `countsByGroup`.
   For counts from `Searchlight.search` alone, search through a
   `SearchIndex` with `limit: 0`.
+- Compare `Searchlight.language`, and the `language` a search hook gets,
+  with full names (`'english'`), not codes.
+- `collection.search(query, tiers: [...])` on a `DiskCollection` becomes one
+  `collection.search(query, groups: ...)` per scope, and `DiskHit.tier` is
+  gone.
+- Hooks return `void`; remove `beforeInsertMultiple`, `beforeLoad`,
+  `afterLoad` and `SearchlightLoadHook`.
+- `DiskCollection.open` with a custom `stemmer` or skip properties throws;
+  use a built-in stemmer and no skip properties.
 - Remove calls to `Searchlight.dispose`.
 - A `DiskCollection` written by 0.3.x with a custom stemmer opens without
   `needsRebuild`; delete its directory and index again.
