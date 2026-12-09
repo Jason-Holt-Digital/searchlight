@@ -391,12 +391,12 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
 
 ## SEM-2: vector retriever and hybrid merge
 
-- [ ] Depends on: SEM-1.
-- [ ] Files: `lib/src/search_index.dart`, `test/search_index_test.dart`, `README.md`, `CHANGELOG.md`.
-- [ ] Change: `Retriever.vectors` with ids `<kind>:<group>:<page>` so they meet text page ids; the merge, guard, floor, paging and counts in "Merging". Without a `vector`, `search` behaves exactly as 0.4.0.
-- [ ] Unit: with no vector, results equal 0.4.0's on random retriever lists; a page found by both appears once; no page appears twice across cursor pages, including a page at text rank 80 that vectors promoted to page 1; a cursor throws `StateError` after a vector commit; with `protectTop = 3`, text ranks 1 to 3 stay on top whenever text has 5 or more hits.
-- [ ] Engine live: the golden file passes unchanged.
-- [ ] Perf: text-only query p50 within 1 ms of 0.4.0.
+- [x] Depends on: SEM-1.
+- [x] Files: `lib/src/search_index.dart`, `test/search_index_test.dart`, `README.md`, `CHANGELOG.md`.
+- [x] Change: `Retriever.vectors` with ids `<kind>:<group>:<page>` so they meet text page ids; the merge, guard, floor, paging and counts in "Merging". Without a `vector`, `search` behaves exactly as 0.4.0. Also `SearchIndexHit.vectorOnly`, so the design sheet can label pages found by meaning only. An index holds at most one `Retriever.vectors`. `HybridMerge` defaults: `k = 60`, `vectorWeight = 1`, `protectTop = 5` (the safe fallback), `vectorLimit = 50`, no floor; SEM-6 sets the tuned values.
+- [x] Unit: with no vector, results equal 0.4.0's on random retriever lists; a page found by both appears once; no page appears twice across cursor pages, including a page at text rank 80 that vectors promoted to page 1; a cursor throws `StateError` after a vector commit; with `protectTop = 3`, text ranks 1 to 3 stay above every vector-only page whenever text has 5 or more hits (the guard orders protected pages only against vector-only pages, not against other text pages that vectors also found).
+- [x] Engine live: the golden file passes unchanged (public and private `searchbench check`, exit 0).
+- [x] Perf: text-only query p50 within 1 ms of 0.4.0. Result: p50 of per-query medians 2.09 ms against 2.07 ms, private corpus, 5 interleaved rounds (`tool/searchbench/results/sem2-private-perf-2026-12-10.json`).
 
 ## SEM-P: batch page reads in searchlight_pdf
 

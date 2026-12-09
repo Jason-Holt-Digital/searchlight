@@ -631,6 +631,43 @@ void searchLibrary(String pagesDir) {
   continuing throws `StateError`; a retriever with no hits returned yet starts
   from its new state.
 
+### Searching with a Query Vector (`Retriever.vectors`, `HybridMerge`)
+
+`Retriever.vectors(collection, {String kind = 'page'})` searches a
+`VectorCollection` (one int8 vector per page, from an embedding model such as
+multilingual-e5-small; `searchlight_semantic` produces them). Its hit ids are
+`'$kind:$group:$page'`, so they meet `Retriever.pages` hits of the same kind.
+It finds nothing unless `search` gets the query's embedding:
+
+```dart
+final index = SearchIndex([
+  Retriever.pages(pages),
+  Retriever.vectors(vectors),
+]);
+final result = index.search(Query.parse('how do I hide'), vector: queryVector);
+for (final hit in result.hits) {
+  print('${hit.id} ${hit.vectorOnly ? '(meaning only)' : ''}');
+}
+```
+
+- **Merge.** The first window (text ranks 1 to 200, vector ranks 1 to
+  `HybridMerge.vectorLimit`) is merged by reciprocal rank fusion:
+  `1 / (k + text rank) + vectorWeight / (k + vector rank)`, a page both found
+  counted once. When text finds at least 5 hits, its top `protectTop` stay
+  above every page only vectors found. `minMargin` drops vector hits that do
+  not beat the median of the query's top vector hits by that much. After the
+  window, text continues in its own order, skipping pages already shown.
+- **Hits.** Merged hits carry the merged score. A hit with `vectorOnly` has
+  `matches` from `Query.ranges` on the page's stored text (from a
+  `Retriever.pages` of the same kind), so query words it contains are marked.
+- **Counts.** `countsByGroup` and `countsByKind` count text hits;
+  `vectorOnlyByGroup` counts the rest; `total` adds both.
+- **Cursors.** A cursor from a search with a vector needs one too, and the
+  reverse (`ArgumentError`). It throws `StateError` once the
+  `VectorCollection` changes, or a text store changes while the window is
+  being paged.
+- Without `vector`, `search` is text only and returns what it returned before.
+  An index holds at most one `Retriever.vectors`.
 ## Platform Support and Scope
 
 | Feature | Mobile, Desktop, Dart VM | Web (`dart2js` / `dart2wasm`) |
@@ -640,6 +677,7 @@ void searchLibrary(String pagesDir) {
 | `SearchIndex` with `Retriever.records` | Supported | Supported |
 | `FileStorage` | Supported | Compiles; `save` and `load` complete with `UnsupportedError` |
 | `DiskCollection` and `Retriever.pages` | Supported (blocking I/O) | Compiles; `DiskCollection.open` throws `UnsupportedError` |
+| `VectorCollection` and `Retriever.vectors` | Supported; `open` blocks on I/O | `VectorCollection.memory` supported; `open` throws `UnsupportedError` |
 
 To share one `SearchIndex` across native and web for PDF pages, use
 `searchlight_pdf`'s `PdfPageIndex`, with `PdfPageIndex.disk` on native platforms

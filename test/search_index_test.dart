@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:searchlight/searchlight.dart';
 import 'package:test/test.dart';
@@ -363,5 +365,300 @@ void main() {
     expect(result.hits, isEmpty);
     expect(result.total, 0);
     expect(result.next, isNull);
+  });
+
+  group('with a vector', _withVectors);
+}
+
+void _withVectors() {
+  late Directory dir;
+  late DiskCollection pages;
+  late VectorCollection vectors;
+  late SearchIndex index;
+  const spec = VectorSpec(
+    model: 'm',
+    modelSha256: 'm',
+    tokenizerSha256: 't',
+    runtime: 'r',
+    dims: 4,
+    windows: 'first512',
+  );
+  final q = Float32List.fromList([1, 0, 0, 0]);
+  final off = Float32List.fromList([0, 1, 0, 0]);
+  Float32List toward(double cos) =>
+      Float32List.fromList([cos, math.sqrt(1 - cos * cos), 0, 0]);
+  final fear = Query.parse('fear');
+  List<String> ids(SearchIndexResult r) => [for (final h in r.hits) h.id];
+
+  // Only the five pages that point toward q; the rest tie at 0.
+  const five = HybridMerge(vectorLimit: 5);
+
+  List<String> pageAll(Query query, {int limit = 10}) {
+    final all = <String>[];
+    SearchIndexCursor? after;
+    do {
+      final r = index.search(
+        query,
+        vector: q,
+        merge: five,
+        limit: limit,
+        after: after,
+      );
+      all.addAll(ids(r));
+      after = r.next;
+    } while (after != null);
+    return all;
+  }
+
+  // Page n of group g holds 'fear' and n filler words, so text rank n is
+  // page n.
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('search_index_vectors');
+    pages = DiskCollection.open(dir.path)
+      ..replaceGroup('g', [
+        for (var n = 1; n <= 250; n++)
+          DiskPage(n, {'text': 'fear ${List.filled(n, 'word').join(' ')}'}),
+      ])
+      ..replaceGroup('v', [
+        DiskPage(1, const {'text': 'nothing here'}),
+        DiskPage(2, const {'text': 'dark only'}),
+        DiskPage(3, const {'text': 'quiet'}),
+      ]);
+    vectors = VectorCollection.memory(spec: spec)
+      ..replaceGroup('g', [
+        for (var n = 1; n <= 250; n++)
+          PageVector(n, switch (n) {
+            80 => q,
+            230 => toward(0.99),
+            _ => off,
+          }),
+      ])
+      ..replaceGroup('v', [
+        PageVector(1, toward(0.98)),
+        PageVector(2, toward(0.97)),
+        PageVector(3, toward(0.96)),
+      ]);
+    index = SearchIndex([Retriever.pages(pages), Retriever.vectors(vectors)]);
+  });
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  test('without a vector, results equal a text-only index on random '
+      'retriever lists', () {
+    final random = math.Random(42);
+    const words = ['fear', 'dark', 'light', 'ember', 'stone', 'river'];
+    Searchlight db(int n) {
+      final d = Searchlight.create(
+        schema: Schema({
+          'kind': const TypedField(SchemaType.enumType),
+          'book': const TypedField(SchemaType.enumType),
+          'body': const TypedField(SchemaType.string),
+        }),
+      );
+      for (var i = 0; i < n; i++) {
+        d.insert({
+          'id': 'r$n-$i',
+          'kind': random.nextBool() ? 'note' : 'highlight',
+          'book': 'b${random.nextInt(4)}',
+          'body': [
+            for (var w = 0; w < 1 + random.nextInt(8); w++)
+              words[random.nextInt(words.length)],
+          ].join(' '),
+        });
+      }
+      return d;
+    }
+
+    for (var trial = 0; trial < 20; trial++) {
+      final a = Retriever.records(db(30), group: 'book', kind: 'kind');
+      final b = Retriever.records(db(17), group: 'book', kind: 'kind');
+      final plain = SearchIndex([a, Retriever.pages(pages), b]);
+      final mixed = SearchIndex([
+        a,
+        Retriever.vectors(vectors),
+        Retriever.pages(pages),
+        b,
+      ]);
+      final query = Query.parse(words[random.nextInt(words.length)]);
+      final limit = 1 + random.nextInt(40);
+      SearchIndexCursor? pa;
+      SearchIndexCursor? pb;
+      do {
+        final x = plain.search(query, limit: limit, after: pa);
+        final y = mixed.search(query, limit: limit, after: pb);
+        expect(ids(y), ids(x));
+        expect(
+          [for (final h in y.hits) h.score],
+          [
+            for (final h in x.hits) h.score,
+          ],
+        );
+        expect(y.total, x.total);
+        expect(y.countsByGroup, x.countsByGroup);
+        expect(y.countsByKind, x.countsByKind);
+        expect(y.vectorOnlyByGroup, isEmpty);
+        expect(y.next == null, x.next == null);
+        pa = x.next;
+        pb = y.next;
+      } while (pa != null);
+    }
+  });
+
+  test('a page both found appears once and is not vector-only', () {
+    final r = index.search(fear, vector: q, merge: five, limit: 300);
+    expect(ids(r).where((id) => id == 'page:g:80'), hasLength(1));
+    final hit = r.hits.firstWhere((h) => h.id == 'page:g:80');
+    expect(hit.vectorOnly, isFalse);
+    expect(hit.matches['text'], isNotEmpty);
+  });
+
+  test('a text rank 80 page that vectors promote reaches page 1, and no '
+      'page appears twice across cursor pages', () {
+    final first = index.search(fear, vector: q, merge: five, limit: 10);
+    expect(ids(first).first, 'page:g:80');
+    final all = pageAll(fear);
+    expect(all.toSet(), hasLength(all.length));
+    expect(all.toSet(), {
+      for (var n = 1; n <= 250; n++) 'page:g:$n',
+      'page:v:1',
+      'page:v:2',
+      'page:v:3',
+    });
+    // Page 230 is beyond the 200-hit text window, so vectors put it in the
+    // window and text paging skips it later.
+    expect(all.indexOf('page:g:230'), lessThan(200));
+  });
+
+  test('paging gives the same order at every page size', () {
+    final whole = pageAll(fear, limit: 1000);
+    for (final limit in [1, 7, 50, 199, 200, 201]) {
+      expect(pageAll(fear, limit: limit), whole, reason: 'limit $limit');
+    }
+  });
+
+  test('counts: text hits by group and kind, vector-only by group', () {
+    final r = index.search(fear, vector: q, merge: five, limit: 1);
+    expect(r.countsByGroup, {'g': 250});
+    expect(r.countsByKind, {'page': 250});
+    expect(r.vectorOnlyByGroup, {'g': 1, 'v': 3});
+    expect(r.total, 254);
+  });
+
+  test('a vector-only page marks the query words in its stored text', () {
+    final r = index.search(
+      Query.parse('dark fear'),
+      vector: q,
+      merge: five,
+    );
+    final hit = r.hits.firstWhere((h) => h.id == 'page:v:2');
+    expect(hit.vectorOnly, isTrue);
+    expect(hit.document, isNull);
+    expect(hit.matches, {
+      'text': [(start: 0, end: 4)],
+    });
+    expect(r.hits.firstWhere((h) => h.id == 'page:v:1').matches, isEmpty);
+  });
+
+  test('a cursor throws StateError after a vector commit', () {
+    final first = index.search(fear, vector: q, limit: 5);
+    vectors.putBatch('new', 0, [PageVector(1, q)]);
+    expect(
+      () => index.search(fear, vector: q, after: first.next),
+      throwsStateError,
+    );
+  });
+
+  test('a cursor throws StateError after a text commit inside the window', () {
+    final first = index.search(fear, vector: q, limit: 5);
+    pages.removeGroup('v');
+    expect(
+      () => index.search(fear, vector: q, after: first.next),
+      throwsStateError,
+    );
+  });
+
+  test('a cursor from a search with a vector needs one, and the reverse', () {
+    final hybrid = index.search(fear, vector: q, limit: 5);
+    final plain = index.search(fear, limit: 5);
+    expect(() => index.search(fear, after: hybrid.next), throwsArgumentError);
+    expect(
+      () => index.search(fear, vector: q, after: plain.next),
+      throwsArgumentError,
+    );
+  });
+
+  test('with protectTop 3, text ranks 1 to 3 stay above vector-only pages '
+      'whenever text has 5 or more hits', () {
+    final random = math.Random(7);
+    const merge = HybridMerge(protectTop: 3, vectorWeight: 4);
+    for (var trial = 0; trial < 30; trial++) {
+      final textPages = 1 + random.nextInt(12);
+      pages
+        ..replaceGroup('g', [
+          for (var n = 1; n <= textPages; n++)
+            DiskPage(n, {'text': 'fear ${List.filled(n, 'word').join(' ')}'}),
+        ])
+        ..removeGroup('v');
+      vectors
+        ..replaceGroup('g', [
+          for (var n = 1; n <= textPages; n++)
+            PageVector(n, toward(random.nextDouble() * 0.9)),
+        ])
+        ..replaceGroup('v', [
+          for (var n = 1; n <= 10; n++)
+            PageVector(n, toward(0.91 + random.nextDouble() * 0.09)),
+        ]);
+      final hits = index.search(fear, vector: q, merge: merge).hits;
+      final firstVectorOnly = hits.indexWhere((h) => h.vectorOnly);
+      expect(firstVectorOnly, isNonNegative);
+      if (textPages >= 5) {
+        final at = ids(index.search(fear, vector: q, merge: merge));
+        for (final top in ['page:g:1', 'page:g:2', 'page:g:3']) {
+          expect(at.indexOf(top), lessThan(firstVectorOnly));
+        }
+      }
+    }
+  });
+
+  test('with fewer than 5 text hits, vector-only pages can lead', () {
+    pages.replaceGroup('g', [
+      DiskPage(1, const {'text': 'fear'}),
+      DiskPage(2, const {'text': 'fear word'}),
+    ]);
+    vectors.replaceGroup('g', [PageVector(1, off), PageVector(2, off)]);
+    const heavier = HybridMerge(vectorLimit: 3, vectorWeight: 2);
+    final r = index.search(fear, vector: q, merge: heavier);
+    expect(r.hits.first.vectorOnly, isTrue);
+  });
+
+  test('the floor drops vector hits under the median plus minMargin', () {
+    final r = index.search(
+      Query.parse('absent'),
+      vector: q,
+      merge: const HybridMerge(minMargin: 0.5),
+      limit: 100,
+    );
+    expect(ids(r).toSet(), {
+      'page:g:80',
+      'page:g:230',
+      'page:v:1',
+      'page:v:2',
+      'page:v:3',
+    });
+    final none = index.search(Query.parse('absent'), vector: q, limit: 100);
+    expect(none.total, 50);
+  });
+
+  test('a kind filter without the vectors kind leaves text only', () {
+    final r = index.search(fear, vector: q, kinds: {'note'});
+    expect(r.hits, isEmpty);
+    expect(r.vectorOnlyByGroup, isEmpty);
+  });
+
+  test('an index holds at most one Retriever.vectors', () {
+    expect(
+      () =>
+          SearchIndex([Retriever.vectors(vectors), Retriever.vectors(vectors)]),
+      throwsArgumentError,
+    );
   });
 }
