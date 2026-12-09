@@ -1,6 +1,6 @@
 # Searchlight semantic search plan
 
-Status: draft 3, 2026-12-09: Jason's decisions folded in, hosting researched, safety requirements added. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
+Status: draft 4, 2026-12-09: hosting decided (Cloudflare R2 with access rules). Draft 3 folded in Jason's decisions and the safety requirements. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
 
 ## Answer
 
@@ -13,7 +13,7 @@ Before any of that is built, a feasibility PR (SEM-F) answers the three things t
 
 Semantic search is **opt-in and safe by design**. Nothing downloads until the reader turns it on. Before the model is downloaded or loaded, a capability check covers the CPU architecture, memory and OS version; a device that fails sees the reason and the switch stays off. A crash while the model loads turns the feature off at the next launch instead of crashing again. Tome Keeper adds vectors in the background after page text and shows semantic results where an approved design sheet says. Merging keeps text search's top hits in place when text search is confident, which is the fix for the keyword regressions in the trial (question 12 among them). Nothing ships unless no question gets worse than text search alone.
 
-Jason decided the open questions on 2026-12-09 (see "Jason's decisions"). One is still open: where the model files are hosted. The hosting comparison below recommends Cloudflare R2 on an existing Jason Holt Digital zone: it costs nothing at 1,000, 10,000 or 100,000 downloads a month, because R2 has no egress fees.
+Jason decided every open question on 2026-12-09 (see "Jason's decisions"). The model is hosted on Cloudflare R2 behind `models.jasonholtdigital.com`. Cached downloads, one WAF rule, one rate limit and a budget alert keep bots off it. The only remaining approval is the TK-S0 design sheet.
 
 ## What the trial settled
 
@@ -36,7 +36,7 @@ The memory number is the weakest link: 314 MB more on a phone, before the tokeni
 ## Jason's decisions (2026-12-09)
 
 1. **Delivery: C.** The model downloads only when the reader turns semantic search on. (The plan had recommended B.)
-2. **Hosting: open.** Research R2 against others, including Serverpod Cloud. See "Hosting the model"; the recommendation is Cloudflare R2.
+2. **Hosting: Cloudflare R2, with access restricted because of bots.** See "Hosting the model" for the comparison and "Restricting access to the model host" for the rules.
 3. **iPhone: yes.** Agents may use Holtnet for SEM-F, SEM-4, SEM-EX, TK-S1 and TK-S2 under the trial's rules: one named test app, removed afterwards, battery and heat recorded.
 4. **Indexing:** any time the app is open, under the pause rules; in the background only on power.
 5. **Fallback accepted, with a hard requirement:** semantic search is optional and must not crash people's devices. See "Optional and safe on every device".
@@ -174,12 +174,12 @@ When the reader turns the switch on:
 
 1. The capability check runs (see "Optional and safe on every device"). If it fails, the reader sees why and the switch stays off.
 2. The app shows the download size and asks again on an expensive or constrained network (cellular, iOS Personal Hotspot, Low Data Mode), which a plain Wi-Fi check misses. It needs 300 MB free.
-3. The archive downloads with range requests so it resumes after a cut, is checked against its SHA-256 once on completion, and is unpacked into Application Support, excluded from iCloud and Android backups.
+3. The archive downloads from the R2 host with the `X-JHD-Client` header and range requests, so it resumes after a cut. A 429 waits and retries; after three 429s, a 403 or a network failure, the app uses the Hugging Face fallback. The archive is checked against its SHA-256 once on completion, and is unpacked into Application Support, excluded from iCloud and Android backups.
 4. The model loads under the crash guard, then indexing starts under the pause rules.
 
-Without the model, search works exactly as in 0.4.0. The model file is pinned by hash to the one the trial measured: the Xenova/multilingual-e5-small int8 export of intfloat/multilingual-e5-small, Hugging Face revision `761b726dd34fb83930e26aab4e9ac3899aa1fa78`. A committed export script reproduces it. The hashes live in `E5Model`, because they describe the model, not the host; the download URL lives in Tome Keeper, in a small versioned manifest so the host can change without changing the hashes.
+Without the model, search works exactly as in 0.4.0. The model file is pinned by hash to the one the trial measured: the Xenova/multilingual-e5-small int8 export of intfloat/multilingual-e5-small, Hugging Face revision `761b726dd34fb83930e26aab4e9ac3899aa1fa78`. A committed export script reproduces it. The hashes live in `E5Model`, because they describe the model, not the host; the download URLs (R2 first; second, the same archive in a Jason Holt Digital Hugging Face repo at a pinned commit, because the compact tokenizer exists only in our archive) live in a small versioned manifest compiled into Tome Keeper, so the host can change without changing the hashes.
 
-## Hosting the model (open: research for Jason)
+## Hosting the model (decided: Cloudflare R2)
 
 Volumes assume the 88 MB archive, so 1,000 downloads a month is 88 GB, 10,000 is 880 GB and 100,000 is 8.8 TB. Hugging Face direct serves the raw 118 MB file instead (118 GB, 1.18 TB, 11.8 TB). Storage is about 0.25 GB (two model versions) everywhere, which is inside every free tier listed. Prices are list prices read on 2026-12-09 from the pages linked under the table, in US dollars, before tax.
 
@@ -208,7 +208,56 @@ How the estimates were made:
 - **Supabase:** cached egress after the 250 GB included.
 - **Cloudflare R2 price change:** standard storage rises to $0.0185 per GB-month on 2027-01-01. That makes no difference here, because 0.25 GB stays inside the 10 GB free tier.
 
-**Recommendation: Cloudflare R2 behind a custom subdomain on an existing JHD zone (for example `models.jasonholtdigital.com`).** It costs $0 at all three volumes because R2 has no egress fees. It runs in the Cloudflare account Jason already has, it is the route Cloudflare's own terms require for large files, and it is S3-compatible, so moving away costs one manifest change. Serverpod Cloud was the comparison Jason asked about. It is already in use for mythic_server, but its $0.15 per GB egress makes it the most expensive option here (about $1,320 a month at 100,000 downloads), and it lists no CDN. The manifest also names the pinned Hugging Face revision as a second URL, so a Cloudflare outage still leaves a working download. This stays a recommendation until Jason decides.
+**Recommendation: Cloudflare R2 behind a custom subdomain on an existing JHD zone (for example `models.jasonholtdigital.com`).** It costs $0 at all three volumes because R2 has no egress fees. It runs in the Cloudflare account Jason already has, it is the route Cloudflare's own terms require for large files, and it is S3-compatible, so moving away costs one manifest change. Serverpod Cloud was the comparison Jason asked about. It is already in use for mythic_server, but its $0.15 per GB egress makes it the most expensive option here (about $1,320 a month at 100,000 downloads), and it lists no CDN. The manifest also names a pinned Hugging Face copy of the archive as a second URL, so a Cloudflare outage still leaves a working download. Jason chose R2 on 2026-12-09.
+
+## Restricting access to the model host (decided: R2 with access rules)
+
+Jason chose Cloudflare R2 and asked for access to the subdomain to be restricted because of bots. The goal is to protect the bill and the zone, not to keep the file secret. The model is MIT-licensed and the Hugging Face fallback URL is public, so anyone who wants the file can take it from there. The rules below stop casual scraping of our host and put a ceiling on what an abuser can cost.
+
+Every Jason Holt Digital zone is on the Cloudflare **Free** plan, including jasonholtdigital.com (checked with the Cloudflare API, 2026-12-09). The options are weighed on that plan.
+
+| Option | What it stops | Weakness | Build cost | Run cost | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Serve from the cache, with fixed paths only | Repeated hits reaching R2. A cache hit is not an R2 operation; only misses read R2 (Class B, $0.36 per million after 10 million free a month) | None for cost; it does not stop downloads | One cache rule and one upload header | $0 | **Use** |
+| WAF custom rule: only GET or HEAD, only the known paths, no query string, app header present | Crawlers, hotlinks, cache-busting query strings, path probing | The header is visible to anyone who reads the app's traffic or binary, so it stops casual bots only | One rule (Free allows 5) and one header in the app | $0 | **Use**, knowing it is weak |
+| WAF rate limiting per IP | One machine hammering the file | Free plan: 1 rule, path field only, 10 s counting period, 10 s block. A slow or spread-out bot gets through. Pro ($20 a month billed annually) allows 2 rules, periods up to 1 minute and blocks up to 1 hour | One rule | $0 | **Use** |
+| Bot Fight Mode | Some bot traffic | It "may challenge API or mobile app traffic", runs zone-wide, and cannot be skipped by WAF rules. It could block the app's own downloads | None | $0 | **Keep off** on this zone |
+| Super Bot Fight Mode | Bot categories, with Skip rules for our traffic | Needs Pro; the same warning about app traffic | Plan change | $20 a month or more | Not now |
+| Cloudflare Access service token | Anyone without the token | The client secret ships inside the app and can be extracted. Rotating it breaks installed apps. In practice this is no stronger than the header | Access application and a token | $0 | No |
+| Signed, expiring URLs from a Worker (private bucket, Worker reads R2) | Links shared or replayed after they expire | Without attestation, the Worker issues a URL to anyone who asks, so it only adds a step. If the Worker serves every byte, every request is a Worker invocation: on the Free Workers plan, 100,000 requests a day are shared with every Worker and Pages Function in the account (including this scratch site), then Error 1027; on Paid, $0.30 per million | A Worker with an R2 binding and range support, plus key handling | $0 to $5 a month, more under attack | Only together with attestation |
+| Device attestation in that Worker: App Attest, Play Integrity | Requests that do not come from a genuine app install | App Attest covers iOS 14+ and macOS 11+, but `isSupported` can be false and the server must then let the request through. Play Integrity's default quota is 10,000 token requests a day and needs Play distribution. Windows and Linux have no equivalent, so desktop keeps a weaker path, which is the path a scraper would use | Most work of all: attestation checks in the Worker, native code in Tome Keeper | Low, plus quota limits | Escalation only |
+| HMAC token check in a WAF rule (`is_timed_hmac_valid_v0`) | Requests without a valid, unexpired token, checked at the edge without a Worker in the download path | Needs something trustworthy to issue tokens, which is the attestation Worker above. The docs found do not state which plans include it, so HOST-1 must check | A rule plus the issuer | $0 | Escalation, paired with attestation |
+
+### What an abuser can cost
+
+Egress from R2 is free, so the only cost an abuser can create is R2 read operations, and only on cache misses.
+
+- **With the recommended setup:** allowed requests can only ask for one or two fixed files. The cache serves them, and Smart Tiered Cache sends misses to one upper-tier data center next to the bucket. As a pessimistic case, 330 data centers each missing once an hour would make about 240,000 reads a month, which is inside the 10 million free. **Cost: $0.**
+- **If the cache were defeated** (a broken cache rule, for example), every allowed request would be one R2 read. The rate rule allows at most about 12 requests per 20 seconds per IP: 12 in the 10-second window, then a 10-second block. That is about 1.56 million reads per IP per month, or about $0.56 per attacking IP per month after the free 10 million. Spread over 100 IPs, that is about $52 a month; over 1,000 IPs, about $560.
+- **R2 has no spending cap.** Cloudflare's spending limits cover Workers and Durable Objects only. A Cloudflare budget alert at $5 of usage-based spend emails Jason before the bill grows. This is why the files must stay cached and the Worker stays out of the download path.
+
+### Recommended setup
+
+1. **Private bucket, served through the cache.** The R2 bucket `searchlight-models` has r2.dev turned off and is connected to `models.jasonholtdigital.com`. The archive is stored under a versioned, never-reused key, for example `/searchlight/e5-small/v1/e5-small-v1.tar.gz`, with `Cache-Control: public, max-age=31536000, immutable`. A cache rule makes that hostname eligible for cache, and Smart Tiered Cache is on.
+2. **One WAF custom rule and one rate limiting rule.** The custom rule blocks with 403 anything on that hostname that:
+   - is not GET or HEAD, or
+   - asks for an unlisted path, or
+   - carries a query string, or
+   - lacks the `X-JHD-Client: tome-keeper` header.
+
+   The rate limiting rule counts per IP on paths starting with `/searchlight/`: more than 12 requests in 10 seconds gets a 10-second block, answered with 429. Bot Fight Mode stays off.
+3. **A $5 budget alert on the account.** Escalation: if the alert fires, or R2 reads pass 1 million in a month, first move the zone to Pro for 1-minute counting and 1-hour blocks. If abuse continues, add the attestation Worker. It issues short-lived HMAC tokens after App Attest or Play Integrity succeeds, a WAF rule checks them, and the cache still serves the bytes. Desktop keeps the header path with a tighter limit.
+
+```text
+(http.host eq "models.jasonholtdigital.com") and (
+  not http.request.method in {"GET" "HEAD"}
+  or not http.request.uri.path in {"/searchlight/e5-small/v1/e5-small-v1.tar.gz"}
+  or http.request.uri.query ne ""
+  or not any(http.request.headers["x-jhd-client"][*] eq "tome-keeper")
+)
+```
+
+Sources: [WAF rate limiting rules and plan limits](https://developers.cloudflare.com/waf/rate-limiting-rules/), [WAF custom rules and plan limits](https://developers.cloudflare.com/waf/custom-rules/), [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/), [Super Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/super-bot-fight-mode/), [Access service tokens](https://developers.cloudflare.com/cloudflare-one/identity/service-tokens/), [R2 public buckets and custom domains](https://developers.cloudflare.com/r2/buckets/public-buckets/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/), [R2 Workers API ranged reads](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [spending limits](https://developers.cloudflare.com/billing/manage/spend-management/), [budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/), [default cache behavior](https://developers.cloudflare.com/cache/concepts/default-cache-behavior/), [range requests from cache](https://developers.cloudflare.com/cache/reference/range-requests/), [token authentication](https://developers.cloudflare.com/waf/custom-rules/use-cases/configure-token-authentication/), [App Attest availability](https://developer.apple.com/documentation/devicecheck/dcappattestservice/issupported), [Play Integrity quotas](https://developer.android.com/google/play/integrity/setup), [Cloudflare plans](https://www.cloudflare.com/plans/).
 
 ## Optional and safe on every device (hard requirement)
 
@@ -272,8 +321,8 @@ The levels and levers from the unified search plan stay: unit, engine live, app 
 | SEM-5 | searchlight_semantic | `SemanticPageIndex` | SEM-1, SEM-4 | none |
 | SEM-6 | searchlight_semantic (tool) | `searchbench semantic`, tuning, acceptance | SEM-0, SEM-2, SEM-5, SEM-P | No worse row |
 | SEM-7 | searchlight_semantic (tool) | Second window experiment | SEM-6 | Adopt only if it wins |
-| SEM-EX | searchlight | Example app, devices, publish 0.4.1, searchlight_pdf 0.2.1, searchlight_semantic 0.1.0 | SEM-6, SEM-7 decided | Jason approves publish |
-| HOST-1 | infra | Model archive and manifest on the host | Jason's hosting decision | none |
+| SEM-EX | searchlight | Example app, devices, publish 0.4.1, searchlight_pdf 0.2.1, searchlight_semantic 0.1.0 | SEM-6, SEM-7 decided | Publish when its checks pass (decision 6) |
+| HOST-1 | infra | R2 bucket, cache and access rules, budget alert | SEM-4 | Acceptance checks pass |
 | TK-S0 | tome_keeper | Design-options sheet | SEM-6 | Jason approves the design |
 | TK-S1 | tome_keeper | Opt-in switch, capability check, load guard, download | SEM-EX, HOST-1, TK-S0 | jhd review |
 | TK-S2 | tome_keeper | Background vector indexing, power and heat limits | TK-S1 | jhd review |
@@ -382,12 +431,26 @@ SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools 
 - [ ] Perf, release builds:
   - iPhone 14 Pro, on battery: page p50 at most 110 ms and p90 at most 130 ms; query plus scan p50 at most 15 ms at 10,619 vectors; added peak memory at most the SEM-F figure plus 10%; a full 10,619-page run with thermal state and minutes recorded.
   - Android: the SEM-4 gates.
-- [ ] Gate: Jason approves publishing searchlight 0.4.1, searchlight_pdf 0.2.1 and searchlight_semantic 0.1.0.
+- [ ] Publish searchlight 0.4.1, searchlight_pdf 0.2.1 and searchlight_semantic 0.1.0 once the checks above pass (Jason, decision 6).
 
 ## HOST-1: model on the host
 
-- [ ] Depends on: Jason's hosting decision (recommended: Cloudflare R2 on a JHD zone).
-- [ ] Change: upload the archive and manifest under a versioned path; check that a range request resumes; record sizes and hashes.
+- [ ] Depends on: SEM-4, which fixes the archive contents and hashes.
+- [ ] Change, in the Cloudflare account (all Free plan; record each setting in the PR):
+  1. Create the R2 bucket `searchlight-models` with r2.dev off. Upload the archive under `/searchlight/e5-small/v1/` with `Cache-Control: public, max-age=31536000, immutable`. Connect `models.jasonholtdigital.com` as its custom domain.
+  2. On jasonholtdigital.com:
+     - a cache rule for that hostname (eligible for cache, edge TTL one year);
+     - Smart Tiered Cache on;
+     - the WAF custom rule and the rate limiting rule from "Restricting access to the model host";
+     - Bot Fight Mode confirmed off.
+  3. Set a $5 budget alert on the account. Record the archive's size and SHA-256.
+  4. Upload the same archive to a Jason Holt Digital Hugging Face model repo and record the commit for the fallback URL.
+- [ ] Acceptance, from a machine outside Cloudflare:
+  - **Rejected requests:** `curl -sI` without the header returns 403. With the header, the same URL plus `?x=1`, a POST, an unknown path, and the bucket's r2.dev URL each return 403 or fail.
+  - **Allowed request:** with the header, the response is 200. A second request shows `cf-cache-status: HIT`. `Range: bytes=0-99` returns 206 with `Content-Range`, and a download cut halfway resumes to the full file with the right SHA-256.
+  - **Rate limit:** 30 HEAD requests with the header in 5 seconds get 429 after the twelfth, and 200 again about 10 seconds later.
+  - **R2 reads:** the bucket's Class B count for the test window is a handful (cache misses only), not one per request.
+  - **App:** the TK-S1 opt-in download completes through the restricted host on the iPhone (Holtnet) and on the 2 GB Android emulator (if that emulator passes the capability check; otherwise on the Wacom tablet). With the primary host blocked, the same build falls back to the pinned Hugging Face archive.
 
 ## TK-S0: design-options sheet
 
@@ -406,6 +469,7 @@ SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools 
   - **Crash during load:** killing the app with `adb shell am kill` or `kill -9` while the model loads leaves semantic search off at the next launch, with the message shown.
   - **Turning off:** turning the switch off drops resident memory back to within 30 MB of the level before loading. Choosing delete removes the model and vector files.
   - **Network:** a hotspot connection asks before downloading; airplane mode leaves text search working.
+  - **Restricted host:** the download works through `models.jasonholtdigital.com` on the iPhone and the 2 GB emulator, and falls back to Hugging Face when the primary host refuses.
 
 ## TK-S2: background vector indexing
 
