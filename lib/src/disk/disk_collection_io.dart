@@ -413,13 +413,16 @@ final class _DiskCollectionIo extends DiskCollection {
   }
 
   @override
-  List<int> pageNumbers(String group) => _whileFilesMove(
-    () => [
-      for (final file in _manifest.groups[group]?.files.values ?? <_File>[])
-        if (_reader(file) case final segment)
-          for (var doc = 0; doc < segment.docCount; doc++) segment.page(doc),
-    ]..sort(),
-  );
+  List<int> pageNumbers(String group) => _whileFilesMove(() {
+    final pages = <int>[];
+    for (final file in _manifest.groups[group]?.files.values ?? <_File>[]) {
+      final segment = _reader(file);
+      for (var doc = 0; doc < segment.docCount; doc++) {
+        pages.add(segment.page(doc));
+      }
+    }
+    return pages..sort();
+  });
 
   @override
   Map<int, Map<String, String>> readPages(String group, Iterable<int> pages) {
