@@ -762,6 +762,35 @@ void main() {
         expect(foundSet(c, 'dragon'), {('a', 1), ('a', 2)});
       });
 
+      test('a write that throws after a drop still records it', () {
+        DiskCollection.open(dir)
+          ..putBatch('a', 0, [page(1, 'dragon zero')])
+          ..putBatch('a', 1, [page(2, 'dragon one')]);
+        segmentOf('a', 0).deleteSync();
+
+        expect(
+          () => DiskCollection.open(dir).putBatch('a', 2, [page(2, 'again')]),
+          throwsArgumentError,
+        );
+        final reopened = DiskCollection.open(dir);
+        expect(reopened.needsRebuild, isTrue);
+        expect(reopened.groups['a']!.batches, [1]);
+      });
+
+      test('a search records a drop whose commit failed on its next read', () {
+        DiskCollection.open(dir)
+          ..replaceGroup('a', [page(1, 'dragon')])
+          ..replaceGroup('b', [page(1, 'dragon')]);
+        segmentOf('a', 0).deleteSync();
+
+        final c = openDiskCollection(dir, files: _FailingFiles(0));
+        expect(() => found(c, 'dragon'), throwsA(isA<_Crash>()));
+        expect(DiskCollection.open(dir).needsRebuild, isFalse);
+
+        expect(foundSet(c, 'dragon'), {('b', 1)});
+        expect(DiskCollection.open(dir).needsRebuild, isTrue);
+      });
+
       test('finishGroup over postings found damaged in the merge', () {
         DiskCollection.open(dir)
           ..replaceGroup('b', [page(1, 'dragon')])

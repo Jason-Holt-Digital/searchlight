@@ -462,21 +462,24 @@ final class DiskCollection {
 
   // Runs a write under the lock, starting from the manifest on disk. When
   // a segment the write reads turns out damaged or missing, that file is
-  // dropped and the write runs again. A drop the write did not commit is
-  // committed on its own, so the files it names are swept.
+  // dropped and the write runs again. A drop the write did not commit,
+  // because it changed nothing or threw, is committed on its own.
   void _write(void Function() change) =>
       withFileLock('$directory/write.lock', () {
         refresh();
         _next = null;
-        for (;;) {
-          try {
-            change();
-            break;
-          } on Exception catch (e) {
-            if (!_drop(e)) rethrow;
+        try {
+          for (;;) {
+            try {
+              change();
+              break;
+            } on Exception catch (e) {
+              if (!_drop(e)) rethrow;
+            }
           }
+        } finally {
+          if (_damaged.isNotEmpty) _commit({..._manifest.groups});
         }
-        if (_damaged.isNotEmpty) _commit({..._manifest.groups});
       });
 
   _Added _build(List<DiskPage> pages, Set<int> taken) {
@@ -607,6 +610,8 @@ final class DiskCollection {
   // committed under the write lock. Writers never delete a file the latest
   // manifest names, so one that is still named there is truly lost.
   T _whileFilesMove<T>(T Function() read) {
+    // A drop whose commit failed is committed before reading on.
+    if (_damaged.isNotEmpty) _write(() {});
     for (var attempt = 1;; attempt++) {
       try {
         return read();
