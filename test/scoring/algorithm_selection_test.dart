@@ -61,12 +61,10 @@ void main() {
               }),
               algorithm: SearchAlgorithm.qps,
             )
-            // "brown" and "fox" in the same sentence
             ..insert({
               'id': 'close',
               'body': 'The quick brown fox jumps over the lazy dog.',
             })
-            // "brown" and "fox" in different sentences
             ..insert({
               'id': 'far',
               'body': 'The brown bear sleeps. A fox runs through the forest.',
@@ -119,14 +117,12 @@ void main() {
               }),
               algorithm: SearchAlgorithm.pt15,
             )
-            // "hello" at the start of a longer document
             ..insert({
               'id': 'start',
               'body':
                   'hello world this is a document with many words to fill up '
                   'space',
             })
-            // "hello" at the end of a longer document
             ..insert({
               'id': 'end',
               'body':

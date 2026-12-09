@@ -121,7 +121,6 @@ final class Tokenizer {
     Set<String> tokenizeSkipProperties = const {},
     Set<String> stemmerSkipProperties = const {},
   }) : language = _validateLanguage(language),
-       // Copies, so a caller's later change cannot drift from the index.
        tokenizeSkipProperties = Set.unmodifiable(tokenizeSkipProperties),
        stemmerSkipProperties = Set.unmodifiable(stemmerSkipProperties),
        hasCustomStemmer = stemmer != null,

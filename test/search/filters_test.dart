@@ -417,7 +417,6 @@ void main() {
                 'tag': 'go',
               });
 
-        // Exact string filter for 'go' should NOT include 'golang'
         final result = db.search(where: {'tag': eq('go')});
 
         expect(result.count, 2);
@@ -522,7 +521,6 @@ void main() {
                 'author': 'Alice',
               });
 
-        // InFilter on string field 'author' with multiple values
         final result = db.search(
           where: {
             'author': const InFilter(['John', 'Jane']),
@@ -544,7 +542,6 @@ void main() {
                 'location': const TypedField(SchemaType.geopoint),
               }),
             )
-            // NYC area points
             ..insert({
               'id': 'nyc',
               'name': 'New York',

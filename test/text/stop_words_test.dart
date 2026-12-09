@@ -35,11 +35,8 @@ void main() {
     test(
       'default Tokenizer does NOT auto-apply stop words (matches Orama)',
       () {
-        // Orama's tokenizer defaults to NO stop word filtering.
-        // Stop words must be explicitly opted in.
         final tokenizer = Tokenizer(language: 'german');
         final tokens = tokenizer.tokenize('der hund die katze');
-        // All tokens preserved — no auto-filtering
         expect(tokens, contains('der'));
         expect(tokens, contains('die'));
         expect(tokens, contains('hund'));
@@ -54,7 +51,6 @@ void main() {
           language: 'german',
           useDefaultStopWords: true,
         );
-        // 'der' and 'die' are German stop words, should be filtered
         final tokens = tokenizer.tokenize('der hund die katze');
         expect(tokens, isNot(contains('der')));
         expect(tokens, isNot(contains('die')));

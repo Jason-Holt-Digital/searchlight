@@ -51,7 +51,6 @@ void main() {
         expect(id1, isNot(equals(id2)));
         expect(db.count, 2);
 
-        // Both documents are searchable
         final result = db.search(query: Query.parse('Same Title'));
         expect(result.count, 2);
       },

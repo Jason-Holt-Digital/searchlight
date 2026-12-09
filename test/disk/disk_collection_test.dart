@@ -1081,11 +1081,10 @@ void main() {
       final c = DiskCollection.open(dir)
         ..replaceGroup('seed', [page(1, 'dragon')]);
       final done = '${tmp.path}/done';
-      // Every state the writer commits has a dragon count in this set.
-      const counts = {1, 3, 5, 6, 11};
+      const committedDragonCounts = {1, 3, 5, 6, 11};
       final ready = ReceivePort();
       final readySend = ready.sendPort;
-      Future<(Set<int>, int)> reader() => Isolate.run(() {
+      Future<({Set<int> seen, int retries})> reader() => Isolate.run(() {
         final seen = <int>{};
         final r = DiskCollection.open(dir);
         readySend.send(null);
@@ -1093,7 +1092,7 @@ void main() {
           r.refresh();
           seen.add(r.search(Query.parse('dragon')).total);
         }
-        return (seen, debugReaderRetries);
+        return (seen: seen, retries: debugReaderRetries);
       });
       final readers = [for (var i = 0; i < 4; i++) reader()];
       await ready.take(readers.length).drain<void>();
@@ -1113,11 +1112,10 @@ void main() {
       }
       File(done).createSync();
       final results = await Future.wait(readers);
-      final seen = {for (final (s, _) in results) ...s};
-      expect(counts.containsAll(seen), isTrue, reason: '$seen');
+      final seen = {for (final r in results) ...r.seen};
+      expect(committedDragonCounts.containsAll(seen), isTrue, reason: '$seen');
       expect(seen.length, greaterThan(1));
-      // A reader opened a file the writer had just deleted and retried.
-      expect(results.fold<int>(0, (n, r) => n + r.$2), greaterThan(0));
+      expect(results.fold<int>(0, (n, r) => n + r.retries), greaterThan(0));
     },
   );
 }

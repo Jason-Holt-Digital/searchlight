@@ -530,13 +530,11 @@ void main() {
     test(
       'fromJson with corrupt/missing data throws SerializationException',
       () {
-        // Missing formatVersion
         expect(
           () => Searchlight.fromJson(<String, Object?>{}),
           throwsA(isA<SerializationException>()),
         );
 
-        // Missing algorithm
         expect(
           () => Searchlight.fromJson(<String, Object?>{
             'formatVersion': currentFormatVersion,
@@ -544,7 +542,6 @@ void main() {
           throwsA(isA<SerializationException>()),
         );
 
-        // Missing language
         expect(
           () => Searchlight.fromJson(<String, Object?>{
             'formatVersion': currentFormatVersion,
@@ -553,7 +550,6 @@ void main() {
           throwsA(isA<SerializationException>()),
         );
 
-        // Missing schema
         expect(
           () => Searchlight.fromJson(<String, Object?>{
             'formatVersion': currentFormatVersion,
@@ -563,7 +559,6 @@ void main() {
           throwsA(isA<SerializationException>()),
         );
 
-        // Invalid algorithm name
         expect(
           () => Searchlight.fromJson(<String, Object?>{
             'formatVersion': currentFormatVersion,
@@ -576,7 +571,6 @@ void main() {
           throwsA(isA<SerializationException>()),
         );
 
-        // Invalid language
         expect(
           () => Searchlight.fromJson(<String, Object?>{
             'formatVersion': currentFormatVersion,
@@ -627,12 +621,10 @@ void main() {
 
         final map = db.toJson();
 
-        // Should not throw — the map must be JSON-encodable
         final jsonString = jsonEncode(map);
         expect(jsonString, isA<String>());
         expect(jsonString.isNotEmpty, isTrue);
 
-        // Decode back and restore
         final decoded = jsonDecode(jsonString) as Map<String, Object?>;
         final restored = Searchlight.fromJson(decoded);
 
@@ -640,7 +632,6 @@ void main() {
         expect(restored.getById('doc1'), isNotNull);
         expect(restored.getById('doc2'), isNotNull);
 
-        // Verify search still works after full JSON string round-trip
         final results = restored.search(query: Query.parse('test'));
         expect(results.count, greaterThanOrEqualTo(1));
         expect(results.hits.first.id, equals('doc1'));
