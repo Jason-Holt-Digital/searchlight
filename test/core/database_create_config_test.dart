@@ -6,7 +6,7 @@ void main() {
     Searchlight? db;
     Searchlight activeDb() => db!;
 
-    tearDown(() async {
+    tearDown(() {
       db = null;
     });
 

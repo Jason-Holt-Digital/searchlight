@@ -20,8 +20,6 @@ void main() {
       );
     });
 
-    tearDown(() async {});
-
     test('search on empty database returns empty results', () {
       final result = db.search(query: Query.parse('anything'));
       expect(result.count, 0);

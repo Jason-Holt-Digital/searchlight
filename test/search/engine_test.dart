@@ -21,8 +21,6 @@ void main() {
       );
     });
 
-    tearDown(() async {});
-
     test('search by matching term returns the document with score > 0', () {
       db.insert({
         'id': 'doc1',

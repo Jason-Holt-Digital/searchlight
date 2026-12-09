@@ -55,11 +55,9 @@ void main() {
     final hooks = {for (final call in calls) call.substring(2)};
     expect(hooks, hasLength(18));
     for (final hook in hooks) {
-      expect(
-        calls.indexOf('a:$hook'),
-        lessThan(calls.indexOf('b:$hook')),
-        reason: hook,
-      );
+      final a = calls.indexOf('a:$hook');
+      expect(a, isNonNegative, reason: 'a:$hook');
+      expect(a, lessThan(calls.indexOf('b:$hook')), reason: hook);
     }
   });
 }

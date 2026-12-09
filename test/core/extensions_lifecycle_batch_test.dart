@@ -12,8 +12,6 @@ void main() {
       calls = <String>[];
     });
 
-    tearDown(() async {});
-
     test('create runs afterCreate once after instance creation', () {
       db = Searchlight.create(
         schema: Schema({

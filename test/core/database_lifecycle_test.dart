@@ -19,8 +19,6 @@ void main() {
       );
     });
 
-    tearDown(() async {});
-
     test('creates with valid schema', () {
       expect(db, isNotNull);
       expect(db.isEmpty, isTrue);

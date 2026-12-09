@@ -18,8 +18,6 @@ void main() {
       );
     });
 
-    tearDown(() async {});
-
     test('merges new fields into existing document', () {
       db
         ..insert({

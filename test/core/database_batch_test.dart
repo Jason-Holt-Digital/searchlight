@@ -18,8 +18,6 @@ void main() {
       );
     });
 
-    tearDown(() async {});
-
     test('with valid documents returns List<String> of external IDs', () {
       final ids = db.insertMultiple([
         {'title': 'A', 'price': 1.0},

@@ -18,8 +18,6 @@ void main() {
       );
     });
 
-    tearDown(() async {});
-
     test('replaces a document and returns a new ID', () {
       db.insert({
         'id': 'doc-1',
@@ -130,8 +128,6 @@ void main() {
         }),
       );
     });
-
-    tearDown(() async {});
 
     test('replaces multiple documents and returns new IDs', () {
       final id1 = db.insert({
