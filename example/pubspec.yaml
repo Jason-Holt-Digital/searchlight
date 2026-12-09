@@ -15,12 +15,9 @@ dependencies:
   pdfrx: ^3.6.0
   searchlight:
     path: ..
-  searchlight_pdf:
-    git:
-      url: https://github.com/Jason-Holt-Digital/searchlight_pdf.git
-      ref: fedbc0d50b9fd0431c2f7c51f2c8019d75265a81
+  searchlight_pdf: ^0.2.0
 
-# searchlight_pdf pins searchlight by git ref; build against this checkout.
+# searchlight_pdf depends on hosted searchlight; build against this checkout.
 dependency_overrides:
   searchlight:
     path: ..
