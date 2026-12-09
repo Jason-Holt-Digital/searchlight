@@ -17,13 +17,13 @@ class EnglishStemmer extends SnowballStemmer {
   static final a_0 = [
     Among("arsen", -1, -1, 0),
     Among("commun", -1, -1, 0),
-    Among("gener", -1, -1, 0)
+    Among("gener", -1, -1, 0),
   ];
 
   static final a_1 = [
     Among("'", -1, 1, 0),
     Among("'s'", 0, 1, 0),
-    Among("'s", -1, 1, 0)
+    Among("'s", -1, 1, 0),
   ];
 
   static final a_2 = [
@@ -32,7 +32,7 @@ class EnglishStemmer extends SnowballStemmer {
     Among("ies", 1, 2, 0),
     Among("sses", 1, 1, 0),
     Among("ss", 1, -1, 0),
-    Among("us", 1, -1, 0)
+    Among("us", 1, -1, 0),
   ];
 
   static final a_3 = [
@@ -48,7 +48,7 @@ class EnglishStemmer extends SnowballStemmer {
     Among("rr", 0, 2, 0),
     Among("at", 0, 1, 0),
     Among("tt", 0, 2, 0),
-    Among("iz", 0, 1, 0)
+    Among("iz", 0, 1, 0),
   ];
 
   static final a_4 = [
@@ -57,7 +57,7 @@ class EnglishStemmer extends SnowballStemmer {
     Among("ing", -1, 2, 0),
     Among("edly", -1, 2, 0),
     Among("eedly", 3, 1, 0),
-    Among("ingly", -1, 2, 0)
+    Among("ingly", -1, 2, 0),
   ];
 
   static final a_5 = [
@@ -84,7 +84,7 @@ class EnglishStemmer extends SnowballStemmer {
     Among("ator", -1, 7, 0),
     Among("iveness", -1, 11, 0),
     Among("fulness", -1, 9, 0),
-    Among("ousness", -1, 10, 0)
+    Among("ousness", -1, 10, 0),
   ];
 
   static final a_6 = [
@@ -96,7 +96,7 @@ class EnglishStemmer extends SnowballStemmer {
     Among("tional", -1, 1, 0),
     Among("ational", 5, 2, 0),
     Among("ful", -1, 5, 0),
-    Among("ness", -1, 5, 0)
+    Among("ness", -1, 5, 0),
   ];
 
   static final a_7 = [
@@ -117,7 +117,7 @@ class EnglishStemmer extends SnowballStemmer {
     Among("ant", -1, 1, 0),
     Among("ent", -1, 1, 0),
     Among("ment", 15, 1, 0),
-    Among("ement", 16, 1, 0)
+    Among("ement", 16, 1, 0),
   ];
 
   static final a_8 = [Among("e", -1, 1, 0), Among("l", -1, 2, 0)];
@@ -130,7 +130,7 @@ class EnglishStemmer extends SnowballStemmer {
     Among("inning", -1, -1, 0),
     Among("earring", -1, -1, 0),
     Among("herring", -1, -1, 0),
-    Among("outing", -1, -1, 0)
+    Among("outing", -1, -1, 0),
   ];
 
   static final a_10 = [
@@ -151,7 +151,7 @@ class EnglishStemmer extends SnowballStemmer {
     Among("skis", -1, 1, 0),
     Among("sky", -1, -1, 0),
     Among("tying", -1, 5, 0),
-    Among("ugly", -1, 8, 0)
+    Among("ugly", -1, 8, 0),
   ];
 
   static final g_v = String.fromCharCodes([17, 65, 16, 1]);

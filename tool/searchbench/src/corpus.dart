@@ -10,7 +10,7 @@ typedef Page = ({
   String bookId,
   int number,
   String text,
-  String alt
+  String alt,
 });
 
 /// A book from a corpus directory: `<bookId>.txt`, pages separated by form
@@ -24,12 +24,13 @@ final class Book {
 
 /// Every `*.txt` book file in [dir], sorted by name.
 List<File> corpusFiles(String dir) {
-  final files = Directory(dir)
-      .listSync()
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.txt'))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      Directory(dir)
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.txt'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
   if (files.isEmpty) throw ArgumentError('no .txt books in $dir');
   return files;
 }
@@ -47,8 +48,7 @@ Book loadBook(File file) {
   final id = bookId(file);
   final parts = file.readAsStringSync().split('\f');
   return Book(id, [
-    for (var i = 0; i < parts.length; i++)
-      if (_page(id, i, parts[i]) case final page?) page,
+    for (var i = 0; i < parts.length; i++) ?_page(id, i, parts[i]),
   ]);
 }
 
@@ -60,7 +60,7 @@ Iterable<List<Page>> bookBatches(File file, {int size = 32}) sync* {
   for (var first = 0; first < parts.length; first += size) {
     yield [
       for (var i = first; i < first + size && i < parts.length; i++)
-        if (_page(id, i, parts[i]) case final page?) page,
+        ?_page(id, i, parts[i]),
     ];
   }
 }
@@ -86,5 +86,6 @@ String fold(String s) =>
     unorm.nfd(s).replaceAll(_combiningMark, '').toLowerCase();
 
 /// The words a reader sees in [s]: folded runs of letters and digits.
-List<String> readerWords(String s) =>
-    [for (final m in _word.allMatches(fold(s))) m[0]!];
+List<String> readerWords(String s) => [
+  for (final m in _word.allMatches(fold(s))) m[0]!,
+];

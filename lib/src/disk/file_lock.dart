@@ -71,14 +71,21 @@ final _libc = _Libc(
 
 final class _Libc {
   _Libc(DynamicLibrary lib)
-      : open = lib.lookupFunction<Int32 Function(Pointer<Utf8>, Int32),
-            int Function(Pointer<Utf8>, int)>('open'),
-        flock = lib.lookupFunction<Int32 Function(Int32, Int32),
-            int Function(int, int)>('flock'),
-        fsync = lib
-            .lookupFunction<Int32 Function(Int32), int Function(int)>('fsync'),
-        close = lib
-            .lookupFunction<Int32 Function(Int32), int Function(int)>('close');
+    : open = lib
+          .lookupFunction<
+            Int32 Function(Pointer<Utf8>, Int32),
+            int Function(Pointer<Utf8>, int)
+          >('open'),
+      flock = lib
+          .lookupFunction<Int32 Function(Int32, Int32), int Function(int, int)>(
+            'flock',
+          ),
+      fsync = lib.lookupFunction<Int32 Function(Int32), int Function(int)>(
+        'fsync',
+      ),
+      close = lib.lookupFunction<Int32 Function(Int32), int Function(int)>(
+        'close',
+      );
 
   final int Function(Pointer<Utf8>, int) open;
   final int Function(int, int) flock;

@@ -136,13 +136,17 @@ void main() {
       );
 
       // Search only title — should NOT find "hello"
-      final titleOnly =
-          db.search(query: Query.parse('hello'), properties: ['title']);
+      final titleOnly = db.search(
+        query: Query.parse('hello'),
+        properties: ['title'],
+      );
       expect(titleOnly.count, 0);
 
       // Search only body — should find "hello"
-      final bodyOnly =
-          db.search(query: Query.parse('hello'), properties: ['body']);
+      final bodyOnly = db.search(
+        query: Query.parse('hello'),
+        properties: ['body'],
+      );
       expect(bodyOnly.count, 1);
       expect(bodyOnly.hits.first.id, 'a');
     });
@@ -189,8 +193,9 @@ void main() {
       );
 
       // Find doc 'a' score in both
-      final aScoreNoBoosted =
-          noBoosted.hits.firstWhere((h) => h.id == 'a').score;
+      final aScoreNoBoosted = noBoosted.hits
+          .firstWhere((h) => h.id == 'a')
+          .score;
       final aScoreBoosted = boosted.hits.firstWhere((h) => h.id == 'a').score;
 
       expect(aScoreBoosted, greaterThan(aScoreNoBoosted));
@@ -243,16 +248,17 @@ void main() {
     });
 
     test('not filter count matches hits after deleting a document', () {
-      final filteredDb = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'active': const TypedField(SchemaType.boolean),
-        }),
-      )
-        ..insert({'id': 'doc1', 'title': 'hello alpha', 'active': true})
-        ..insert({'id': 'doc2', 'title': 'hello beta', 'active': false})
-        ..insert({'id': 'doc3', 'title': 'hello gamma', 'active': true})
-        ..remove('doc2');
+      final filteredDb =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'active': const TypedField(SchemaType.boolean),
+              }),
+            )
+            ..insert({'id': 'doc1', 'title': 'hello alpha', 'active': true})
+            ..insert({'id': 'doc2', 'title': 'hello beta', 'active': false})
+            ..insert({'id': 'doc3', 'title': 'hello gamma', 'active': true})
+            ..remove('doc2');
 
       final result = filteredDb.search(
         query: Query.parse('hello'),
@@ -343,34 +349,35 @@ void main() {
       late SearchlightSearchParams capturedParams;
       late SearchResult capturedResults;
       late String capturedLanguage;
-      final hookedDb = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'body': const TypedField(SchemaType.string),
-          'price': const TypedField(SchemaType.number),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeSearch: (_, params, language) {
-              calls.add('beforeSearch');
-              capturedParams = params;
-              capturedLanguage = language;
-            },
-            afterSearch: (_, params, language, results) {
-              calls.add('afterSearch');
-              capturedParams = params;
-              capturedLanguage = language;
-              capturedResults = results as SearchResult;
-            },
-          ),
-        ],
-      )..insert({
-          'id': 'doc-1',
-          'title': 'hello world',
-          'body': 'x',
-          'price': 1,
-        });
+      final hookedDb =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'body': const TypedField(SchemaType.string),
+              'price': const TypedField(SchemaType.number),
+            }),
+            plugins: [
+              SearchlightPlugin(
+                name: 'hooks',
+                beforeSearch: (_, params, language) {
+                  calls.add('beforeSearch');
+                  capturedParams = params;
+                  capturedLanguage = language;
+                },
+                afterSearch: (_, params, language, results) {
+                  calls.add('afterSearch');
+                  capturedParams = params;
+                  capturedLanguage = language;
+                  capturedResults = results as SearchResult;
+                },
+              ),
+            ],
+          )..insert({
+            'id': 'doc-1',
+            'title': 'hello world',
+            'body': 'x',
+            'price': 1,
+          });
       final result = hookedDb.search(query: Query.parse('hello'), limit: 1);
 
       expect(calls, <String>['beforeSearch', 'afterSearch']);
@@ -386,40 +393,41 @@ void main() {
 
       FutureOr<void> beforeHook(
         Object _,
-        SearchlightSearchParams __,
-        String ___,
+        SearchlightSearchParams _,
+        String _,
       ) {
         calls.add('beforeSearch');
       }
 
       FutureOr<void> afterHook(
         Object _,
-        SearchlightSearchParams __,
-        String ___,
-        Object ____,
+        SearchlightSearchParams _,
+        String _,
+        Object _,
       ) {
         calls.add('afterSearch');
       }
 
-      final hookedDb = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'body': const TypedField(SchemaType.string),
-          'price': const TypedField(SchemaType.number),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeSearch: beforeHook,
-            afterSearch: afterHook,
-          ),
-        ],
-      )..insert({
-          'id': 'doc-1',
-          'title': 'hello world',
-          'body': 'x',
-          'price': 1,
-        });
+      final hookedDb =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'body': const TypedField(SchemaType.string),
+              'price': const TypedField(SchemaType.number),
+            }),
+            plugins: [
+              SearchlightPlugin(
+                name: 'hooks',
+                beforeSearch: beforeHook,
+                afterSearch: afterHook,
+              ),
+            ],
+          )..insert({
+            'id': 'doc-1',
+            'title': 'hello world',
+            'body': 'x',
+            'price': 1,
+          });
       final result = hookedDb.search(query: Query.parse('hello'));
 
       expect(result.hits.single.id, 'doc-1');
@@ -428,26 +436,27 @@ void main() {
 
     test('search rejects async beforeSearch hook before invocation', () {
       var sideEffectRan = false;
-      final hookedDb = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'body': const TypedField(SchemaType.string),
-          'price': const TypedField(SchemaType.number),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeSearch: (_, __, ___) async {
-              sideEffectRan = true;
-            },
-          ),
-        ],
-      )..insert({
-          'id': 'doc-1',
-          'title': 'hello world',
-          'body': 'x',
-          'price': 1,
-        });
+      final hookedDb =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'body': const TypedField(SchemaType.string),
+              'price': const TypedField(SchemaType.number),
+            }),
+            plugins: [
+              SearchlightPlugin(
+                name: 'hooks',
+                beforeSearch: (_, _, _) async {
+                  sideEffectRan = true;
+                },
+              ),
+            ],
+          )..insert({
+            'id': 'doc-1',
+            'title': 'hello world',
+            'body': 'x',
+            'price': 1,
+          });
       expect(
         () => hookedDb.search(query: Query.parse('hello')),
         throwsA(isA<UnsupportedError>()),
@@ -460,29 +469,30 @@ void main() {
       () {
         var beforeHookRan = false;
         var afterHookRan = false;
-        final hookedDb = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-            'body': const TypedField(SchemaType.string),
-            'price': const TypedField(SchemaType.number),
-          }),
-          plugins: [
-            SearchlightPlugin(
-              name: 'hooks',
-              beforeSearch: (_, __, ___) {
-                beforeHookRan = true;
-              },
-              afterSearch: (_, __, ___, ____) async {
-                afterHookRan = true;
-              },
-            ),
-          ],
-        )..insert({
-            'id': 'doc-1',
-            'title': 'hello world',
-            'body': 'x',
-            'price': 1,
-          });
+        final hookedDb =
+            Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'body': const TypedField(SchemaType.string),
+                'price': const TypedField(SchemaType.number),
+              }),
+              plugins: [
+                SearchlightPlugin(
+                  name: 'hooks',
+                  beforeSearch: (_, _, _) {
+                    beforeHookRan = true;
+                  },
+                  afterSearch: (_, _, _, _) async {
+                    afterHookRan = true;
+                  },
+                ),
+              ],
+            )..insert({
+              'id': 'doc-1',
+              'title': 'hello world',
+              'body': 'x',
+              'price': 1,
+            });
         expect(
           () => hookedDb.search(query: Query.parse('hello')),
           throwsA(isA<UnsupportedError>()),

@@ -26,12 +26,11 @@ void main() {
     DiskCollection c,
     String q, {
     Set<String>? groups,
-  }) =>
-      [
-        for (final hit
-            in c.search(Query.parse(q), groups: groups, limit: 1 << 30).hits)
-          (hit.group, hit.page),
-      ];
+  }) => [
+    for (final hit
+        in c.search(Query.parse(q), groups: groups, limit: 1 << 30).hits)
+      (hit.group, hit.page),
+  ];
 
   Set<(String, int)> foundSet(DiskCollection c, String q) =>
       found(c, q).toSet();
@@ -139,8 +138,8 @@ void main() {
         "owlbear's",
       ];
       String text(int n) => [
-            for (var i = 0; i < n; i++) words[random.nextInt(words.length)],
-          ].join(random.nextBool() ? ' ' : ', ');
+        for (var i = 0; i < n; i++) words[random.nextInt(words.length)],
+      ].join(random.nextBool() ? ' ' : ', ');
       final books = {
         for (var b = 0; b < 4; b++)
           'book$b': [
@@ -248,8 +247,9 @@ void main() {
           for (var p = 1; p <= 5; p++) page(p, 'rune ' * (p % 3 + 1)),
         ]);
       }
-      List<(String, int)> ids(DiskSearchResult r) =>
-          [for (final h in r.hits) (h.group, h.page)];
+      List<(String, int)> ids(DiskSearchResult r) => [
+        for (final h in r.hits) (h.group, h.page),
+      ];
       final everything = ids(c.search(Query.parse('rune'), limit: 100));
 
       final paged = <(String, int)>[];
@@ -287,8 +287,11 @@ void main() {
 
         write(c);
         // The reader still holds the state the cursor came from.
-        final second =
-            reader.search(Query.parse('rune'), limit: 4, after: first.next);
+        final second = reader.search(
+          Query.parse('rune'),
+          limit: 4,
+          after: first.next,
+        );
         expect(second.hits, hasLength(3), reason: name);
 
         reader.refresh();
@@ -338,8 +341,8 @@ void main() {
         ..replaceGroup('book', pages);
       final reference = whole.search(Query.parse('even dragon'), limit: 100);
       String describe(DiskSearchResult r) => [
-            for (final h in r.hits) '${h.page} ${h.score} ${h.matches}',
-          ].join('\n');
+        for (final h in r.hits) '${h.page} ${h.score} ${h.matches}',
+      ].join('\n');
       expect(describe(merged), describe(reference));
       expect(describe(beforeMerge), describe(reference));
       expect(c.pageText('book', 9), whole.pageText('book', 9));
@@ -360,8 +363,10 @@ void main() {
       expect(foundSet(c, 'grid'), {('book', 1), ('book', 2), ('book', 3)});
       expect(foundSet(c, 'map'), {('book', 1), ('book', 3)});
       expect(c.pageText('book', 3), {'note': 'grid', 'text': 'map'});
-      final hit =
-          c.search(Query.parse('grid')).hits.singleWhere((h) => h.page == 1);
+      final hit = c
+          .search(Query.parse('grid'))
+          .hits
+          .singleWhere((h) => h.page == 1);
       expect(hit.matches, {
         'alt': [(start: 0, end: 4)],
         'text': [(start: 0, end: 9)],
@@ -504,41 +509,41 @@ void main() {
     // The groups, every page's text, and the pages each word finds, as the
     // state literal says.
     Map<String, Object> expected(Map<String, Object> state) => {
-          'groups': state,
-          'hits': {
-            for (final word in words)
-              word: [
-                for (final MapEntry(key: id, value: group) in state.entries)
-                  for (final MapEntry(key: n, value: text)
-                      in ((group as Map)['pages'] as Map<int, String>).entries)
-                    if (text.split(' ').contains(word)) '$id#$n',
-              ]..sort(),
-          },
-        };
+      'groups': state,
+      'hits': {
+        for (final word in words)
+          word: [
+            for (final MapEntry(key: id, value: group) in state.entries)
+              for (final MapEntry(key: n, value: text)
+                  in ((group as Map)['pages'] as Map<int, String>).entries)
+                if (text.split(' ').contains(word)) '$id#$n',
+          ]..sort(),
+      },
+    };
 
     // The same, read back from the collection.
     Map<String, Object> observed(DiskCollection c) => {
-          'groups': {
-            for (final MapEntry(key: id, value: g) in c.groups.entries)
-              id: {
-                'complete': g.complete,
-                'batches': g.batches,
-                'pages': {
-                  for (var n = 1; n <= 9; n++)
-                    if (c.pageText(id, n) case final fields?) n: fields['text'],
-                },
-              },
+      'groups': {
+        for (final MapEntry(key: id, value: g) in c.groups.entries)
+          id: {
+            'complete': g.complete,
+            'batches': g.batches,
+            'pages': {
+              for (var n = 1; n <= 9; n++)
+                if (c.pageText(id, n) case final fields?) n: fields['text'],
+            },
           },
-          'hits': {
-            for (final word in words)
-              word: [for (final (id, n) in found(c, word)) '$id#$n']..sort(),
-          },
-        };
+      },
+      'hits': {
+        for (final word in words)
+          word: [for (final (id, n) in found(c, word)) '$id#$n']..sort(),
+      },
+    };
 
     for (final MapEntry(key: name, value: (op, after)) in ops.entries) {
       test('a write that stops at any step leaves a whole state: $name', () {
         var crashes = 0;
-        for (var step = 0;; step++) {
+        for (var step = 0; ; step++) {
           final path = '${tmp.path}/crash$step';
           base(DiskCollection.open(path));
           expect(observed(DiskCollection.open(path)), expected(before));
@@ -718,12 +723,13 @@ void main() {
 
     group('in one group', () {
       File segmentOf(String group, int batch) {
-        final manifest =
-            jsonDecode(File('$dir/manifest.json').readAsStringSync())
-                as Map<String, Object?>;
+        final manifest = jsonDecode(
+          File('$dir/manifest.json').readAsStringSync(),
+        ) as Map<String, Object?>;
         final groups = manifest['groups']! as Map<String, Object?>;
-        final files = (groups[group]! as Map<String, Object?>)['files']!
-            as Map<String, Object?>;
+        final files =
+            (groups[group]! as Map<String, Object?>)['files']!
+                as Map<String, Object?>;
         final file = files['$batch']! as Map<String, Object?>;
         return File('$dir/segments/${file['name']}');
       }
@@ -780,21 +786,23 @@ void main() {
         expect(DiskCollection.open(dir).needsRebuild, isTrue);
       });
 
-      test('a search whose drop commit fails still reads; a later one commits',
-          () {
-        DiskCollection.open(dir)
-          ..replaceGroup('a', [page(1, 'dragon')])
-          ..replaceGroup('b', [page(1, 'dragon')]);
-        segmentOf('a', 0).deleteSync();
+      test(
+        'a search whose drop commit fails still reads; a later one commits',
+        () {
+          DiskCollection.open(dir)
+            ..replaceGroup('a', [page(1, 'dragon')])
+            ..replaceGroup('b', [page(1, 'dragon')]);
+          segmentOf('a', 0).deleteSync();
 
-        final c = openDiskCollection(dir, files: _FailingFiles(0));
-        expect(foundSet(c, 'dragon'), {('b', 1)});
-        expect(c.needsRebuild, isTrue);
-        expect(DiskCollection.open(dir).needsRebuild, isFalse);
+          final c = openDiskCollection(dir, files: _FailingFiles(0));
+          expect(foundSet(c, 'dragon'), {('b', 1)});
+          expect(c.needsRebuild, isTrue);
+          expect(DiskCollection.open(dir).needsRebuild, isFalse);
 
-        expect(foundSet(c, 'dragon'), {('b', 1)});
-        expect(DiskCollection.open(dir).needsRebuild, isTrue);
-      });
+          expect(foundSet(c, 'dragon'), {('b', 1)});
+          expect(DiskCollection.open(dir).needsRebuild, isTrue);
+        },
+      );
 
       test(
         'a read-only collection reads past a damaged group',
@@ -815,8 +823,7 @@ void main() {
         testOn: '!windows',
       );
 
-      test(
-          'a reader with a stale manifest keeps a group whose file was '
+      test('a reader with a stale manifest keeps a group whose file was '
           'replaced', () {
         DiskCollection.open(dir).replaceGroup('a', [page(1, 'dragon')]);
         final old = segmentOf('a', 0);
@@ -834,8 +841,7 @@ void main() {
       });
 
       for (final damaged in [0, 1, 2]) {
-        test(
-            'finishGroup over postings of batch $damaged of 3 damaged in the '
+        test('finishGroup over postings of batch $damaged of 3 damaged in the '
             'merge drops only that batch', () {
           final words = ['zero', 'one', 'two'];
           final writer = DiskCollection.open(dir)
@@ -1052,13 +1058,13 @@ void main() {
   test("writers in two isolates keep each other's groups", () async {
     DiskCollection.open(dir);
     Future<void> writer(String name) => Isolate.run(() {
-          final c = DiskCollection.open(dir);
-          for (var i = 0; i < 25; i++) {
-            c.replaceGroup('$name$i', [
-              DiskPage(1, {'text': 'dragon $name'}),
-            ]);
-          }
-        });
+      final c = DiskCollection.open(dir);
+      for (var i = 0; i < 25; i++) {
+        c.replaceGroup('$name$i', [
+          DiskPage(1, {'text': 'dragon $name'}),
+        ]);
+      }
+    });
     await Future.wait([writer('x'), writer('y')]);
 
     final c = DiskCollection.open(dir);
@@ -1069,47 +1075,51 @@ void main() {
     expect(Directory('$dir/segments').listSync(), hasLength(50));
   });
 
-  test('readers in other isolates see whole states while a writer works',
-      () async {
-    final c = DiskCollection.open(dir)
-      ..replaceGroup('seed', [page(1, 'dragon')]);
-    final done = '${tmp.path}/done';
-    // Every state the writer commits has a dragon count in this set.
-    const counts = {1, 3, 5, 6, 11};
-    final ready = ReceivePort();
-    final readySend = ready.sendPort;
-    Future<(Set<int>, int)> reader() => Isolate.run(() {
-          final seen = <int>{};
-          final r = DiskCollection.open(dir);
-          readySend.send(null);
-          while (!File(done).existsSync()) {
-            r.refresh();
-            seen.add(r.search(Query.parse('dragon')).total);
-          }
-          return (seen, debugReaderRetries);
-        });
-    final readers = [for (var i = 0; i < 4; i++) reader()];
-    await ready.take(readers.length).drain<void>();
-    for (var round = 0; round < 40; round++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      c.putBatch('book', 0, [page(1, 'dragon'), page(2, 'dragon')]);
-      await Future<void>.delayed(Duration.zero);
-      c
-        ..putBatch('book', 1, [page(3, 'dragon'), page(4, 'dragon')])
-        ..putBatch('book', 2, [page(5, 'dragon')])
-        ..finishGroup('book')
-        ..replaceGroup('big', [for (var p = 1; p <= 5; p++) page(p, 'dragon')])
-        ..removeGroup('book')
-        ..removeGroup('big');
-    }
-    File(done).createSync();
-    final results = await Future.wait(readers);
-    final seen = {for (final (s, _) in results) ...s};
-    expect(counts.containsAll(seen), isTrue, reason: '$seen');
-    expect(seen.length, greaterThan(1));
-    // A reader opened a file the writer had just deleted and retried.
-    expect(results.fold<int>(0, (n, r) => n + r.$2), greaterThan(0));
-  });
+  test(
+    'readers in other isolates see whole states while a writer works',
+    () async {
+      final c = DiskCollection.open(dir)
+        ..replaceGroup('seed', [page(1, 'dragon')]);
+      final done = '${tmp.path}/done';
+      // Every state the writer commits has a dragon count in this set.
+      const counts = {1, 3, 5, 6, 11};
+      final ready = ReceivePort();
+      final readySend = ready.sendPort;
+      Future<(Set<int>, int)> reader() => Isolate.run(() {
+        final seen = <int>{};
+        final r = DiskCollection.open(dir);
+        readySend.send(null);
+        while (!File(done).existsSync()) {
+          r.refresh();
+          seen.add(r.search(Query.parse('dragon')).total);
+        }
+        return (seen, debugReaderRetries);
+      });
+      final readers = [for (var i = 0; i < 4; i++) reader()];
+      await ready.take(readers.length).drain<void>();
+      for (var round = 0; round < 40; round++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        c.putBatch('book', 0, [page(1, 'dragon'), page(2, 'dragon')]);
+        await Future<void>.delayed(Duration.zero);
+        c
+          ..putBatch('book', 1, [page(3, 'dragon'), page(4, 'dragon')])
+          ..putBatch('book', 2, [page(5, 'dragon')])
+          ..finishGroup('book')
+          ..replaceGroup('big', [
+            for (var p = 1; p <= 5; p++) page(p, 'dragon'),
+          ])
+          ..removeGroup('book')
+          ..removeGroup('big');
+      }
+      File(done).createSync();
+      final results = await Future.wait(readers);
+      final seen = {for (final (s, _) in results) ...s};
+      expect(counts.containsAll(seen), isTrue, reason: '$seen');
+      expect(seen.length, greaterThan(1));
+      // A reader opened a file the writer had just deleted and retried.
+      expect(results.fold<int>(0, (n, r) => n + r.$2), greaterThan(0));
+    },
+  );
 }
 
 // What a reader can observe: groups and the hits for a few queries.

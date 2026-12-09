@@ -80,10 +80,10 @@ void main() {
 
   group('hitTextFailure', () {
     String? failure(String text, String query) => hitTextFailure(
-          (id: 'a#1', bookId: 'a', number: 1, text: text, alt: text),
-          readerWords(text),
-          query,
-        );
+      (id: 'a#1', bookId: 'a', number: 1, text: text, alt: text),
+      readerWords(text),
+      query,
+    );
 
     test('accepts the query word and its inflections', () {
       expect(failure('Under stress.', 'stress'), isNull);

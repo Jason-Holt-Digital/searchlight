@@ -14,11 +14,11 @@ final class IndexCase {
   });
 
   factory IndexCase.fromYaml(YamlMap y) => IndexCase(
-        id: y['id'] as String,
-        query: y['query'] as String,
-        corpus: y['corpus'] as String,
-        groups: {...?(y['groups'] as YamlList?)?.cast<String>()},
-      );
+    id: y['id'] as String,
+    query: y['query'] as String,
+    corpus: y['corpus'] as String,
+    groups: {...?(y['groups'] as YamlList?)?.cast<String>()},
+  );
 
   final String id;
   final String query;
@@ -57,8 +57,12 @@ Map<String, Object?> checkIndex(
   SearchIndexResult? first;
   SearchIndexCursor? after;
   do {
-    final result =
-        index.search(query, groups: groups, limit: pageSize, after: after);
+    final result = index.search(
+      query,
+      groups: groups,
+      limit: pageSize,
+      after: after,
+    );
     first ??= result;
     hits.addAll([for (final h in result.hits) (id: h.id, group: h.group)]);
     after = result.next;

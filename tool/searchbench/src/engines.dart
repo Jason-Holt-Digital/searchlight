@@ -37,27 +37,27 @@ final class SearchlightEngine implements Engine {
 
   /// A new empty index, saved to [file] by [save].
   factory SearchlightEngine.create([String? file]) => SearchlightEngine._(
-        Searchlight.create(
-          schema: Schema({
-            // An enum, because string fields filter by token, not by value.
-            'bookId': const TypedField(SchemaType.enumType),
-            'page': const TypedField(SchemaType.number),
-            'text': const TypedField(SchemaType.string),
-            'alt': const TypedField(SchemaType.string),
-          }),
-          tokenizer: Tokenizer(
-            stemming: true,
-            useDefaultStopWords: true,
-          ),
-        ),
-        file,
-      );
+    Searchlight.create(
+      schema: Schema({
+        // An enum, because string fields filter by token, not by value.
+        'bookId': const TypedField(SchemaType.enumType),
+        'page': const TypedField(SchemaType.number),
+        'text': const TypedField(SchemaType.string),
+        'alt': const TypedField(SchemaType.string),
+      }),
+      tokenizer: Tokenizer(
+        stemming: true,
+        useDefaultStopWords: true,
+      ),
+    ),
+    file,
+  );
 
   /// The index saved at [file].
   factory SearchlightEngine.open(String file) => SearchlightEngine._(
-        Searchlight.deserialize(File(file).readAsBytesSync()),
-        file,
-      );
+    Searchlight.deserialize(File(file).readAsBytesSync()),
+    file,
+  );
 
   final Searchlight _db;
   final String? _file;
@@ -89,10 +89,10 @@ final class SearchlightEngine implements Engine {
 
   @override
   List<Hit> matches(String query) => [
-        for (final hit
-            in _db.search(query: Query.parse(query), limit: _db.count).hits)
-          (id: hit.id, ranges: hit.matches),
-      ];
+    for (final hit
+        in _db.search(query: Query.parse(query), limit: _db.count).hits)
+      (id: hit.id, ranges: hit.matches),
+  ];
 
   @override
   void query(String query, List<String> bookIds) => matches(query);
@@ -119,9 +119,9 @@ final class DiskEngine implements Engine {
   String get name => 'disk';
 
   static List<DiskPage> _pages(Iterable<Page> pages) => [
-        for (final page in pages)
-          DiskPage(page.number, {'text': page.text, 'alt': page.alt}),
-      ];
+    for (final page in pages)
+      DiskPage(page.number, {'text': page.text, 'alt': page.alt}),
+  ];
 
   @override
   void addBook(Book book) =>
@@ -139,10 +139,10 @@ final class DiskEngine implements Engine {
 
   @override
   List<Hit> matches(String query) => [
-        for (final hit
-            in _collection.search(Query.parse(query), limit: 1 << 30).hits)
-          (id: '${hit.group}#${hit.page}', ranges: hit.matches),
-      ];
+    for (final hit
+        in _collection.search(Query.parse(query), limit: 1 << 30).hits)
+      (id: '${hit.group}#${hit.page}', ranges: hit.matches),
+  ];
 
   @override
   void query(String query, List<String> bookIds) =>
@@ -179,8 +179,7 @@ final class IndexEngine extends DiskEngine {
 final class Fts5Engine implements Engine {
   /// Opens or creates the index at [path], in memory when null.
   Fts5Engine([String? path])
-      : _db =
-            path == null ? sql.sqlite3.openInMemory() : sql.sqlite3.open(path) {
+    : _db = path == null ? sql.sqlite3.openInMemory() : sql.sqlite3.open(path) {
     final fresh = _db
         .select(
           "SELECT 1 FROM sqlite_master WHERE name = 'search_pages'",

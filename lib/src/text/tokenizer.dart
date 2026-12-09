@@ -54,7 +54,8 @@ final class Token {
   int get hashCode => Object.hash(term, start, end, position, joined, stopWord);
 
   @override
-  String toString() => 'Token($term, $start, $end, $position'
+  String toString() =>
+      'Token($term, $start, $end, $position'
       '${joined ? ', joined' : ''}${stopWord ? ', stop word' : ''})';
 }
 
@@ -119,20 +120,20 @@ final class Tokenizer {
     this.allowDuplicates = false,
     Set<String> tokenizeSkipProperties = const {},
     Set<String> stemmerSkipProperties = const {},
-  })  : language = _validateLanguage(language),
-        // Copies, so a caller's later change cannot drift from the index.
-        tokenizeSkipProperties = Set.unmodifiable(tokenizeSkipProperties),
-        stemmerSkipProperties = Set.unmodifiable(stemmerSkipProperties),
-        hasCustomStemmer = stemmer != null,
-        _stemmer = stemmer ??
-            (stemming ? createStemmer(_validateLanguage(language)) : null),
-        _usesDefaultStopWords =
-            stopWords == null && useDefaultStopWords == true,
-        _stopWords = _resolveStopWords(
-          stopWords,
-          useDefaultStopWords,
-          _validateLanguage(language),
-        );
+  }) : language = _validateLanguage(language),
+       // Copies, so a caller's later change cannot drift from the index.
+       tokenizeSkipProperties = Set.unmodifiable(tokenizeSkipProperties),
+       stemmerSkipProperties = Set.unmodifiable(stemmerSkipProperties),
+       hasCustomStemmer = stemmer != null,
+       _stemmer =
+           stemmer ??
+           (stemming ? createStemmer(_validateLanguage(language)) : null),
+       _usesDefaultStopWords = stopWords == null && useDefaultStopWords == true,
+       _stopWords = _resolveStopWords(
+         stopWords,
+         useDefaultStopWords,
+         _validateLanguage(language),
+       );
 
   /// The version of [analyze]'s word splitting and normalization. Bump it
   /// whenever a change makes the same text produce different terms, offsets,

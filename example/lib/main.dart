@@ -12,13 +12,13 @@ import 'src/library.dart';
 import 'src/page_marks.dart';
 
 void main() => runApp(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Searchlight',
-        theme: ThemeData(colorSchemeSeed: const Color(0xFF0F5B3A)),
-        home: const SearchScreen(),
-      ),
-    );
+  MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'Searchlight',
+    theme: ThemeData(colorSchemeSeed: const Color(0xFF0F5B3A)),
+    home: const SearchScreen(),
+  ),
+);
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -222,10 +222,10 @@ class _SearchScreenState extends State<SearchScreen> {
             library == null
                 ? _status
                 : result == null
-                    ? 'Pages and notes ready'
-                    : '${result.total} hits in '
-                        '${(_elapsed!.inMicroseconds / 1000).toStringAsFixed(1)} ms'
-                        '${_groupCounts(result)}',
+                ? 'Pages and notes ready'
+                : '${result.total} hits in '
+                      '${(_elapsed!.inMicroseconds / 1000).toStringAsFixed(1)} ms'
+                      '${_groupCounts(result)}',
             style: theme.textTheme.bodySmall,
           ),
           if (library == null && !_failed) const LinearProgressIndicator(),
@@ -342,9 +342,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
 /// How many hits each book has, as " · 12 Fate Core SRD · 3 SRD 5.1".
 String _groupCounts(SearchIndexResult result) => [
-      for (final book in Book.values)
-        if (result.countsByGroup[book.id] case final n?) ' · $n ${book.title}',
-    ].join();
+  for (final book in Book.values)
+    if (result.countsByGroup[book.id] case final n?) ' · $n ${book.title}',
+].join();
 
 class _HitTile extends StatelessWidget {
   const _HitTile({
@@ -410,8 +410,9 @@ class _HitText extends StatelessWidget {
     );
     final text = fields[field] ?? '';
     final ranges = hit.matches[field] ?? const [];
-    final from =
-        ranges.isEmpty ? 0 : (ranges.first.start - 60).clamp(0, text.length);
+    final from = ranges.isEmpty
+        ? 0
+        : (ranges.first.start - 60).clamp(0, text.length);
     return Text.rich(
       TextSpan(
         children: [

@@ -26,8 +26,11 @@ void main() {
     });
 
     test('insert uses provided string id from document', () {
-      final id =
-          db.insert({'id': 'my-custom-id', 'title': 'Hello', 'price': 9.99});
+      final id = db.insert({
+        'id': 'my-custom-id',
+        'title': 'Hello',
+        'price': 9.99,
+      });
       expect(id, 'my-custom-id');
       expect(db.count, 1);
     });
@@ -48,14 +51,16 @@ void main() {
       );
     });
 
-    test('insert stores the document — retrievable via getById with String',
-        () {
-      final id = db.insert({'title': 'Hello', 'price': 9.99});
-      final doc = db.getById(id);
-      expect(doc, isNotNull);
-      expect(doc!.getString('title'), 'Hello');
-      expect(doc.getNumber('price'), 9.99);
-    });
+    test(
+      'insert stores the document — retrievable via getById with String',
+      () {
+        final id = db.insert({'title': 'Hello', 'price': 9.99});
+        final doc = db.getById(id);
+        expect(doc, isNotNull);
+        expect(doc!.getString('title'), 'Hello');
+        expect(doc.getNumber('price'), 9.99);
+      },
+    );
 
     test('getById returns null for unknown String ID', () {
       expect(db.getById('nonexistent'), isNull);

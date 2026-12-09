@@ -54,26 +54,27 @@ void main() {
     test(
       'getDocumentProperties can drive indexing from alternate payloads',
       () {
-        final db = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-          }),
-          components: SearchlightComponents(
-            getDocumentProperties: (doc, paths) {
-              final payload =
-                  doc['payload'] as Map<String, Object?>? ?? const {};
-              return {
-                for (final path in paths)
-                  path: path == 'title' ? payload['headline'] : doc[path],
-              };
-            },
-          ),
-        )..insert({
-            'id': 'doc-1',
-            'payload': {
-              'headline': 'Ember Lance',
-            },
-          });
+        final db =
+            Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              components: SearchlightComponents(
+                getDocumentProperties: (doc, paths) {
+                  final payload =
+                      doc['payload'] as Map<String, Object?>? ?? const {};
+                  return {
+                    for (final path in paths)
+                      path: path == 'title' ? payload['headline'] : doc[path],
+                  };
+                },
+              ),
+            )..insert({
+              'id': 'doc-1',
+              'payload': {
+                'headline': 'Ember Lance',
+              },
+            });
 
         final results = db.search(
           query: Query.parse('ember'),
@@ -86,20 +87,21 @@ void main() {
     );
 
     test('formatElapsedTime can reshape the search elapsed payload', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        components: SearchlightComponents(
-          formatElapsedTime: (elapsedNanoseconds) => SearchlightElapsedTime(
-            raw: elapsedNanoseconds,
-            formatted: 'custom:${elapsedNanoseconds >= 0}',
-          ),
-        ),
-      )..insert({
-          'id': 'doc-1',
-          'title': 'Ember Lance',
-        });
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            components: SearchlightComponents(
+              formatElapsedTime: (elapsedNanoseconds) => SearchlightElapsedTime(
+                raw: elapsedNanoseconds,
+                formatted: 'custom:${elapsedNanoseconds >= 0}',
+              ),
+            ),
+          )..insert({
+            'id': 'doc-1',
+            'title': 'Ember Lance',
+          });
 
       final results = db.search(
         query: Query.parse('ember'),

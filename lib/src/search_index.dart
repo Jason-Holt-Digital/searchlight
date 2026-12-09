@@ -123,7 +123,7 @@ final class SearchIndexResult {
 final class SearchIndex {
   /// Searches [retrievers].
   SearchIndex(List<Retriever> retrievers)
-      : retrievers = List.unmodifiable(retrievers);
+    : retrievers = List.unmodifiable(retrievers);
 
   /// The sources searched, in the order their equal-rank hits appear.
   final List<Retriever> retrievers;
@@ -216,13 +216,13 @@ final class _Fetched {
   });
 
   _Fetched.empty(Object? position)
-      : hits = const [],
-        firstRank = 0,
-        total = 0,
-        countsByGroup = const {},
-        countsByKind = const {},
-        more = false,
-        positionAfter = ((_) => position);
+    : hits = const [],
+      firstRank = 0,
+      total = 0,
+      countsByGroup = const {},
+      countsByKind = const {},
+      more = false,
+      positionAfter = ((_) => position);
 
   final List<SearchIndexHit> hits;
   final int firstRank;
@@ -288,12 +288,15 @@ final class _Records extends Retriever {
       offset: start,
       limit: limit,
       countFields: [
-        if (group case final g?) g,
-        if (kind case final k?) k,
+        ?group,
+        ?kind,
       ],
     );
     String? text(Map<String, Object?> data, String? field) =>
-        switch (data[field]) { final String s => s, _ => null };
+        switch (data[field]) {
+          final String s => s,
+          _ => null,
+        };
     return _Fetched(
       hits: [
         for (final hit in result.hits)
@@ -302,7 +305,10 @@ final class _Records extends Retriever {
               id: hit.id,
               kind: text(data, kind),
               group: text(data, group),
-              page: switch (data[page]) { final num n => n.toInt(), _ => null },
+              page: switch (data[page]) {
+                final num n => n.toInt(),
+                _ => null,
+              },
               score: hit.score,
               matches: hit.matches,
               document: hit.document,

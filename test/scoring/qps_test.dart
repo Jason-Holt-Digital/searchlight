@@ -114,29 +114,31 @@ void main() {
       expect(worldResult['world'], contains(1));
     });
 
-    test('saturates overflowed sentence quantums into the final bit bucket',
-        () {
-      stats.tokenQuantums[1] = {};
+    test(
+      'saturates overflowed sentence quantums into the final bit bucket',
+      () {
+        stats.tokenQuantums[1] = {};
 
-      final value = List.generate(
-        21,
-        (i) => i == 20 ? 'overflow token' : 'filler$i token',
-      ).join('. ');
+        final value = List.generate(
+          21,
+          (i) => i == 20 ? 'overflow token' : 'filler$i token',
+        ).join('. ');
 
-      qpsInsertString(
-        value: value,
-        radixTree: radixTree,
-        stats: stats,
-        prop: 'title',
-        internalId: 1,
-        tokenizer: tokenizer,
-      );
+        qpsInsertString(
+          value: value,
+          radixTree: radixTree,
+          stats: stats,
+          prop: 'title',
+          internalId: 1,
+          tokenizer: tokenizer,
+        );
 
-      final packed = stats.tokenQuantums[1]!['overflow'];
-      expect(packed, isNotNull);
-      expect(countFromPacked(packed!), 1);
-      expect(bitmask20(packed), 1 << 19);
-    });
+        final packed = stats.tokenQuantums[1]!['overflow'];
+        expect(packed, isNotNull);
+        expect(countFromPacked(packed!), 1);
+        expect(bitmask20(packed), 1 << 19);
+      },
+    );
   });
 
   group('QPS searchString', () {
@@ -314,20 +316,21 @@ void main() {
 
   group('QPS component plugin', () {
     test('forced QPS index preserves proximity behavior through plugins', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'body': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          testIndexPlugin(
-            name: 'qps-plugin',
-            componentId: 'test.index.qps',
-            forcedAlgorithm: SearchAlgorithm.qps,
-          ),
-        ],
-      )
-        ..insert({'id': 'close', 'body': 'quick brown fox'})
-        ..insert({'id': 'far', 'body': 'quick fox. brown dog'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'body': const TypedField(SchemaType.string),
+              }),
+              plugins: [
+                testIndexPlugin(
+                  name: 'qps-plugin',
+                  componentId: 'test.index.qps',
+                  forcedAlgorithm: SearchAlgorithm.qps,
+                ),
+              ],
+            )
+            ..insert({'id': 'close', 'body': 'quick brown fox'})
+            ..insert({'id': 'far', 'body': 'quick fox. brown dog'});
       final result = db.search(query: Query.parse('quick brown'));
 
       expect(db.indexAlgorithm, SearchAlgorithm.qps);

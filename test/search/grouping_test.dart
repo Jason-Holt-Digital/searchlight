@@ -41,8 +41,9 @@ void main() {
       expect(groups, hasLength(3));
 
       // Find each group
-      final electronicsGroup =
-          groups.firstWhere((g) => g.values.contains('electronics'));
+      final electronicsGroup = groups.firstWhere(
+        (g) => g.values.contains('electronics'),
+      );
       expect(electronicsGroup.result, hasLength(2));
 
       final booksGroup = groups.firstWhere((g) => g.values.contains('books'));
@@ -93,8 +94,9 @@ void main() {
       );
 
       // Electronics has 3 docs but limit is 2
-      final electronicsGroup =
-          groups.firstWhere((g) => g.values.contains('electronics'));
+      final electronicsGroup = groups.firstWhere(
+        (g) => g.values.contains('electronics'),
+      );
       expect(electronicsGroup.result, hasLength(2));
 
       // Books has 2 docs, within limit
@@ -303,12 +305,14 @@ void main() {
       expect(result.groups, isNotNull);
       expect(result.groups, hasLength(2)); // tech and mobile
 
-      final techGroup =
-          result.groups!.firstWhere((g) => g.values.contains('tech'));
+      final techGroup = result.groups!.firstWhere(
+        (g) => g.values.contains('tech'),
+      );
       expect(techGroup.result, hasLength(2));
 
-      final mobileGroup =
-          result.groups!.firstWhere((g) => g.values.contains('mobile'));
+      final mobileGroup = result.groups!.firstWhere(
+        (g) => g.values.contains('mobile'),
+      );
       expect(mobileGroup.result, hasLength(1));
     });
 

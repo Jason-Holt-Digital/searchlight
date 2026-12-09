@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.1] - 2026-12-09
+
+### Changed
+
+- Requires Dart `^3.14.0` (was `^3.3.0`).
+- The library doc comment describes the four entry points (`Query`,
+  `Searchlight`, `DiskCollection` and `SearchIndex`), and the last
+  undocumented public API elements (`DocId.id` and the constructors of
+  `SearchlightStorage`, `InMemorySearchlightDocumentsStore` and
+  `InMemorySearchlightPinningStore`) have doc comments.
+
 ## [0.4.0] - 2026-12-09
 
 0.4.0 has breaking changes. See "Migrating from 0.3.x" below.

@@ -48,7 +48,7 @@ List<ReaderRecord> generateRecords(
         kind: _kinds[i % _kinds.length],
         bookId: page.bookId,
         page: page.number,
-        fields: {'text': text, if (note != null) 'note': note},
+        fields: {'text': text, 'note': ?note},
       ),
     );
   }

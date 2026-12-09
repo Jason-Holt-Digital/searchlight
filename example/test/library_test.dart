@@ -26,7 +26,9 @@ final class _Pages implements PdfTextSource {
   }
 }
 
-typedef _Open = Future<PdfPageIndex> Function(Map<String, PdfTextSource> sources);
+typedef _Open = Future<PdfPageIndex> Function(
+  Map<String, PdfTextSource> sources,
+);
 
 void main() {
   group(
@@ -64,8 +66,7 @@ void main() {
       });
     });
 
-    test('a run that stops early resumes under the same fingerprint',
-        () async {
+    test('a run that stops early resumes under the same fingerprint', () async {
       final directory = '${temp.path}/resumed';
       final pages = [for (var i = 1; i <= 40; i++) 'Page $i.'];
       await expectLater(
@@ -88,12 +89,15 @@ void main() {
 
     test('an index written with another analyzer is built again', () async {
       final directory = '${temp.path}/rebuilt';
-      await PdfPageIndex.disk(directory, tokenizer: Tokenizer())
-          .index(_Pages(['Old text.']), bookId: Book.fate.id)
-          .drain<void>();
+      await PdfPageIndex.disk(
+        directory,
+        tokenizer: Tokenizer(),
+      ).index(_Pages(['Old text.']), bookId: Book.fate.id).drain<void>();
       File('$directory/fingerprint').writeAsStringSync('');
       final index = await disk.openBookPages(
-        {Book.fate.id: _Pages(['New text.'])},
+        {
+          Book.fate.id: _Pages(['New text.']),
+        },
         (_) {},
         directory: directory,
       );
@@ -121,23 +125,17 @@ void _searchTests(_Open open) {
       library.search(input, place.groups).$1.hits;
 
   test('from a book, only its pages and notes match', () {
-    expect({
-      for (final h in search('fear', Place.fate)) h.id
-    }, {
-      'page:fate:1',
-      'note:compel',
-    });
+    expect(
+      {for (final h in search('fear', Place.fate)) h.id},
+      {'page:fate:1', 'note:compel'},
+    );
   });
 
   test('from the Set, notes without a book are left out', () {
-    expect({
-      for (final h in search('fear', Place.rulebooks)) h.id
-    }, {
-      'page:fate:1',
-      'page:srd:2',
-      'note:frightened',
-      'note:compel',
-    });
+    expect(
+      {for (final h in search('fear', Place.rulebooks)) h.id},
+      {'page:fate:1', 'page:srd:2', 'note:frightened', 'note:compel'},
+    );
   });
 
   test('from the library, every hit matches', () {

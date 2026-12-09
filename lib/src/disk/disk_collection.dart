@@ -10,7 +10,7 @@ import 'package:searchlight/src/text/tokenizer.dart';
 final class DiskPage {
   /// Creates a page with a copy of [fields].
   DiskPage(this.number, Map<String, String> fields)
-      : fields = Map.unmodifiable(fields);
+    : fields = Map.unmodifiable(fields);
 
   /// The page number. Unique within its group.
   final int number;

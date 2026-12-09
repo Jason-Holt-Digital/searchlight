@@ -63,7 +63,8 @@ Map<String, Object?> _checkCase(
       firstExcerpt = _recordExcerpt(record, hit.matches);
     }
   }
-  final countsOk = _same(counts['bookId']!, books) &&
+  final countsOk =
+      _same(counts['bookId']!, books) &&
       _same(counts['kind']!, kinds) &&
       result.count == returned.length;
   final found = missed.isEmpty && wrong.isEmpty;
@@ -79,7 +80,7 @@ Map<String, Object?> _checkCase(
     if (wrong.isNotEmpty) 'wrongSample': wrong.take(5).toList(),
     'countsByKind': counts['kind'],
     'countsMatchHits': countsOk,
-    if (firstExcerpt != null) 'excerpt': firstExcerpt,
+    'excerpt': ?firstExcerpt,
     'result': (found || golden.knownFail) && countsOk ? 'ok' : 'FAIL',
   };
 }
@@ -107,12 +108,12 @@ String? _recordFailure(
 
 // A record field as a page, so the page checks apply to it.
 Page _page(ReaderRecord record, String text) => (
-      id: record.id,
-      bookId: record.bookId,
-      number: record.page,
-      text: text,
-      alt: '',
-    );
+  id: record.id,
+  bookId: record.bookId,
+  number: record.page,
+  text: text,
+  alt: '',
+);
 
 String _recordExcerpt(ReaderRecord record, Ranges ranges) {
   final field = ranges.keys.first;

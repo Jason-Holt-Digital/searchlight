@@ -81,9 +81,9 @@ class AVLNode<K extends Comparable<dynamic>, V> {
     required V Function(dynamic) valueFromJson,
   }) {
     return AVLNode<K, V>(
-      keyFromJson(json['k']),
-      (json['v'] as List<dynamic>).map(valueFromJson).toList(),
-    )
+        keyFromJson(json['k']),
+        (json['v'] as List<dynamic>).map(valueFromJson).toList(),
+      )
       ..left = json['l'] != null
           ? AVLNode.fromJson<K, V>(
               json['l'] as Map<String, dynamic>,

@@ -304,12 +304,11 @@ final class IndexManager {
 
   static Map<String, FieldPositions> _emptyPositions(
     Map<String, SchemaType> types,
-  ) =>
-      {
-        for (final MapEntry(key: prop, value: type) in types.entries)
-          if (type == SchemaType.string || type == SchemaType.stringArray)
-            prop: FieldPositions(),
-      };
+  ) => {
+    for (final MapEntry(key: prop, value: type) in types.entries)
+      if (type == SchemaType.string || type == SchemaType.stringArray)
+        prop: FieldPositions(),
+  };
 
   /// The scoring algorithm used for string field indexing and search.
   final SearchAlgorithm algorithm;
@@ -449,7 +448,8 @@ final class IndexManager {
       }
 
       final isArray = indexTree.isArray;
-      final isQpsStringArray = algorithm == SearchAlgorithm.qps &&
+      final isQpsStringArray =
+          algorithm == SearchAlgorithm.qps &&
           isArray &&
           indexTree.type == TreeType.radix &&
           value is List;
@@ -490,8 +490,9 @@ final class IndexManager {
     for (final word in words) {
       (byTerm[word.token.term] ??= []).add(word.position);
     }
-    byTerm
-        .forEach((term, at) => terms.add(term, docId, Int32List.fromList(at)));
+    byTerm.forEach(
+      (term, at) => terms.add(term, docId, Int32List.fromList(at)),
+    );
   }
 
   void _removePositions(
@@ -661,7 +662,8 @@ final class IndexManager {
       if (indexTree == null) continue;
       _removePositions(prop, docId, value, tokenizer);
 
-      final isBm25StringArray = algorithm == SearchAlgorithm.bm25 &&
+      final isBm25StringArray =
+          algorithm == SearchAlgorithm.bm25 &&
           indexTree.isArray &&
           indexTree.type == TreeType.radix &&
           value is List;
@@ -735,8 +737,10 @@ final class IndexManager {
       case TreeType.bool:
         (indexTree.node as BoolNode<int>).delete(docId, flag: value as bool);
       case TreeType.avl:
-        (indexTree.node as AVLTree<num, int>)
-            .removeDocument(value as num, docId);
+        (indexTree.node as AVLTree<num, int>).removeDocument(
+          value as num,
+          docId,
+        );
       case TreeType.radix:
         switch (algorithm) {
           case SearchAlgorithm.bm25:
@@ -792,7 +796,8 @@ final class IndexManager {
   /// Matches Orama's `removeDocumentScoreParameters` from `index.ts:121-132`.
   void _removeDocumentScoreParameters(String prop, int docId) {
     if (_docsCount > 1) {
-      avgFieldLength[prop] = (avgFieldLength[prop]! * _docsCount -
+      avgFieldLength[prop] =
+          (avgFieldLength[prop]! * _docsCount -
               (fieldLengths[prop]![docId] ?? 0)) /
           (_docsCount - 1);
     } else {
@@ -910,11 +915,10 @@ final class IndexManager {
         });
     }
     final byDoc = scores.entries.map<TokenScore>((e) => (e.key, e.value));
-    return byDoc.toList()
-      ..sort((a, b) {
-        final byScore = b.$2.compareTo(a.$2);
-        return byScore != 0 ? byScore : a.$1.compareTo(b.$1);
-      });
+    return byDoc.toList()..sort((a, b) {
+      final byScore = b.$2.compareTo(a.$2);
+      return byScore != 0 ? byScore : a.$1.compareTo(b.$1);
+    });
   }
 
   /// The words of document [docId] that [query] matched, by field, as
@@ -1010,8 +1014,7 @@ final class IndexManager {
             SchemaType.stringArray ||
             SchemaType.numberArray ||
             SchemaType.booleanArray ||
-            SchemaType.enumArray =>
-              true,
+            SchemaType.enumArray => true,
             _ => false,
           };
 
@@ -1083,8 +1086,8 @@ final class IndexManager {
       TreeType.flat => (tree.node as FlatTree).toJson(),
       TreeType.bkd => (tree.node as BKDTree).toJson(),
       TreeType.position => _serializePositionsStorage(
-          tree.node as pt15.PositionsStorage,
-        ),
+        tree.node as pt15.PositionsStorage,
+      ),
     };
   }
 
@@ -1095,24 +1098,24 @@ final class IndexManager {
   ) {
     return switch (type) {
       TreeType.radix => RadixTree.fromJson(
-          _asObjectMap(rawNode, 'Invalid Radix tree for "$property"'),
-        ),
+        _asObjectMap(rawNode, 'Invalid Radix tree for "$property"'),
+      ),
       TreeType.avl => AVLTree<num, int>.fromJson(
-          _asDynamicMap(rawNode, 'Invalid AVL tree for "$property"'),
-          keyFromJson: (value) => value as num,
-          valueFromJson: (value) => value as int,
-        ),
+        _asDynamicMap(rawNode, 'Invalid AVL tree for "$property"'),
+        keyFromJson: (value) => value as num,
+        valueFromJson: (value) => value as int,
+      ),
       TreeType.bool => BoolNode.fromJson<int>(
-          _asObjectMap(rawNode, 'Invalid Bool tree for "$property"'),
-        ),
+        _asObjectMap(rawNode, 'Invalid Bool tree for "$property"'),
+      ),
       TreeType.flat => FlatTree.fromJson(
-          Map<String, Object>.from(
-            _asObjectMap(rawNode, 'Invalid Flat tree for "$property"'),
-          ),
+        Map<String, Object>.from(
+          _asObjectMap(rawNode, 'Invalid Flat tree for "$property"'),
         ),
+      ),
       TreeType.bkd => BKDTree.fromJson(
-          _asDynamicMap(rawNode, 'Invalid BKD tree for "$property"'),
-        ),
+        _asDynamicMap(rawNode, 'Invalid BKD tree for "$property"'),
+      ),
       TreeType.position => _deserializePositionsStorage(rawNode, property),
     };
   }
@@ -1205,10 +1208,14 @@ final class IndexManager {
       final field =
           positions[_asString(prop, 'Invalid property in positions')] =
               FieldPositions();
-      for (final MapEntry(key: term, value: docs)
-          in _asMap(terms, 'Invalid positions for "$prop"').entries) {
-        for (final MapEntry(key: doc, value: at)
-            in _asMap(docs, 'Invalid postings for "$prop"').entries) {
+      for (final MapEntry(key: term, value: docs) in _asMap(
+        terms,
+        'Invalid positions for "$prop"',
+      ).entries) {
+        for (final MapEntry(key: doc, value: at) in _asMap(
+          docs,
+          'Invalid postings for "$prop"',
+        ).entries) {
           field.add(
             _asString(term, 'Invalid term in positions for "$prop"'),
             int.parse(_asString(doc, 'Invalid document in "$prop" positions')),
@@ -1295,8 +1302,10 @@ final class IndexManager {
 
     return {
       for (final entry in rawMap.entries)
-        _asString(entry.key, 'Invalid indexed property name in qpsStats'):
-            QPSStats.fromJson(
+        _asString(
+          entry.key,
+          'Invalid indexed property name in qpsStats',
+        ): QPSStats.fromJson(
           _asObjectMap(entry.value, 'Invalid QPS stats for "${entry.key}"'),
         ),
     };
@@ -1387,9 +1396,9 @@ final class IndexManager {
 // word, and the terms it accepts with their postings, read by document.
 final class _Word {
   _Word(this.offset, List<MapEntry<String, Map<int, Int32List>>> terms)
-      : _term = terms.length == 1 ? terms.single.key : null,
-        _postings = terms.length == 1 ? terms.single.value : null,
-        _grouped = terms.length == 1 ? null : _group(terms);
+    : _term = terms.length == 1 ? terms.single.key : null,
+      _postings = terms.length == 1 ? terms.single.value : null,
+      _grouped = terms.length == 1 ? null : _group(terms);
 
   final int offset;
 
@@ -1505,10 +1514,10 @@ final class _FieldQuery {
 
   // The terms of every word that [doc] holds.
   Set<String> termsIn(int doc) => {
-        for (final clause in _clauses)
-          for (final word in clause)
-            for (final (term, _) in word.postingsIn(doc)) term,
-      };
+    for (final clause in _clauses)
+      for (final word in clause)
+        for (final (term, _) in word.postingsIn(doc)) term,
+  };
 
   static bool _clause(
     List<_Word> words,

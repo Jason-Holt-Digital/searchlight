@@ -141,10 +141,9 @@ final class _TransformingDocumentsStore implements SearchlightDocumentsStore {
 
   @override
   Map<String, Object?> save() => {
-        for (final entry in _documents.entries)
-          entry.key.id.toString():
-              Map<String, Object?>.from(entry.value.toMap()),
-      };
+    for (final entry in _documents.entries)
+      entry.key.id.toString(): Map<String, Object?>.from(entry.value.toMap()),
+  };
 
   @override
   bool store({
@@ -220,77 +219,83 @@ final class _RejectingDocumentsStore implements SearchlightDocumentsStore {
 
 void main() {
   group('extension documentsStore component', () {
-    test('database uses the resolved documentsStore for reads and hydration',
-        () {
-      final store = _RecordingDocumentsStore();
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        components: SearchlightComponents(
-          documentsStore: SearchlightDocumentsStoreComponent(
-            id: 'test.documents.recording',
-            create: () => store,
-          ),
-        ),
-      )..insert({
-          'id': 'doc-1',
-          'title': 'Ember Lance',
-        });
-      expect(store.storeCalls, 1);
-      expect(
-        db.getById('doc-1')?.getString('title'),
-        'Ember Lance [stored]',
-      );
+    test(
+      'database uses the resolved documentsStore for reads and hydration',
+      () {
+        final store = _RecordingDocumentsStore();
+        final db =
+            Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+              components: SearchlightComponents(
+                documentsStore: SearchlightDocumentsStoreComponent(
+                  id: 'test.documents.recording',
+                  create: () => store,
+                ),
+              ),
+            )..insert({
+              'id': 'doc-1',
+              'title': 'Ember Lance',
+            });
+        expect(store.storeCalls, 1);
+        expect(
+          db.getById('doc-1')?.getString('title'),
+          'Ember Lance [stored]',
+        );
 
-      final results = db.search(
-        query: Query.parse('ember'),
-        properties: const ['title'],
-      );
+        final results = db.search(
+          query: Query.parse('ember'),
+          properties: const ['title'],
+        );
 
-      expect(results.count, 1);
-      expect(results.hits.single.id, 'doc-1');
-      expect(
-        results.hits.single.document.getString('title'),
-        'Ember Lance [stored]',
-      );
-      expect(store.getByExternalIdCalls, greaterThan(0));
-      expect(store.getByInternalIdCalls, greaterThan(0));
-    });
+        expect(results.count, 1);
+        expect(results.hits.single.id, 'doc-1');
+        expect(
+          results.hits.single.document.getString('title'),
+          'Ember Lance [stored]',
+        );
+        expect(store.getByExternalIdCalls, greaterThan(0));
+        expect(store.getByInternalIdCalls, greaterThan(0));
+      },
+    );
 
-    test('remove hooks receive the store-backed document and remove via store',
-        () {
-      final store = _RecordingDocumentsStore();
-      final removedTitles = <String?>[];
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'category': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'remove-hooks',
-            beforeRemove: (_, __, doc) =>
-                removedTitles.add(doc?['title'] as String?),
-          ),
-        ],
-        components: SearchlightComponents(
-          documentsStore: SearchlightDocumentsStoreComponent(
-            id: 'test.documents.recording',
-            create: () => store,
-          ),
-        ),
-      )..insert({
-          'id': 'doc-1',
-          'title': 'Ember Lance',
-          'category': 'original-category',
-        });
-      expect(db.remove('doc-1'), isTrue);
+    test(
+      'remove hooks receive the store-backed document and remove via store',
+      () {
+        final store = _RecordingDocumentsStore();
+        final removedTitles = <String?>[];
+        final db =
+            Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'category': const TypedField(SchemaType.string),
+              }),
+              plugins: [
+                SearchlightPlugin(
+                  name: 'remove-hooks',
+                  beforeRemove: (_, _, doc) =>
+                      removedTitles.add(doc?['title'] as String?),
+                ),
+              ],
+              components: SearchlightComponents(
+                documentsStore: SearchlightDocumentsStoreComponent(
+                  id: 'test.documents.recording',
+                  create: () => store,
+                ),
+              ),
+            )..insert({
+              'id': 'doc-1',
+              'title': 'Ember Lance',
+              'category': 'original-category',
+            });
+        expect(db.remove('doc-1'), isTrue);
 
-      expect(removedTitles, ['Ember Lance [stored]']);
-      expect(store.removeCalls, 1);
-      expect(db.getById('doc-1'), isNull);
-    });
+        expect(removedTitles, ['Ember Lance [stored]']);
+        expect(store.removeCalls, 1);
+        expect(db.getById('doc-1'), isNull);
+      },
+    );
 
     test('insert fails fast when the documentsStore rejects the write', () {
       final store = _RejectingDocumentsStore();
@@ -316,31 +321,34 @@ void main() {
       expect(db.count, 0);
       expect(db.getById('doc-1'), isNull);
       expect(
-        db.search(
-          query: Query.parse('ember'),
-          properties: const ['title'],
-        ).count,
+        db
+            .search(
+              query: Query.parse('ember'),
+              properties: const ['title'],
+            )
+            .count,
         0,
       );
     });
 
     test('facets and groups use store-backed documents', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'category': const TypedField(SchemaType.string),
-        }),
-        components: const SearchlightComponents(
-          documentsStore: SearchlightDocumentsStoreComponent(
-            id: 'test.documents.recording',
-            create: _RecordingDocumentsStore.new,
-          ),
-        ),
-      )..insert({
-          'id': 'doc-1',
-          'title': 'Ember Lance',
-          'category': 'original-category',
-        });
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'category': const TypedField(SchemaType.string),
+            }),
+            components: const SearchlightComponents(
+              documentsStore: SearchlightDocumentsStoreComponent(
+                id: 'test.documents.recording',
+                create: _RecordingDocumentsStore.new,
+              ),
+            ),
+          )..insert({
+            'id': 'doc-1',
+            'title': 'Ember Lance',
+            'category': 'original-category',
+          });
       final results = db.search(
         query: Query.parse('ember'),
         properties: const ['title'],
@@ -361,22 +369,23 @@ void main() {
 
     test('toJson serializes the store-backed document payload', () {
       final store = _RecordingDocumentsStore();
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'category': const TypedField(SchemaType.string),
-        }),
-        components: SearchlightComponents(
-          documentsStore: SearchlightDocumentsStoreComponent(
-            id: 'test.documents.recording',
-            create: () => store,
-          ),
-        ),
-      )..insert({
-          'id': 'doc-1',
-          'title': 'Ember Lance',
-          'category': 'original-category',
-        });
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'category': const TypedField(SchemaType.string),
+            }),
+            components: SearchlightComponents(
+              documentsStore: SearchlightDocumentsStoreComponent(
+                id: 'test.documents.recording',
+                create: () => store,
+              ),
+            ),
+          )..insert({
+            'id': 'doc-1',
+            'title': 'Ember Lance',
+            'category': 'original-category',
+          });
       final json = db.toJson();
       final documents = json['documents']! as Map<String, Object?>;
       final doc = documents['1']! as Map<String, Object?>;
@@ -405,20 +414,21 @@ void main() {
     });
 
     test('restore rejects mismatched documentsStore component IDs', () {
-      final original = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        components: const SearchlightComponents(
-          documentsStore: SearchlightDocumentsStoreComponent(
-            id: 'test.documents.original',
-            create: _RecordingDocumentsStore.new,
-          ),
-        ),
-      )..insert({
-          'id': 'doc-1',
-          'title': 'Ember Lance',
-        });
+      final original =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+            }),
+            components: const SearchlightComponents(
+              documentsStore: SearchlightDocumentsStoreComponent(
+                id: 'test.documents.original',
+                create: _RecordingDocumentsStore.new,
+              ),
+            ),
+          )..insert({
+            'id': 'doc-1',
+            'title': 'Ember Lance',
+          });
       expect(
         () => Searchlight.fromJson(
           original.toJson(),
@@ -434,27 +444,28 @@ void main() {
     });
 
     test('facets and grouping read documents from the documentsStore', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'category': const TypedField(SchemaType.string),
-        }),
-        components: SearchlightComponents(
-          documentsStore: SearchlightDocumentsStoreComponent(
-            id: 'test.documents.transform.facets',
-            create: () => _TransformingDocumentsStore(
-              (source) => <String, Object?>{
-                ...source,
-                'category': 'stored',
-              },
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'category': const TypedField(SchemaType.string),
+            }),
+            components: SearchlightComponents(
+              documentsStore: SearchlightDocumentsStoreComponent(
+                id: 'test.documents.transform.facets',
+                create: () => _TransformingDocumentsStore(
+                  (source) => <String, Object?>{
+                    ...source,
+                    'category': 'stored',
+                  },
+                ),
+              ),
             ),
-          ),
-        ),
-      )..insert({
-          'id': 'doc-1',
-          'title': 'Ember Lance',
-          'category': 'raw',
-        });
+          )..insert({
+            'id': 'doc-1',
+            'title': 'Ember Lance',
+            'category': 'raw',
+          });
       final results = db.search(
         query: Query.parse('ember'),
         properties: const ['title'],
@@ -470,27 +481,28 @@ void main() {
     });
 
     test('serialization and reindex use documents from the documentsStore', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'category': const TypedField(SchemaType.string),
-        }),
-        components: SearchlightComponents(
-          documentsStore: SearchlightDocumentsStoreComponent(
-            id: 'test.documents.transform.serialize',
-            create: () => _TransformingDocumentsStore(
-              (source) => <String, Object?>{
-                ...source,
-                'category': 'stored',
-              },
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'category': const TypedField(SchemaType.string),
+            }),
+            components: SearchlightComponents(
+              documentsStore: SearchlightDocumentsStoreComponent(
+                id: 'test.documents.transform.serialize',
+                create: () => _TransformingDocumentsStore(
+                  (source) => <String, Object?>{
+                    ...source,
+                    'category': 'stored',
+                  },
+                ),
+              ),
             ),
-          ),
-        ),
-      )..insert({
-          'id': 'doc-1',
-          'title': 'Ember Lance',
-          'category': 'raw',
-        });
+          )..insert({
+            'id': 'doc-1',
+            'title': 'Ember Lance',
+            'category': 'raw',
+          });
       final json = db.toJson();
       final documents = json['documents']! as Map<String, Object?>;
       final storedDoc = documents['1']! as Map<String, Object?>;

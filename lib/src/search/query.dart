@@ -8,7 +8,7 @@ import 'package:searchlight/src/text/tokenizer.dart';
 final class QueryClause {
   /// Creates a clause.
   QueryClause(List<Token> tokens, {this.prefix = false})
-      : tokens = List.unmodifiable(tokens);
+    : tokens = List.unmodifiable(tokens);
 
   /// The analyzed words, in order. Each word must sit as far from the first
   /// as its [Token.position] says.
@@ -43,8 +43,9 @@ final class QueryClause {
       var all = true;
       for (var i = 0; i < tokens.length && all; i++) {
         final before = found.length;
-        for (final token in tokensAt[start + tokens[i].position - first] ??
-            const <Token>[]) {
+        for (final token
+            in tokensAt[start + tokens[i].position - first] ??
+                const <Token>[]) {
           if (same(i, token)) found.add(token);
         }
         all = found.length > before;
@@ -70,7 +71,7 @@ bool _sameItems(List<Object> a, List<Object> b) {
 @immutable
 final class Query {
   Query._(this.input, List<QueryClause> clauses, this._tokenizer)
-      : clauses = List.unmodifiable(clauses);
+    : clauses = List.unmodifiable(clauses);
 
   /// Parses [input] with [tokenizer], by default English with stemming and
   /// the built-in English stop words.

@@ -49,7 +49,7 @@ class GeoSearchResult {
 class BKDNode {
   /// Creates a [BKDNode] with the given [point] and optional [docIDs].
   BKDNode(this.point, [List<int>? docIDs])
-      : docIDs = docIDs != null ? Set<int>.of(docIDs) : <int>{};
+    : docIDs = docIDs != null ? Set<int>.of(docIDs) : <int>{};
 
   /// Deserializes a node and its subtree from a JSON-compatible map.
   factory BKDNode.fromJson(Map<String, dynamic> json, [BKDNode? parent]) {
@@ -449,7 +449,8 @@ class BKDTree {
     final deltaLat = (coord2.lat - coord1.lat) * p;
     final deltaLon = (coord2.lon - coord1.lon) * p;
 
-    final a = math.sin(deltaLat / 2) * math.sin(deltaLat / 2) +
+    final a =
+        math.sin(deltaLat / 2) * math.sin(deltaLat / 2) +
         math.cos(lat1) *
             math.cos(lat2) *
             math.sin(deltaLon / 2) *
@@ -517,7 +518,8 @@ class BKDTree {
 
       final bigC = (f / 16) * cos2Alpha * (4 + f * (4 - 3 * cos2Alpha));
       prevLambda = lambda;
-      lambda = deltaLon +
+      lambda =
+          deltaLon +
           (1 - bigC) *
               f *
               sinAlpha *
@@ -535,13 +537,16 @@ class BKDTree {
     }
 
     final uSquared = (cos2Alpha * (a * a - b * b)) / (b * b);
-    final bigA = 1 +
+    final bigA =
+        1 +
         (uSquared / 16384) *
             (4096 + uSquared * (-768 + uSquared * (320 - 175 * uSquared)));
-    final bigB = (uSquared / 1024) *
+    final bigB =
+        (uSquared / 1024) *
         (256 + uSquared * (-128 + uSquared * (74 - 47 * uSquared)));
 
-    final deltaSigma = bigB *
+    final deltaSigma =
+        bigB *
         sinSigma *
         (cos2SigmaM +
             (bigB / 4) *

@@ -77,8 +77,8 @@ void main() {
       //        \
       //       C(30)
       final a = AVLNode<int, int>(10, [1])
-        ..right =
-            (AVLNode<int, int>(20, [2])..right = AVLNode<int, int>(30, [3]));
+        ..right = (AVLNode<int, int>(20, [2])
+          ..right = AVLNode<int, int>(30, [3]));
       // Update heights bottom-up.
       a.right!.right!.updateHeight();
       a.right!.updateHeight();
@@ -97,8 +97,8 @@ void main() {
       //     /
       //   A(10)
       final c = AVLNode<int, int>(30, [3])
-        ..left =
-            (AVLNode<int, int>(20, [2])..left = AVLNode<int, int>(10, [1]));
+        ..left = (AVLNode<int, int>(20, [2])
+          ..left = AVLNode<int, int>(10, [1]));
       c.left!.left!.updateHeight();
       c.left!.updateHeight();
       c.updateHeight();

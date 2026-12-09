@@ -43,8 +43,14 @@ Future<Map<String, Object?>> perf({
       };
       for (final step in steps) {
         stderr.writeln('round $round $engine $step');
-        run[step] =
-            await _child(engine, step, corpusDir, dataDir, queries, addBook);
+        run[step] = await _child(
+          engine,
+          step,
+          corpusDir,
+          dataDir,
+          queries,
+          addBook,
+        );
       }
       runs.add(run);
     }
@@ -75,7 +81,8 @@ Future<Map<String, Object?>> perf({
         'gates': _diskGates(disk, fts5),
     'p50VsFirstEngineMs': {
       for (final engine in engines)
-        engine: _num(summary[engine]!['query.p50OfQueryMediansMs']) -
+        engine:
+            _num(summary[engine]!['query.p50OfQueryMediansMs']) -
             _num(summary[engines.first]!['query.p50OfQueryMediansMs']),
     },
     if (baseline != null) 'vsBaseline': _compare(summary, baseline),
@@ -149,16 +156,16 @@ Future<void> perfStep(List<String> args) async {
   }
 
   Engine open() => switch (engineName) {
-        'searchlight' => SearchlightEngine.open(file),
-        'fts5' => Fts5Engine(file),
-        'disk' => DiskEngine(file),
-        'index' => IndexEngine(file),
-        _ when engineName.startsWith('index-book=') => IndexEngine(
-            file,
-            book: engineName.substring('index-book='.length),
-          ),
-        _ => throw ArgumentError('unknown engine $engineName'),
-      };
+    'searchlight' => SearchlightEngine.open(file),
+    'fts5' => Fts5Engine(file),
+    'disk' => DiskEngine(file),
+    'index' => IndexEngine(file),
+    _ when engineName.startsWith('index-book=') => IndexEngine(
+      file,
+      book: engineName.substring('index-book='.length),
+    ),
+    _ => throw ArgumentError('unknown engine $engineName'),
+  };
 
   switch (step) {
     case 'build':
@@ -169,8 +176,9 @@ Future<void> perfStep(List<String> args) async {
       out
         ..['books'] = books.length
         ..['pages'] = books.fold<int>(0, (n, b) => n + b.pages.length);
-      final engine =
-          engineName == 'searchlight' ? SearchlightEngine.create(file) : open();
+      final engine = engineName == 'searchlight'
+          ? SearchlightEngine.create(file)
+          : open();
       timed('indexMs', () => books.forEach(engine.addBook));
       await timedAsync('saveMs', engine.save);
       out['diskBytes'] = d
@@ -262,10 +270,10 @@ double _median(List<double> xs) {
 }
 
 Map<String, Object?> _spread(List<double> xs) => {
-      'median': _median(xs),
-      'min': xs.reduce((a, b) => a < b ? a : b),
-      'max': xs.reduce((a, b) => a > b ? a : b),
-    };
+  'median': _median(xs),
+  'min': xs.reduce((a, b) => a < b ? a : b),
+  'max': xs.reduce((a, b) => a > b ? a : b),
+};
 
 double _num(Object? v) => (v! as num).toDouble();
 
@@ -276,9 +284,8 @@ Map<String, Object?> _summarize(
   Map<String, Object?> step(String name) =>
       (runs.first[name]! as Map).cast<String, Object?>();
   List<double> values(String stepName, String key) => [
-        for (final run in runs)
-          _num((run[stepName]! as Map<String, Object?>)[key]),
-      ];
+    for (final run in runs) _num((run[stepName]! as Map<String, Object?>)[key]),
+  ];
 
   final metrics = <String, Object?>{};
   for (final stepName in steps) {
@@ -293,11 +300,12 @@ Map<String, Object?> _summarize(
   for (final q in step('query')['queries']! as List) {
     final name = (q as Map)['q'] as String;
     List<double> of(String key) => [
-          for (final run in runs)
-            for (final r in ((run['query']! as Map)['queries'] as List)
+      for (final run in runs)
+        for (final r
+            in ((run['query']! as Map)['queries'] as List)
                 .cast<Map<String, Object?>>())
-              if (r['q'] == name) _num(r[key]),
-        ];
+          if (r['q'] == name) _num(r[key]),
+    ];
     perQuery[name] = _median(of('medianMs'));
     firstPerQuery[name] = _median(of('firstMs'));
   }
@@ -324,10 +332,10 @@ Map<String, Object?> _compare(
   final base = baseline['summary'] as Map<String, Object?>?;
   if (base == null) throw const FormatException('baseline has no summary');
   double? valueOf(Object? v) => switch (v) {
-        num() => v.toDouble(),
-        {'median': final num m} => m.toDouble(),
-        _ => null,
-      };
+    num() => v.toDouble(),
+    {'median': final num m} => m.toDouble(),
+    _ => null,
+  };
   return {
     for (final engine in summary.keys)
       if (base[engine] case final Map<String, Object?> b)
@@ -351,11 +359,16 @@ Map<String, Object?> _diskGates(
 ) {
   double stat(String key, String which) =>
       _num((disk[key]! as Map<String, Object?>)[which]);
-  Map<String, Object?> gate(double value, double limit) =>
-      {'value': value, 'limit': limit, 'pass': value <= limit};
+  Map<String, Object?> gate(double value, double limit) => {
+    'value': value,
+    'limit': limit,
+    'pass': value <= limit,
+  };
   return {
-    'openAndFirstQueryMs':
-        gate(stat('query.openAndFirstQueryMs', 'median'), 100),
+    'openAndFirstQueryMs': gate(
+      stat('query.openAndFirstQueryMs', 'median'),
+      100,
+    ),
     'allBooksQueryP50Ms': gate(
       _num(disk['query.p50OfQueryMediansMs']),
       _num(fts5['query.p50OfQueryMediansMs']),

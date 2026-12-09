@@ -13,8 +13,7 @@ SearchlightIndexComponent _testIndexComponent(String id) {
     create: ({
       required schema,
       required algorithm,
-    }) =>
-        IndexManager.create(schema: schema, algorithm: algorithm),
+    }) => IndexManager.create(schema: schema, algorithm: algorithm),
   );
 }
 
@@ -55,14 +54,15 @@ void main() {
     });
 
     test('serialize/deserialize round-trip preserves documents', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'price': const TypedField(SchemaType.number),
-        }),
-      )
-        ..insert({'id': 'doc-1', 'title': 'Hello World', 'price': 9.99})
-        ..insert({'id': 'doc-2', 'title': 'Dart Language', 'price': 19.99});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+                'price': const TypedField(SchemaType.number),
+              }),
+            )
+            ..insert({'id': 'doc-1', 'title': 'Hello World', 'price': 9.99})
+            ..insert({'id': 'doc-2', 'title': 'Dart Language', 'price': 19.99});
 
       final bytes = db.serialize();
       final restored = Searchlight.deserialize(bytes);
@@ -89,27 +89,28 @@ void main() {
     test(
       'serialize/deserialize round-trip: search works on restored database',
       () {
-        final db = Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-            'category': const TypedField(SchemaType.string),
-          }),
-        )
-          ..insert({
-            'id': 'doc-1',
-            'title': 'Dart Programming',
-            'category': 'tech',
-          })
-          ..insert({
-            'id': 'doc-2',
-            'title': 'Flutter Widgets',
-            'category': 'tech',
-          })
-          ..insert({
-            'id': 'doc-3',
-            'title': 'Cooking Recipes',
-            'category': 'food',
-          });
+        final db =
+            Searchlight.create(
+                schema: Schema({
+                  'title': const TypedField(SchemaType.string),
+                  'category': const TypedField(SchemaType.string),
+                }),
+              )
+              ..insert({
+                'id': 'doc-1',
+                'title': 'Dart Programming',
+                'category': 'tech',
+              })
+              ..insert({
+                'id': 'doc-2',
+                'title': 'Flutter Widgets',
+                'category': 'tech',
+              })
+              ..insert({
+                'id': 'doc-3',
+                'title': 'Cooking Recipes',
+                'category': 'food',
+              });
 
         final bytes = db.serialize();
         final restored = Searchlight.deserialize(bytes);
@@ -185,22 +186,23 @@ void main() {
     });
 
     test('round-trip with geopoint fields through CBOR', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'name': const TypedField(SchemaType.string),
-          'location': const TypedField(SchemaType.geopoint),
-        }),
-      )
-        ..insert({
-          'id': 'nyc',
-          'name': 'New York',
-          'location': const GeoPoint(lat: 40.7128, lon: -74.0060),
-        })
-        ..insert({
-          'id': 'london',
-          'name': 'London',
-          'location': const GeoPoint(lat: 51.5074, lon: -0.1278),
-        });
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'name': const TypedField(SchemaType.string),
+                'location': const TypedField(SchemaType.geopoint),
+              }),
+            )
+            ..insert({
+              'id': 'nyc',
+              'name': 'New York',
+              'location': const GeoPoint(lat: 40.7128, lon: -74.0060),
+            })
+            ..insert({
+              'id': 'london',
+              'name': 'London',
+              'location': const GeoPoint(lat: 51.5074, lon: -0.1278),
+            });
 
       final bytes = db.serialize();
       final restored = Searchlight.deserialize(bytes);
@@ -219,14 +221,15 @@ void main() {
     });
 
     test('round-trip with enum fields through CBOR', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'name': const TypedField(SchemaType.string),
-          'color': const TypedField(SchemaType.enumType),
-        }),
-      )
-        ..insert({'id': 'a', 'name': 'Apple', 'color': 'red'})
-        ..insert({'id': 'b', 'name': 'Banana', 'color': 'yellow'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'name': const TypedField(SchemaType.string),
+                'color': const TypedField(SchemaType.enumType),
+              }),
+            )
+            ..insert({'id': 'a', 'name': 'Apple', 'color': 'red'})
+            ..insert({'id': 'b', 'name': 'Banana', 'color': 'yellow'});
 
       final bytes = db.serialize();
       final restored = Searchlight.deserialize(bytes);
@@ -242,18 +245,19 @@ void main() {
     });
 
     test('round-trip with array fields through CBOR', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'name': const TypedField(SchemaType.string),
-          'tags': const TypedField(SchemaType.stringArray),
-          'scores': const TypedField(SchemaType.numberArray),
-        }),
-      )..insert({
-          'id': 'doc1',
-          'name': 'Widget',
-          'tags': ['dart', 'flutter'],
-          'scores': [95, 87, 91],
-        });
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'name': const TypedField(SchemaType.string),
+              'tags': const TypedField(SchemaType.stringArray),
+              'scores': const TypedField(SchemaType.numberArray),
+            }),
+          )..insert({
+            'id': 'doc1',
+            'name': 'Widget',
+            'tags': ['dart', 'flutter'],
+            'scores': [95, 87, 91],
+          });
 
       final bytes = db.serialize();
       final restored = Searchlight.deserialize(bytes);
@@ -266,19 +270,20 @@ void main() {
     });
 
     test('round-trip with nested fields through CBOR', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-          'meta': const NestedField({
-            'author': TypedField(SchemaType.string),
-            'rating': TypedField(SchemaType.number),
-          }),
-        }),
-      )..insert({
-          'id': 'doc1',
-          'title': 'Dart Guide',
-          'meta': {'author': 'Alice', 'rating': 5},
-        });
+      final db =
+          Searchlight.create(
+            schema: Schema({
+              'title': const TypedField(SchemaType.string),
+              'meta': const NestedField({
+                'author': TypedField(SchemaType.string),
+                'rating': TypedField(SchemaType.number),
+              }),
+            }),
+          )..insert({
+            'id': 'doc1',
+            'title': 'Dart Guide',
+            'meta': {'author': 'Alice', 'rating': 5},
+          });
 
       final bytes = db.serialize();
       final restored = Searchlight.deserialize(bytes);
@@ -291,14 +296,15 @@ void main() {
     });
 
     test('delete-then-persist round-trip through CBOR', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )
-        ..insert({'id': 'a', 'title': 'Alpha'})
-        ..insert({'id': 'b', 'title': 'Beta'})
-        ..insert({'id': 'c', 'title': 'Gamma'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+            )
+            ..insert({'id': 'a', 'title': 'Alpha'})
+            ..insert({'id': 'b', 'title': 'Beta'})
+            ..insert({'id': 'c', 'title': 'Gamma'});
 
       expect(db.remove('b'), isTrue);
       expect(db.count, equals(2));

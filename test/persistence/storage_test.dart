@@ -14,8 +14,7 @@ SearchlightIndexComponent _testIndexComponent(String id) {
     create: ({
       required schema,
       required algorithm,
-    }) =>
-        IndexManager.create(schema: schema, algorithm: algorithm),
+    }) => IndexManager.create(schema: schema, algorithm: algorithm),
   );
 }
 
@@ -109,13 +108,14 @@ void main() {
       final storage = FileStorage(path: '${tempDir.path}/db.cbor');
 
       // Persist a database
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )
-        ..insert({'id': 'doc-1', 'title': 'Dart Programming'})
-        ..insert({'id': 'doc-2', 'title': 'Flutter Widgets'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+            )
+            ..insert({'id': 'doc-1', 'title': 'Dart Programming'})
+            ..insert({'id': 'doc-2', 'title': 'Flutter Widgets'});
       await db.persist(storage: storage);
 
       // Restore from the same storage
@@ -186,13 +186,14 @@ void main() {
     test('round-trip with PersistenceFormat.json', () async {
       final storage = FileStorage(path: '${tempDir.path}/db.json');
 
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-      )
-        ..insert({'id': 'doc-1', 'title': 'Dart Programming'})
-        ..insert({'id': 'doc-2', 'title': 'Flutter Widgets'});
+      final db =
+          Searchlight.create(
+              schema: Schema({
+                'title': const TypedField(SchemaType.string),
+              }),
+            )
+            ..insert({'id': 'doc-1', 'title': 'Dart Programming'})
+            ..insert({'id': 'doc-2', 'title': 'Flutter Widgets'});
 
       await db.persist(
         storage: storage,
@@ -235,38 +236,40 @@ void main() {
       );
     });
 
-    test('round-trip with matching graph metadata through JSON restore',
-        () async {
-      final storage = FileStorage(path: '${tempDir.path}/db-meta.json');
-      final index = _testIndexComponent('test.index.json');
-      final sorter = _testSorterComponent('test.sorter.json');
+    test(
+      'round-trip with matching graph metadata through JSON restore',
+      () async {
+        final storage = FileStorage(path: '${tempDir.path}/db-meta.json');
+        final index = _testIndexComponent('test.index.json');
+        final sorter = _testSorterComponent('test.sorter.json');
 
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: const [
-          SearchlightPlugin(name: 'alpha'),
-        ],
-        components: SearchlightComponents(index: index, sorter: sorter),
-      )..insert({'id': 'doc-1', 'title': 'Hello'});
+        final db = Searchlight.create(
+          schema: Schema({
+            'title': const TypedField(SchemaType.string),
+          }),
+          plugins: const [
+            SearchlightPlugin(name: 'alpha'),
+          ],
+          components: SearchlightComponents(index: index, sorter: sorter),
+        )..insert({'id': 'doc-1', 'title': 'Hello'});
 
-      await db.persist(
-        storage: storage,
-        format: PersistenceFormat.json,
-      );
+        await db.persist(
+          storage: storage,
+          format: PersistenceFormat.json,
+        );
 
-      final restored = await Searchlight.restore(
-        storage: storage,
-        format: PersistenceFormat.json,
-        plugins: const [
-          SearchlightPlugin(name: 'alpha'),
-        ],
-        components: SearchlightComponents(index: index, sorter: sorter),
-      );
+        final restored = await Searchlight.restore(
+          storage: storage,
+          format: PersistenceFormat.json,
+          plugins: const [
+            SearchlightPlugin(name: 'alpha'),
+          ],
+          components: SearchlightComponents(index: index, sorter: sorter),
+        );
 
-      expect(restored.count, 1);
-      expect(restored.getById('doc-1'), isNotNull);
-    });
+        expect(restored.count, 1);
+        expect(restored.getById('doc-1'), isNotNull);
+      },
+    );
   });
 }

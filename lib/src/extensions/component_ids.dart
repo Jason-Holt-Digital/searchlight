@@ -23,8 +23,7 @@ final defaultSearchlightIndexComponent = SearchlightIndexComponent(
   create: ({
     required schema,
     required algorithm,
-  }) =>
-      IndexManager.create(schema: schema, algorithm: algorithm),
+  }) => IndexManager.create(schema: schema, algorithm: algorithm),
 );
 
 /// Built-in sorter component descriptor.
@@ -36,9 +35,9 @@ final defaultSearchlightSorterComponent = SearchlightSorterComponent(
 /// Built-in documents-store component descriptor.
 const defaultSearchlightDocumentsStoreComponent =
     SearchlightDocumentsStoreComponent(
-  id: searchlightDefaultDocumentsStoreComponentId,
-  create: InMemorySearchlightDocumentsStore.new,
-);
+      id: searchlightDefaultDocumentsStoreComponentId,
+      create: InMemorySearchlightDocumentsStore.new,
+    );
 
 /// Built-in pinning component descriptor.
 const defaultSearchlightPinningComponent = SearchlightPinningComponent(

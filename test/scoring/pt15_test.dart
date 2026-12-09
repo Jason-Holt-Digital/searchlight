@@ -70,8 +70,7 @@ void main() {
         }
       });
 
-      test(
-          'puts first token in highest bucket (14), last in lowest '
+      test('puts first token in highest bucket (14), last in lowest '
           'for short docs', () {
         final storage = createPositionsStorage();
         final tokenizer = Tokenizer(
@@ -188,15 +187,15 @@ void main() {
         );
 
         Map<int, double> score(String term) => searchTerms(
-              terms: [term],
-              longer: (term) => [
-                for (final word in ['fire', 'fireball'])
-                  if (word.length > term.length && word.startsWith(term)) word,
-              ],
-              positionsStorage: storage,
-              boostPerProp: 1,
-              docs: const {1},
-            );
+          terms: [term],
+          longer: (term) => [
+            for (final word in ['fire', 'fireball'])
+              if (word.length > term.length && word.startsWith(term)) word,
+          ],
+          positionsStorage: storage,
+          boostPerProp: 1,
+          docs: const {1},
+        );
 
         expect(score('fire')[1], 14.0);
         expect(score('fireball')[1], 13.0);

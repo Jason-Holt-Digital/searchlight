@@ -25,8 +25,9 @@ void main() {
         ..insert({'id': 'a', 'title': 'new york'})
         ..insert({'id': 'b', 'title': 'new yorker'});
 
-      final hits =
-          db.search(query: Query.parse('new york', tokenizer: tokenizer)).hits;
+      final hits = db
+          .search(query: Query.parse('new york', tokenizer: tokenizer))
+          .hits;
       final byId = {for (final hit in hits) hit.id: hit.score};
       expect(byId['a']! - byId['b']!, 1.0);
     });

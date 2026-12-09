@@ -236,27 +236,25 @@ Filter geoRadius({
   DistanceUnit unit = DistanceUnit.m,
   bool inside = true,
   bool highPrecision = false,
-}) =>
-    GeoRadiusFilter(
-      lat: lat,
-      lon: lon,
-      radius: radius,
-      unit: unit,
-      inside: inside,
-      highPrecision: highPrecision,
-    );
+}) => GeoRadiusFilter(
+  lat: lat,
+  lon: lon,
+  radius: radius,
+  unit: unit,
+  inside: inside,
+  highPrecision: highPrecision,
+);
 
 /// Creates a [GeoPolygonFilter].
 Filter geoPolygon({
   required List<({double lat, double lon})> coordinates,
   bool inside = true,
   bool highPrecision = false,
-}) =>
-    GeoPolygonFilter(
-      coordinates: coordinates,
-      inside: inside,
-      highPrecision: highPrecision,
-    );
+}) => GeoPolygonFilter(
+  coordinates: coordinates,
+  inside: inside,
+  highPrecision: highPrecision,
+);
 
 /// Creates an [AndFilter].
 Filter and(List<Map<String, Filter>> filters) => AndFilter(filters);
@@ -418,16 +416,18 @@ Set<int> searchByWhereClause(
 
         switch (operation) {
           case GeoRadiusFilter(
-              :final lat,
-              :final lon,
-              :final radius,
-              :final unit,
-              :final inside,
-              :final highPrecision,
-            ):
+            :final lat,
+            :final lon,
+            :final radius,
+            :final unit,
+            :final inside,
+            :final highPrecision,
+          ):
             final center = GeoPoint(lat: lat, lon: lon);
-            final distanceInMeters =
-                BKDTree.convertDistanceToMeters(radius, unit);
+            final distanceInMeters = BKDTree.convertDistanceToMeters(
+              radius,
+              unit,
+            );
             final results = node.searchByRadius(
               center,
               distanceInMeters,
@@ -440,10 +440,10 @@ Set<int> searchByWhereClause(
               geoIDs.addAll(r.docIDs);
             }
           case GeoPolygonFilter(
-              :final coordinates,
-              :final inside,
-              :final highPrecision,
-            ):
+            :final coordinates,
+            :final inside,
+            :final highPrecision,
+          ):
             final polygon = coordinates
                 .map((c) => GeoPoint(lat: c.lat, lon: c.lon))
                 .toList();

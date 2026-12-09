@@ -20,8 +20,8 @@ void main() {
         plugins: [
           SearchlightPlugin(
             name: 'hooks',
-            beforeInsert: (_, id, __) => calls.add('beforeInsert:$id'),
-            afterInsert: (_, id, __) => calls.add('afterInsert:$id'),
+            beforeInsert: (_, id, _) => calls.add('beforeInsert:$id'),
+            afterInsert: (_, id, _) => calls.add('afterInsert:$id'),
           ),
         ],
       );
@@ -32,27 +32,30 @@ void main() {
       expect(calls, <String>['beforeInsert:doc-1', 'afterInsert:doc-1']);
     });
 
-    test('remove runs beforeRemove then afterRemove for existing documents',
-        () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeRemove: (_, id, __) => calls.add('beforeRemove:$id'),
-            afterRemove: (_, id, __) => calls.add('afterRemove:$id'),
-          ),
-        ],
-      );
+    test(
+      'remove runs beforeRemove then afterRemove for existing documents',
+      () {
+        db = Searchlight.create(
+          schema: Schema({
+            'title': const TypedField(SchemaType.string),
+          }),
+          plugins: [
+            SearchlightPlugin(
+              name: 'hooks',
+              beforeRemove: (_, id, _) => calls.add('beforeRemove:$id'),
+              afterRemove: (_, id, _) => calls.add('afterRemove:$id'),
+            ),
+          ],
+        );
 
-      final removed =
-          (db..insert({'id': 'doc-1', 'title': 'Hello'})).remove('doc-1');
+        final removed = (db..insert({'id': 'doc-1', 'title': 'Hello'})).remove(
+          'doc-1',
+        );
 
-      expect(removed, isTrue);
-      expect(calls, <String>['beforeRemove:doc-1', 'afterRemove:doc-1']);
-    });
+        expect(removed, isTrue);
+        expect(calls, <String>['beforeRemove:doc-1', 'afterRemove:doc-1']);
+      },
+    );
 
     test('remove does not run remove hooks when document is missing', () {
       db = Searchlight.create(
@@ -62,8 +65,8 @@ void main() {
         plugins: [
           SearchlightPlugin(
             name: 'hooks',
-            beforeRemove: (_, id, __) => calls.add('beforeRemove:$id'),
-            afterRemove: (_, id, __) => calls.add('afterRemove:$id'),
+            beforeRemove: (_, id, _) => calls.add('beforeRemove:$id'),
+            afterRemove: (_, id, _) => calls.add('afterRemove:$id'),
           ),
         ],
       );
@@ -74,37 +77,39 @@ void main() {
       expect(calls, isEmpty);
     });
 
-    test('update runs update hooks and nested remove/insert hooks in order',
-        () {
-      db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        plugins: [
-          SearchlightPlugin(
-            name: 'hooks',
-            beforeUpdate: (_, id, __) => calls.add('beforeUpdate:$id'),
-            afterUpdate: (_, id, __) => calls.add('afterUpdate:$id'),
-            beforeRemove: (_, id, __) => calls.add('beforeRemove:$id'),
-            afterRemove: (_, id, __) => calls.add('afterRemove:$id'),
-            beforeInsert: (_, id, __) => calls.add('beforeInsert:$id'),
-            afterInsert: (_, id, __) => calls.add('afterInsert:$id'),
-          ),
-        ],
-      )..insert({'id': 'old-doc', 'title': 'Old'});
-      calls.clear();
-      final newId = db.update('old-doc', {'id': 'new-doc', 'title': 'New'});
+    test(
+      'update runs update hooks and nested remove/insert hooks in order',
+      () {
+        db = Searchlight.create(
+          schema: Schema({
+            'title': const TypedField(SchemaType.string),
+          }),
+          plugins: [
+            SearchlightPlugin(
+              name: 'hooks',
+              beforeUpdate: (_, id, _) => calls.add('beforeUpdate:$id'),
+              afterUpdate: (_, id, _) => calls.add('afterUpdate:$id'),
+              beforeRemove: (_, id, _) => calls.add('beforeRemove:$id'),
+              afterRemove: (_, id, _) => calls.add('afterRemove:$id'),
+              beforeInsert: (_, id, _) => calls.add('beforeInsert:$id'),
+              afterInsert: (_, id, _) => calls.add('afterInsert:$id'),
+            ),
+          ],
+        )..insert({'id': 'old-doc', 'title': 'Old'});
+        calls.clear();
+        final newId = db.update('old-doc', {'id': 'new-doc', 'title': 'New'});
 
-      expect(newId, 'new-doc');
-      expect(calls, <String>[
-        'beforeUpdate:old-doc',
-        'beforeRemove:old-doc',
-        'afterRemove:old-doc',
-        'beforeInsert:new-doc',
-        'afterInsert:new-doc',
-        'afterUpdate:new-doc',
-      ]);
-    });
+        expect(newId, 'new-doc');
+        expect(calls, <String>[
+          'beforeUpdate:old-doc',
+          'beforeRemove:old-doc',
+          'afterRemove:old-doc',
+          'beforeInsert:new-doc',
+          'afterInsert:new-doc',
+          'afterUpdate:new-doc',
+        ]);
+      },
+    );
 
     test('upsert inserts missing documents and wraps nested insert hooks', () {
       db = Searchlight.create(
@@ -114,10 +119,10 @@ void main() {
         plugins: [
           SearchlightPlugin(
             name: 'hooks',
-            beforeUpsert: (_, id, __) => calls.add('beforeUpsert:$id'),
-            afterUpsert: (_, id, __) => calls.add('afterUpsert:$id'),
-            beforeInsert: (_, id, __) => calls.add('beforeInsert:$id'),
-            afterInsert: (_, id, __) => calls.add('afterInsert:$id'),
+            beforeUpsert: (_, id, _) => calls.add('beforeUpsert:$id'),
+            afterUpsert: (_, id, _) => calls.add('afterUpsert:$id'),
+            beforeInsert: (_, id, _) => calls.add('beforeInsert:$id'),
+            afterInsert: (_, id, _) => calls.add('afterInsert:$id'),
           ),
         ],
       );
@@ -141,14 +146,14 @@ void main() {
         plugins: [
           SearchlightPlugin(
             name: 'hooks',
-            beforeUpsert: (_, id, __) => calls.add('beforeUpsert:$id'),
-            afterUpsert: (_, id, __) => calls.add('afterUpsert:$id'),
-            beforeUpdate: (_, id, __) => calls.add('beforeUpdate:$id'),
-            afterUpdate: (_, id, __) => calls.add('afterUpdate:$id'),
-            beforeRemove: (_, id, __) => calls.add('beforeRemove:$id'),
-            afterRemove: (_, id, __) => calls.add('afterRemove:$id'),
-            beforeInsert: (_, id, __) => calls.add('beforeInsert:$id'),
-            afterInsert: (_, id, __) => calls.add('afterInsert:$id'),
+            beforeUpsert: (_, id, _) => calls.add('beforeUpsert:$id'),
+            afterUpsert: (_, id, _) => calls.add('afterUpsert:$id'),
+            beforeUpdate: (_, id, _) => calls.add('beforeUpdate:$id'),
+            afterUpdate: (_, id, _) => calls.add('afterUpdate:$id'),
+            beforeRemove: (_, id, _) => calls.add('beforeRemove:$id'),
+            afterRemove: (_, id, _) => calls.add('afterRemove:$id'),
+            beforeInsert: (_, id, _) => calls.add('beforeInsert:$id'),
+            afterInsert: (_, id, _) => calls.add('afterInsert:$id'),
           ),
         ],
       )..insert({'id': 'doc-1', 'title': 'Old'});
@@ -177,10 +182,10 @@ void main() {
         plugins: [
           SearchlightPlugin(
             name: 'hooks',
-            beforeUpsert: (_, id, __) => calls.add('beforeUpsert:$id'),
-            afterUpsert: (_, id, __) => calls.add('afterUpsert:$id'),
-            beforeInsert: (_, id, __) => calls.add('beforeInsert:$id'),
-            afterInsert: (_, id, __) => calls.add('afterInsert:$id'),
+            beforeUpsert: (_, id, _) => calls.add('beforeUpsert:$id'),
+            afterUpsert: (_, id, _) => calls.add('afterUpsert:$id'),
+            beforeInsert: (_, id, _) => calls.add('beforeInsert:$id'),
+            afterInsert: (_, id, _) => calls.add('afterInsert:$id'),
           ),
         ],
       );
@@ -208,7 +213,7 @@ void main() {
           plugins: [
             SearchlightPlugin(
               name: 'hooks',
-              beforeInsert: (_, __, ___) async {
+              beforeInsert: (_, _, _) async {
                 sideEffectRan = true;
               },
             ),
@@ -230,8 +235,8 @@ void main() {
         var sideEffectRan = false;
         Future<void> futureHook(
           Object _,
-          String __,
-          SearchlightRecord? ___,
+          String _,
+          SearchlightRecord? _,
         ) {
           sideEffectRan = true;
           return Future<void>.value();
@@ -262,8 +267,8 @@ void main() {
       var sideEffectRan = false;
       void syncHook(
         Object _,
-        String __,
-        SearchlightRecord? ___,
+        String _,
+        SearchlightRecord? _,
       ) {
         sideEffectRan = true;
       }
@@ -291,7 +296,7 @@ void main() {
       FutureOr<void> syncHook(
         Object _,
         String id,
-        SearchlightRecord? __,
+        SearchlightRecord? _,
       ) {
         calls.add('beforeInsert:$id');
       }
@@ -325,10 +330,10 @@ void main() {
         plugins: [
           SearchlightPlugin(
             name: 'hooks',
-            beforeUpsert: (_, __, ___) {
+            beforeUpsert: (_, _, _) {
               beforeUpsertRan = true;
             },
-            afterUpdate: (_, __, ___) async {},
+            afterUpdate: (_, _, _) async {},
           ),
         ],
       )..insert({'id': 'doc-1', 'title': 'Old'});

@@ -92,8 +92,11 @@ final class SegmentBuilder {
         ..add(bytes);
       final occurrences = <String, List<int>>{};
       for (final token in _tokenizer.analyze(text, keepStopWords: true)) {
-        (occurrences[token.term] ??= [])
-            .addAll([token.position, token.start, token.end - token.start]);
+        (occurrences[token.term] ??= []).addAll([
+          token.position,
+          token.start,
+          token.end - token.start,
+        ]);
         tokens++;
       }
       occurrences.forEach(
@@ -374,8 +377,10 @@ final class SegmentReader {
     }
     // One read for the header and a table of up to 16 sections, one for
     // the metadata sections, which the builder writes next to each other.
-    final head =
-        read(0, math.min(fileLength, _headerBytes + 16 * _sectionBytes));
+    final head = read(
+      0,
+      math.min(fileLength, _headerBytes + 16 * _sectionBytes),
+    );
     final header = ByteData.sublistView(head);
     if (header.getUint32(0, Endian.little) != _magic) {
       throw SegmentFormatException(path, 'is not a segment');
@@ -540,16 +545,16 @@ final class SegmentReader {
   /// The postings of term [term], read from [file] and checked against
   /// this segment's documents and fields.
   Postings postings(RandomAccessFile file, int term) => _decoding(path, () {
-        final (offset, length) = _postingsRange(term);
-        final bytes = _readSection(
-          file,
-          _postingsStart,
-          _postingsLength,
-          offset,
-          length,
-        );
-        return Postings._decode(bytes, docCount, fields.length);
-      });
+    final (offset, length) = _postingsRange(term);
+    final bytes = _readSection(
+      file,
+      _postingsStart,
+      _postingsLength,
+      offset,
+      length,
+    );
+    return Postings._decode(bytes, docCount, fields.length);
+  });
 
   /// The whole postings section, read from [file].
   Uint8List readAllPostings(RandomAccessFile file) =>
@@ -575,8 +580,9 @@ final class SegmentReader {
         for (var i = 0; i < count; i++) {
           final field = fields[r.varint()];
           final length = r.varint();
-          out[field] =
-              utf8.decode(Uint8List.sublistView(r.b, r.pos, r.pos + length));
+          out[field] = utf8.decode(
+            Uint8List.sublistView(r.b, r.pos, r.pos + length),
+          );
           r.pos += length;
         }
         return out;
@@ -618,12 +624,12 @@ T _decoding<T>(String path, T Function() decode) {
 /// [positions], [starts], and [lengths], in word order.
 final class Postings {
   Postings._(int entries, int occurrences)
-      : docs = Int32List(entries),
-        fields = Int32List(entries),
-        occurrenceStart = Int32List(entries + 1),
-        positions = Int32List(occurrences),
-        starts = Int32List(occurrences),
-        lengths = Int32List(occurrences);
+    : docs = Int32List(entries),
+      fields = Int32List(entries),
+      occurrenceStart = Int32List(entries + 1),
+      positions = Int32List(occurrences),
+      starts = Int32List(occurrences),
+      lengths = Int32List(occurrences);
 
   // Throws RangeError when an entry names a document or field the segment
   // does not have.

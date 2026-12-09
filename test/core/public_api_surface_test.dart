@@ -11,24 +11,26 @@ void main() {
       expect(Tokenizer().analyze('x'), [const Token('x', 0, 1, 0)]);
     });
 
-    test('searchlight barrel no longer exports built-in highlight types',
-        () async {
-      final barrel = File('${Directory.current.path}/lib/searchlight.dart');
-      final barrelSource = await barrel.readAsString();
+    test(
+      'searchlight barrel no longer exports built-in highlight types',
+      () async {
+        final barrel = File('${Directory.current.path}/lib/searchlight.dart');
+        final barrelSource = await barrel.readAsString();
 
-      expect(barrelSource, isNot(contains('src/highlight/highlighter.dart')));
-      expect(barrelSource, isNot(contains('src/highlight/positions.dart')));
-      expect(
-        File('${Directory.current.path}/lib/src/highlight/highlighter.dart')
-            .existsSync(),
-        isFalse,
-      );
-      expect(
-        File('${Directory.current.path}/lib/src/highlight/positions.dart')
-            .existsSync(),
-        isFalse,
-      );
-    });
+        expect(barrelSource, isNot(contains('src/highlight/highlighter.dart')));
+        expect(barrelSource, isNot(contains('src/highlight/positions.dart')));
+        expect(
+          File('${Directory.current.path}/lib/src/highlight/highlighter.dart')
+              .existsSync(),
+          isFalse,
+        );
+        expect(
+          File('${Directory.current.path}/lib/src/highlight/positions.dart')
+              .existsSync(),
+          isFalse,
+        );
+      },
+    );
 
     test(
       'searchlight barrel exports extension types and create accepts them',
@@ -83,8 +85,9 @@ Searchlight buildDatabase() {
           await tempDir.delete(recursive: true);
         }
         await tempDir.create(recursive: true);
-        final source =
-            File('${tempDir.path}/plugin_get_components_surface.dart');
+        final source = File(
+          '${tempDir.path}/plugin_get_components_surface.dart',
+        );
 
         try {
           source.writeAsStringSync(r'''
@@ -165,19 +168,20 @@ Searchlight buildDatabase() {
       },
     );
 
-    test('searchlight public API exposes upsert methods and hook fields',
-        () async {
-      final tempDir = Directory(
-        '${Directory.current.path}/test/.tmp_upsert_api_surface',
-      );
-      if (tempDir.existsSync()) {
-        await tempDir.delete(recursive: true);
-      }
-      await tempDir.create(recursive: true);
-      final source = File('${tempDir.path}/upsert_surface.dart');
+    test(
+      'searchlight public API exposes upsert methods and hook fields',
+      () async {
+        final tempDir = Directory(
+          '${Directory.current.path}/test/.tmp_upsert_api_surface',
+        );
+        if (tempDir.existsSync()) {
+          await tempDir.delete(recursive: true);
+        }
+        await tempDir.create(recursive: true);
+        final source = File('${tempDir.path}/upsert_surface.dart');
 
-      try {
-        source.writeAsStringSync('''
+        try {
+          source.writeAsStringSync('''
 import 'package:searchlight/searchlight.dart';
 
 Searchlight buildDatabase() {
@@ -210,18 +214,19 @@ Searchlight buildDatabase() {
 }
 ''');
 
-        final result = await Process.run(
-          'dart',
-          ['analyze', source.path],
-          workingDirectory: Directory.current.path,
-        );
+          final result = await Process.run(
+            'dart',
+            ['analyze', source.path],
+            workingDirectory: Directory.current.path,
+          );
 
-        final output = '${result.stdout}\n${result.stderr}';
-        expect(result.exitCode, 0, reason: output);
-      } finally {
-        await tempDir.delete(recursive: true);
-      }
-    });
+          final output = '${result.stdout}\n${result.stderr}';
+          expect(result.exitCode, 0, reason: output);
+        } finally {
+          await tempDir.delete(recursive: true);
+        }
+      },
+    );
 
     test('searchlight plugins do not accept nested hooks bags', () async {
       final tempDir = Directory(
@@ -507,19 +512,20 @@ void _afterCreate(Object db) {
       }
     });
 
-    test('searchlight does not expose internal resolved extension state',
-        () async {
-      final tempDir = Directory(
-        '${Directory.current.path}/test/.tmp_extension_internal_surface',
-      );
-      if (tempDir.existsSync()) {
-        await tempDir.delete(recursive: true);
-      }
-      await tempDir.create(recursive: true);
-      final source = File('${tempDir.path}/internal_surface.dart');
+    test(
+      'searchlight does not expose internal resolved extension state',
+      () async {
+        final tempDir = Directory(
+          '${Directory.current.path}/test/.tmp_extension_internal_surface',
+        );
+        if (tempDir.existsSync()) {
+          await tempDir.delete(recursive: true);
+        }
+        await tempDir.create(recursive: true);
+        final source = File('${tempDir.path}/internal_surface.dart');
 
-      try {
-        source.writeAsStringSync('''
+        try {
+          source.writeAsStringSync('''
 import 'package:searchlight/searchlight.dart';
 
 void inspect(Searchlight db) {
@@ -528,18 +534,19 @@ void inspect(Searchlight db) {
 }
 ''');
 
-        final result = await Process.run(
-          'dart',
-          ['analyze', source.path],
-          workingDirectory: Directory.current.path,
-        );
+          final result = await Process.run(
+            'dart',
+            ['analyze', source.path],
+            workingDirectory: Directory.current.path,
+          );
 
-        final output = '${result.stdout}\n${result.stderr}';
-        expect(result.exitCode, isNonZero, reason: output);
-        expect(output, contains('undefined_getter'));
-      } finally {
-        await tempDir.delete(recursive: true);
-      }
-    });
+          final output = '${result.stdout}\n${result.stderr}';
+          expect(result.exitCode, isNonZero, reason: output);
+          expect(output, contains('undefined_getter'));
+        } finally {
+          await tempDir.delete(recursive: true);
+        }
+      },
+    );
   });
 }

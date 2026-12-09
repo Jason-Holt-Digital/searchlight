@@ -76,7 +76,7 @@ const _emptyResult = DiskSearchResult.internal([], 0, {}, null, '');
 
 final class _DiskCollectionIo extends DiskCollection {
   _DiskCollectionIo(this.directory, this._tokenizer, this._files)
-      : super.internal();
+    : super.internal();
 
   @override
   final String directory;
@@ -107,7 +107,8 @@ final class _DiskCollectionIo extends DiskCollection {
   // of it: pages are indexed with stop words kept, so the stop-word setting
   // changes only queries. A custom stemmer function cannot be told apart
   // from the built-in one.
-  String get _analyzer => '${Tokenizer.analyzerVersion}/${_tokenizer.language}/'
+  String get _analyzer =>
+      '${Tokenizer.analyzerVersion}/${_tokenizer.language}/'
       '${_tokenizer.stemmingEnabled ? 'stem' : 'nostem'}';
 
   @override
@@ -115,14 +116,15 @@ final class _DiskCollectionIo extends DiskCollection {
 
   @override
   Map<String, DiskGroup> get groups => Map.unmodifiable({
-        for (final MapEntry(key: id, value: group) in _manifest.groups.entries)
-          id: DiskGroup.internal(
-            complete: group.complete,
-            batches:
-                group.complete ? const [] : List.unmodifiable(group.files.keys),
-            pages: group.files.values.fold(0, (n, file) => n + file.pages),
-          ),
-      });
+    for (final MapEntry(key: id, value: group) in _manifest.groups.entries)
+      id: DiskGroup.internal(
+        complete: group.complete,
+        batches: group.complete
+            ? const []
+            : List.unmodifiable(group.files.keys),
+        pages: group.files.values.fold(0, (n, file) => n + file.pages),
+      ),
+  });
 
   @override
   void refresh() {
@@ -255,22 +257,21 @@ final class _DiskCollectionIo extends DiskCollection {
 
   @override
   void replaceGroup(String group, List<DiskPage> pages) => _write(() {
-        final added = _build(pages, const {});
-        _commit(
-          {
-            ..._manifest.groups,
-            group:
-                _Group(complete: true, files: SplayTreeMap.of({0: added.file})),
-          },
-          added,
-        );
-      });
+    final added = _build(pages, const {});
+    _commit(
+      {
+        ..._manifest.groups,
+        group: _Group(complete: true, files: SplayTreeMap.of({0: added.file})),
+      },
+      added,
+    );
+  });
 
   @override
   void removeGroup(String group) => _write(() {
-        if (!_manifest.groups.containsKey(group)) return;
-        _commit({..._manifest.groups}..remove(group));
-      });
+    if (!_manifest.groups.containsKey(group)) return;
+    _commit({..._manifest.groups}..remove(group));
+  });
 
   // Runs a write under the lock, starting from the manifest on disk. When
   // a segment the write reads turns out damaged or missing, that file is
@@ -330,9 +331,9 @@ final class _DiskCollectionIo extends DiskCollection {
   }
 
   _Added _added(SegmentBuilder builder) => (
-        file: _File(_newName(), builder.docCount, builder.tokenCount),
-        chunks: builder.build(),
-      );
+    file: _File(_newName(), builder.docCount, builder.tokenCount),
+    chunks: builder.build(),
+  );
 
   // Names are never reused, so a reader holding an older manifest never
   // opens a different file under a name it knows.
@@ -359,8 +360,11 @@ final class _DiskCollectionIo extends DiskCollection {
         ..write('$path.tmp', added.chunks)
         ..rename('$path.tmp', path);
     }
-    final manifest =
-        _Manifest(_next ?? _manifest.next, _manifest.generation + 1, groups);
+    final manifest = _Manifest(
+      _next ?? _manifest.next,
+      _manifest.generation + 1,
+      groups,
+    );
     _files
       ..write(
         '$_manifestPath.tmp',
@@ -427,7 +431,7 @@ final class _DiskCollectionIo extends DiskCollection {
   // manifest names, so one that is still named there is truly lost.
   T _whileFilesMove<T>(T Function() read) {
     if (_damaged.isNotEmpty) _commitDrops();
-    for (var attempt = 1;; attempt++) {
+    for (var attempt = 1; ; attempt++) {
       try {
         return read();
       } on PathNotFoundException catch (e) {
@@ -511,8 +515,8 @@ final class _DiskCollectionIo extends DiskCollection {
     matches.sort(_order);
     var start = 0;
     if (after != null) {
-      while (
-          start < matches.length && _afterCursor(matches[start], after) <= 0) {
+      while (start < matches.length &&
+          _afterCursor(matches[start], after) <= 0) {
         start++;
       }
     }
@@ -652,34 +656,33 @@ final class _Manifest {
 
   /// Every live file with its group.
   Iterable<(String, _File)> get entries => [
-        for (final MapEntry(key: id, value: group) in groups.entries)
-          for (final file in group.files.values) (id, file),
-      ];
+    for (final MapEntry(key: id, value: group) in groups.entries)
+      for (final file in group.files.values) (id, file),
+  ];
 
   Iterable<_File> get files => [for (final (_, file) in entries) file];
 
   Map<String, Object?> toJson(String analyzer) => {
-        'format': segmentFormatVersion,
-        'analyzer': analyzer,
-        'next': next,
-        'generation': generation,
-        'groups': {
-          for (final MapEntry(key: id, value: group) in groups.entries)
-            id: {
-              'complete': group.complete,
-              'files': {
-                for (final MapEntry(key: batch, value: file)
-                    in group.files.entries)
-                  '$batch': {
-                    'name': file.name,
-                    'pages': file.pages,
-                    'tokens': file.tokens,
-                  },
+    'format': segmentFormatVersion,
+    'analyzer': analyzer,
+    'next': next,
+    'generation': generation,
+    'groups': {
+      for (final MapEntry(key: id, value: group) in groups.entries)
+        id: {
+          'complete': group.complete,
+          'files': {
+            for (final MapEntry(key: batch, value: file) in group.files.entries)
+              '$batch': {
+                'name': file.name,
+                'pages': file.pages,
+                'tokens': file.tokens,
               },
-              if (group.lost.isNotEmpty) 'lost': group.lost.toList()..sort(),
-            },
+          },
+          if (group.lost.isNotEmpty) 'lost': group.lost.toList()..sort(),
         },
-      };
+    },
+  };
 
   /// The manifest in [source], or null when it has another format or
   /// analyzer or holds a value a writer would not write.
@@ -697,14 +700,14 @@ final class _Manifest {
           'next': final int next,
           'generation': final int generation,
           'groups': final Map<String, Object?> groups,
-        } when a == analyzer && next >= 0 && generation >= 0) {
+        }
+        when a == analyzer && next >= 0 && generation >= 0) {
       final parsed = <String, _Group>{};
       for (final MapEntry(key: id, value: group) in groups.entries) {
-        if (group
-            case {
-              'complete': final bool complete,
-              'files': final Map<String, Object?> files,
-            }) {
+        if (group case {
+          'complete': final bool complete,
+          'files': final Map<String, Object?> files,
+        }) {
           final byBatch = SplayTreeMap<int, _File>();
           for (final MapEntry(key: batch, value: file) in files.entries) {
             final n = int.tryParse(batch);
@@ -744,7 +747,7 @@ final class _Manifest {
 
 final class _Key {
   _Key(String term, {required this.prefix})
-      : bytes = Uint8List.fromList(utf8.encode(term));
+    : bytes = Uint8List.fromList(utf8.encode(term));
 
   final Uint8List bytes;
   final bool prefix;
@@ -828,7 +831,7 @@ final class _TermCursor {
 // Matches the plan against one segment's documents in ascending order.
 final class _SegmentMatcher {
   _SegmentMatcher(this.plan, this.keys)
-      : cursors = {for (final key in keys) ...key}.toList();
+    : cursors = {for (final key in keys) ...key}.toList();
 
   final _Plan plan;
 
@@ -842,8 +845,7 @@ final class _SegmentMatcher {
     for (final key in keys) {
       final withKey = <int>{
         for (final cursor in key) ...cursor.postings.docs,
-      }.toList()
-        ..sort();
+      }.toList()..sort();
       docs = docs == null ? withKey : _intersect(docs, withKey);
     }
     return docs!;

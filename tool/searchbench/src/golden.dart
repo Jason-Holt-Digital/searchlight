@@ -81,9 +81,9 @@ List<List<String>> readerGroups(String query) {
 
 /// The [readerWords] of every page, by page id.
 Map<String, List<String>> pageWords(List<Book> books) => {
-      for (final book in books)
-        for (final page in book.pages) page.id: readerWords(page.text),
-    };
+  for (final book in books)
+    for (final page in book.pages) page.id: readerWords(page.text),
+};
 
 /// Pages on which every group of [query] appears as whole words, compared
 /// case-insensitively with diacritics removed.
@@ -184,20 +184,20 @@ String? hitOffsetFailure(Page page, Ranges? ranges, Query query) {
 }
 
 String? _field(Page page, String field) => switch (field) {
-      'text' => page.text,
-      'alt' => page.alt,
-      _ => null,
-    };
+  'text' => page.text,
+  'alt' => page.alt,
+  _ => null,
+};
 
 bool _accepts(Query query, String term) => query.clauses.any(
-      (clause) => clause.tokens.indexed.any(
-        (e) =>
-            term == e.$2.term ||
-            (clause.prefix &&
-                e.$1 == clause.tokens.length - 1 &&
-                term.startsWith(e.$2.term)),
-      ),
-    );
+  (clause) => clause.tokens.indexed.any(
+    (e) =>
+        term == e.$2.term ||
+        (clause.prefix &&
+            e.$1 == clause.tokens.length - 1 &&
+            term.startsWith(e.$2.term)),
+  ),
+);
 
 /// The text around the first marked word of [ranges] on [page], with
 /// every marked word in brackets.
@@ -236,13 +236,13 @@ final class EngineOutcome {
   bool get ok => missed.isEmpty && wrong.isEmpty;
 
   Map<String, Object?> toJson() => {
-        'returned': returned,
-        'missed': missed.length,
-        'wrong': wrong.length,
-        if (missed.isNotEmpty) 'missedSample': missed.take(5).toList(),
-        if (wrong.isNotEmpty) 'wrongSample': wrong.take(5).toList(),
-        if (excerpt != null) 'excerpt': excerpt,
-      };
+    'returned': returned,
+    'missed': missed.length,
+    'wrong': wrong.length,
+    if (missed.isNotEmpty) 'missedSample': missed.take(5).toList(),
+    if (wrong.isNotEmpty) 'wrongSample': wrong.take(5).toList(),
+    if (excerpt != null) 'excerpt': excerpt,
+  };
 }
 
 /// The current engine whose status the golden file records.
@@ -259,16 +259,15 @@ final class CaseResult {
   final String? failure;
 
   Map<String, Object?> toJson() => {
-        'id': golden.id,
-        'query': golden.query,
-        'status': golden.knownFail ? 'known-fail' : 'pass',
-        if (golden.reason != null) 'reason': golden.reason,
-        'expected': expected,
-        for (final MapEntry(:key, :value) in outcomes.entries)
-          key: value.toJson(),
-        'result': failure == null ? 'ok' : 'FAIL',
-        if (failure != null) 'failure': failure,
-      };
+    'id': golden.id,
+    'query': golden.query,
+    'status': golden.knownFail ? 'known-fail' : 'pass',
+    if (golden.reason != null) 'reason': golden.reason,
+    'expected': expected,
+    for (final MapEntry(:key, :value) in outcomes.entries) key: value.toJson(),
+    'result': failure == null ? 'ok' : 'FAIL',
+    if (failure != null) 'failure': failure,
+  };
 }
 
 /// Runs every case for [corpusName] through [engines] and judges the
@@ -299,7 +298,7 @@ List<CaseResult> check({
         final why = page == null
             ? 'not in corpus'
             : hitTextFailure(page, words[hit.id]!, golden.query) ??
-                hitOffsetFailure(page, hit.ranges, query);
+                  hitOffsetFailure(page, hit.ranges, query);
         if (why != null) {
           wrong.add('${hit.id}: $why');
         } else if (i == 0 && hit.ranges != null) {
