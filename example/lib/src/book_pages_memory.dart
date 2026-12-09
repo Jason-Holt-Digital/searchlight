@@ -9,4 +9,8 @@ Future<PdfPageIndex> openBookPages(
   Map<String, PdfTextSource> sources,
   void Function(String status) onStatus, {
   String fingerprint = '',
-}) => indexBooks(PdfPageIndex.memory(), sources, onStatus);
+}) => indexBooks(
+  PdfPageIndex.memory(tokenizer: libraryTokenizer),
+  sources,
+  onStatus,
+);

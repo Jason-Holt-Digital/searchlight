@@ -1,7 +1,12 @@
+import 'package:searchlight/searchlight.dart';
 import 'package:searchlight_pdf/searchlight_pdf.dart';
 
 export 'book_pages_disk.dart'
     if (dart.library.js_interop) 'book_pages_memory.dart';
+
+/// The analyzer for book pages and notes, so a query matches the same
+/// words in both.
+final libraryTokenizer = Tokenizer(stemming: true, useDefaultStopWords: true);
 
 /// Indexes each book of [sources] into [pages], skipping books already
 /// indexed, and reports progress through [onStatus].
