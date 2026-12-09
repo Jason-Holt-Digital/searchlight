@@ -335,7 +335,6 @@ Searchlight buildDatabase() {
       'title': TypedField(SchemaType.string),
     }),
     components: SearchlightComponents(
-      tokenizer: Tokenizer(),
       documentsStore: docs,
       pinning: pinning,
       index: index,

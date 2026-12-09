@@ -105,7 +105,7 @@ void main() {
       final restored = Searchlight.fromJson(json);
 
       expect(restored.algorithm, equals(SearchAlgorithm.bm25));
-      expect(restored.language, equals('en'));
+      expect(restored.language, equals('english'));
       expect(restored.count, equals(0));
       // Verify schema field paths match
       expect(
@@ -621,19 +621,39 @@ void main() {
       expect(results.hits.first.id, equals('doc1'));
     });
 
-    test('toJson rejects databases created with a custom tokenizer', () {
+    test('round-trip keeps an injected tokenizer', () {
+      final tokenizer = Tokenizer(
+        language: 'de',
+        stemming: true,
+        stopWords: ['der'],
+        tokenizeSkipProperties: {'sku'},
+      );
       final db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
+          'sku': const TypedField(SchemaType.string),
         }),
-        tokenizer: Tokenizer(
-          stopWords: ['the'],
-        ),
-      );
+        tokenizer: tokenizer,
+      )
+        ..insert({'id': 'a', 'title': 'der laufende Hund', 'sku': 'AB 12'})
+        ..insert({'id': 'b', 'title': 'Hunde', 'sku': 'CD 34'});
 
+      final restored = Searchlight.fromJson(db.toJson());
+      List<String> ids(String input) => [
+            for (final hit in restored.search(query: Query.parse(input)).hits)
+              hit.id,
+          ]..sort();
+      // Stemming: "Hunde" and "Hund" share a stem, even quoted.
+      expect(ids('"hunde"'), ['a', 'b']);
+      // Stop words: "der" drops out of a query with other words.
+      expect(ids('der hunde'), ['a', 'b']);
+      // Tokenize-skip: the SKU matches only as a whole value.
+      expect(ids('AB 12'), ['a']);
+      expect(ids('12'), isEmpty);
+      expect(restored.language, 'german');
       expect(
-        db.toJson,
-        throwsA(isA<SerializationException>()),
+        restored.toJson()['tokenizerConfig'],
+        db.toJson()['tokenizerConfig'],
       );
     });
 
@@ -642,7 +662,9 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        stemmer: (token) => token.isEmpty ? token : token[0],
+        tokenizer: Tokenizer(
+          stemmer: (token) => token.isEmpty ? token : token[0],
+        ),
       );
 
       expect(
@@ -656,7 +678,9 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        useDefaultStopWords: true,
+        tokenizer: Tokenizer(
+          useDefaultStopWords: true,
+        ),
       )..insert({
           'id': 'doc1',
           'title': 'the cat is here',

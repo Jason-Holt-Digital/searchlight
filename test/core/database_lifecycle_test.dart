@@ -4,6 +4,7 @@
 
 import 'package:searchlight/src/core/database.dart';
 import 'package:searchlight/src/core/schema.dart';
+import 'package:searchlight/src/text/tokenizer.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -35,7 +36,7 @@ void main() {
     });
 
     test('defaults to English language', () {
-      expect(db.language, 'en');
+      expect(db.language, 'english');
     });
 
     test('accepts custom algorithm', () {
@@ -49,9 +50,11 @@ void main() {
     test('accepts custom language', () {
       final deDb = Searchlight.create(
         schema: Schema({'title': const TypedField(SchemaType.string)}),
-        language: 'de',
+        tokenizer: Tokenizer(
+          language: 'de',
+        ),
       );
-      expect(deDb.language, 'de');
+      expect(deDb.language, 'german');
     });
   });
 }

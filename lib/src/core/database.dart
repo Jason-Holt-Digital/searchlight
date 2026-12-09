@@ -60,12 +60,9 @@ final class Searchlight {
   Searchlight._({
     required this.schema,
     required this.algorithm,
-    required this.language,
     required SearchlightComponents? userComponents,
     required ResolvedExtensions resolvedExtensions,
     required SearchlightHookRuntime hookRuntime,
-    required bool hasCustomStemmer,
-    required bool hasInjectedTokenizer,
     required IndexManager index,
     required Tokenizer tokenizer,
     required SearchlightDocumentsStore documentsStore,
@@ -78,41 +75,19 @@ final class Searchlight {
         _resolvedExtensions = resolvedExtensions,
         _hookRuntime = hookRuntime,
         _tokenizer = tokenizer,
-        _sortIndex = sortIndex,
-        _hasCustomStemmer = hasCustomStemmer,
-        _hasInjectedTokenizer = hasInjectedTokenizer;
+        _sortIndex = sortIndex;
 
   /// Creates a new Searchlight database.
   ///
   /// The [schema] defines the structure and types of documents that will be
   /// stored. The optional [algorithm] (default [SearchAlgorithm.bm25]) sets
-  /// the scoring strategy. The optional [language] (default `'en'`) controls
-  /// tokenization. The optional [stemming] overrides the default stemming
-  /// behavior for the resolved tokenizer language. The optional [stopWords]
-  /// supplies an explicit stop-word list for the internal tokenizer.
-  /// The optional [useDefaultStopWords] enables the built-in stop-word list
-  /// for the resolved tokenizer language.
-  /// The optional [stemmer] injects a custom stemming function.
-  /// The optional [allowDuplicates] preserves duplicate query/index tokens in
-  /// tokenizer output.
-  /// The optional [tokenizeSkipProperties] disables normal splitting and
-  /// lowercasing for the named indexed string properties: each value is one
-  /// term, which a query matches when its whole text equals the value, or
-  /// begins it when the last word is a prefix.
-  /// The optional [stemmerSkipProperties] disables stemming for the named
-  /// indexed string properties. The optional [tokenizer] injects a custom
-  /// tokenizer instance directly.
+  /// the scoring strategy. [tokenizer] sets how text is analyzed, for both
+  /// documents and queries; the default is `Tokenizer()`, English without
+  /// stemming or stop words. Snapshots record the tokenizer, except a custom
+  /// stemmer function, which cannot be saved.
   factory Searchlight.create({
     required Schema schema,
     SearchAlgorithm algorithm = SearchAlgorithm.bm25,
-    String? language,
-    bool? stemming,
-    String Function(String)? stemmer,
-    List<String>? stopWords,
-    bool? useDefaultStopWords,
-    bool allowDuplicates = false,
-    Set<String> tokenizeSkipProperties = const {},
-    Set<String> stemmerSkipProperties = const {},
     Tokenizer? tokenizer,
     List<SearchlightPlugin<Object?>> plugins = const [],
     SearchlightComponents? components,
@@ -123,47 +98,7 @@ final class Searchlight {
       plugins: plugins,
       overrides: components,
     );
-    final componentTokenizer = resolvedExtensions.components.tokenizer;
-    if (tokenizer != null && componentTokenizer != null) {
-      throw ArgumentError(
-        'Cannot provide both a direct tokenizer and an extension '
-        'tokenizer component.',
-      );
-    }
-    final injectedTokenizer = tokenizer ?? componentTokenizer;
-    if (injectedTokenizer != null && language != null) {
-      throw ArgumentError(
-        'Cannot provide both language and a custom tokenizer.',
-      );
-    }
-    if (injectedTokenizer != null &&
-        (stemming != null ||
-            stemmer != null ||
-            stopWords != null ||
-            useDefaultStopWords != null ||
-            allowDuplicates ||
-            tokenizeSkipProperties.isNotEmpty ||
-            stemmerSkipProperties.isNotEmpty)) {
-      throw ArgumentError(
-        'Cannot provide built-in tokenizer configuration when a custom '
-        'tokenizer is supplied.',
-      );
-    }
-
-    final resolvedLanguage = language ?? 'en';
-    final tokenizerLanguage = _resolveTokenizerLanguage(resolvedLanguage);
-
-    final resolvedTokenizer = injectedTokenizer ??
-        _createTokenizer(
-          language: tokenizerLanguage,
-          stemming: stemming,
-          stemmer: stemmer,
-          stopWords: stopWords,
-          useDefaultStopWords: useDefaultStopWords,
-          allowDuplicates: allowDuplicates,
-          tokenizeSkipProperties: tokenizeSkipProperties,
-          stemmerSkipProperties: stemmerSkipProperties,
-        );
+    final resolvedTokenizer = tokenizer ?? Tokenizer();
     final resolvedIndexComponent =
         resolvedExtensions.components.index ?? defaultSearchlightIndexComponent;
     final resolvedSorterComponent = resolvedExtensions.components.sorter ??
@@ -181,17 +116,16 @@ final class Searchlight {
     final db = Searchlight._(
       schema: schema,
       algorithm: algorithm,
-      language: resolvedLanguage,
       userComponents: components,
       resolvedExtensions: resolvedExtensions,
       hookRuntime: _createHookRuntime(resolvedExtensions),
-      hasCustomStemmer: stemmer != null,
-      hasInjectedTokenizer: injectedTokenizer != null,
       index: index,
       tokenizer: resolvedTokenizer,
       documentsStore: resolvedDocumentsStoreComponent.create(),
       pinningStore: resolvedPinningComponent.create(),
-      sortIndex: resolvedSorterComponent.create(language: tokenizerLanguage),
+      sortIndex: resolvedSorterComponent.create(
+        language: resolvedTokenizer.language,
+      ),
     );
     db._runAfterCreateHooks(db._hookRuntime.afterCreate);
     return db;
@@ -245,7 +179,6 @@ final class Searchlight {
     if (language == null) {
       throw const SerializationException('Missing "language" in JSON');
     }
-    final tokenizerLanguage = _resolveTokenizerLanguage(language);
 
     final rawTokenizerConfig = json['tokenizerConfig'];
     final tokenizerConfigJson = rawTokenizerConfig == null
@@ -302,11 +235,6 @@ final class Searchlight {
       plugins: plugins,
       overrides: components,
     );
-    if (resolvedExtensions.components.tokenizer != null) {
-      throw const SerializationException(
-        'Cannot restore with a custom tokenizer component.',
-      );
-    }
     _validateExtensionCompatibility(
       raw: json['extensionCompatibility'],
       resolvedExtensions: resolvedExtensions,
@@ -315,9 +243,9 @@ final class Searchlight {
     // 5. Restore tokenizer configuration
     late final Tokenizer tokenizer;
     try {
-      tokenizer = _createTokenizer(
-        language: tokenizerLanguage,
-        stemming: tokenizerStemming,
+      tokenizer = Tokenizer(
+        language: language,
+        stemming: tokenizerStemming ?? false,
         stopWords: tokenizerStopWords,
         useDefaultStopWords: tokenizerUseDefaultStopWords,
         allowDuplicates: tokenizerAllowDuplicates,
@@ -368,7 +296,7 @@ final class Searchlight {
       algorithm: algorithm,
     );
     final createdSortIndex = resolvedSorterComponent.create(
-      language: tokenizerLanguage,
+      language: tokenizer.language,
     );
     final index = hasSerializedIndex
         ? IndexManager.fromJson(
@@ -389,12 +317,9 @@ final class Searchlight {
     final db = Searchlight._(
       schema: schema,
       algorithm: algorithm,
-      language: language,
       userComponents: components,
       resolvedExtensions: resolvedExtensions,
       hookRuntime: _createHookRuntime(resolvedExtensions),
-      hasCustomStemmer: false,
-      hasInjectedTokenizer: false,
       index: index,
       tokenizer: tokenizer,
       documentsStore: resolvedDocumentsStoreComponent.create(),
@@ -430,8 +355,8 @@ final class Searchlight {
   /// The scoring algorithm in use.
   final SearchAlgorithm algorithm;
 
-  /// The language for tokenization and stemming.
-  final String language;
+  /// The tokenizer's language, used for stemming, stop words and sorting.
+  String get language => _tokenizer.language;
 
   /// Resolved extension configuration captured at construction.
   // TODO(extension-runtime): consume retained extension state in hook/runtime wiring.
@@ -456,51 +381,8 @@ final class Searchlight {
   /// provided. Matches Orama's `Sorter`.
   final SortIndex _sortIndex;
 
-  final bool _hasCustomStemmer;
-  final bool _hasInjectedTokenizer;
-
   List<String>? get _serializedStopWords =>
       _tokenizer.usesDefaultStopWords ? null : _tokenizer.stopWords;
-
-  static const Map<String, String> _languageMap = <String, String>{
-    'en': 'english',
-    'de': 'german',
-    'fi': 'finnish',
-    'fr': 'french',
-    'it': 'italian',
-    'nl': 'dutch',
-    'no': 'norwegian',
-    'pt': 'portuguese',
-    'ru': 'russian',
-    'es': 'spanish',
-    'sv': 'swedish',
-  };
-
-  static String _resolveTokenizerLanguage(String language) {
-    return _languageMap[language] ?? language;
-  }
-
-  static Tokenizer _createTokenizer({
-    required String language,
-    bool? stemming,
-    String Function(String)? stemmer,
-    List<String>? stopWords,
-    bool? useDefaultStopWords,
-    bool allowDuplicates = false,
-    Set<String> tokenizeSkipProperties = const {},
-    Set<String> stemmerSkipProperties = const {},
-  }) {
-    return Tokenizer(
-      language: language,
-      stemming: stemming ?? false,
-      stemmer: stemmer,
-      stopWords: stopWords,
-      useDefaultStopWords: useDefaultStopWords,
-      allowDuplicates: allowDuplicates,
-      tokenizeSkipProperties: tokenizeSkipProperties,
-      stemmerSkipProperties: stemmerSkipProperties,
-    );
-  }
 
   static SearchlightHookRuntime _createHookRuntime(
     ResolvedExtensions resolvedExtensions,
@@ -2027,27 +1909,10 @@ final class Searchlight {
   /// Returns the new [Searchlight] instance. The original instance is
   /// unmodified.
   Searchlight reindex({required SearchAlgorithm algorithm}) {
-    if (_hasInjectedTokenizer) {
-      throw StateError(
-        'Cannot reindex a database created with a custom tokenizer.',
-      );
-    }
-    if (_hasCustomStemmer) {
-      throw StateError(
-        'Cannot reindex a database created with a custom stemmer.',
-      );
-    }
-
     final newDb = Searchlight.create(
       schema: schema,
       algorithm: algorithm,
-      language: language,
-      stemming: _tokenizer.stemmingEnabled,
-      stopWords: _serializedStopWords,
-      useDefaultStopWords: _tokenizer.usesDefaultStopWords,
-      allowDuplicates: _tokenizer.allowDuplicates,
-      tokenizeSkipProperties: _tokenizer.tokenizeSkipProperties,
-      stemmerSkipProperties: _tokenizer.stemmerSkipProperties,
+      tokenizer: _tokenizer,
       plugins: _resolvedExtensions.plugins,
       components: _userComponents,
     );
@@ -2091,12 +1956,7 @@ final class Searchlight {
   /// containing all component states. Adds `formatVersion` for forward
   /// compatibility.
   Map<String, Object?> toJson() {
-    if (_hasInjectedTokenizer) {
-      throw const SerializationException(
-        'Cannot serialize a database created with a custom tokenizer.',
-      );
-    }
-    if (_hasCustomStemmer) {
+    if (_tokenizer.hasCustomStemmer) {
       throw const SerializationException(
         'Cannot serialize a database created with a custom stemmer.',
       );

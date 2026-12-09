@@ -15,7 +15,7 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        stemming: false,
+        tokenizer: Tokenizer(),
       )..insert({
           'id': 'doc1',
           'title': 'studies',
@@ -54,7 +54,9 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        stopWords: const ['the', 'is'],
+        tokenizer: Tokenizer(
+          stopWords: const ['the', 'is'],
+        ),
       )
         ..insert({'id': 'doc1', 'title': 'the cat is here'})
         ..insert({'id': 'doc2', 'title': 'a cat nap'});
@@ -79,8 +81,10 @@ void main() {
           'title': const TypedField(SchemaType.string),
           'content': const TypedField(SchemaType.string),
         }),
-        stemming: true,
-        stemmerSkipProperties: const {'title'},
+        tokenizer: Tokenizer(
+          stemming: true,
+          stemmerSkipProperties: const {'title'},
+        ),
       )..insert({
           'id': 'doc1',
           'title': 'studying',
@@ -129,38 +133,14 @@ void main() {
       expect(literalResult.hits.first.id, 'doc1');
     });
 
-    test('with custom tokenizer rejects explicit language overrides', () {
-      expect(
-        () => Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-          }),
-          language: 'english',
-          tokenizer: Tokenizer(),
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
-    test('with custom tokenizer rejects additional tokenizer config', () {
-      expect(
-        () => Searchlight.create(
-          schema: Schema({
-            'title': const TypedField(SchemaType.string),
-          }),
-          tokenizer: Tokenizer(),
-          stopWords: const ['the'],
-        ),
-        throwsA(isA<ArgumentError>()),
-      );
-    });
-
     test('with tokenizeSkipProperties indexes that field as one token', () {
       db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        tokenizeSkipProperties: const {'title'},
+        tokenizer: Tokenizer(
+          tokenizeSkipProperties: const {'title'},
+        ),
       )..insert({
           'id': 'doc1',
           'title': 'SKU Élite 42',
@@ -180,8 +160,7 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        stemming: false,
-        stopWords: const ['the'],
+        tokenizer: Tokenizer(stopWords: const ['the']),
       )
         ..insert({'id': 'doc1', 'title': 'the studies'})
         ..insert({'id': 'doc2', 'title': 'more studies'});
@@ -212,7 +191,9 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        useDefaultStopWords: true,
+        tokenizer: Tokenizer(
+          useDefaultStopWords: true,
+        ),
       )
         ..insert({'id': 'doc1', 'title': 'the cat is here'})
         ..insert({'id': 'doc2', 'title': 'cat nap'});
@@ -240,7 +221,9 @@ void main() {
           schema: Schema({
             'title': const TypedField(SchemaType.string),
           }),
-          allowDuplicates: true,
+          tokenizer: Tokenizer(
+            allowDuplicates: true,
+          ),
         )..insert({
             'id': 'doc1',
             'title': 'hello hello world',
@@ -268,7 +251,9 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        stemmer: (token) => token.isEmpty ? token : token[0],
+        tokenizer: Tokenizer(
+          stemmer: (token) => token.isEmpty ? token : token[0],
+        ),
       )..insert({
           'id': 'doc1',
           'title': 'zebra',

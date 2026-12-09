@@ -34,7 +34,6 @@ ResolvedExtensions resolveExtensions({
     }
   }
 
-  var resolvedTokenizer = overrides?.tokenizer ?? defaults.tokenizer;
   var resolvedIndex = overrides?.index ?? defaults.index;
   var resolvedSorter = overrides?.sorter ?? defaults.sorter;
   var resolvedDocumentsStore =
@@ -48,7 +47,6 @@ ResolvedExtensions resolveExtensions({
       overrides?.getDocumentProperties ?? defaults.getDocumentProperties;
   var resolvedFormatElapsedTime =
       overrides?.formatElapsedTime ?? defaults.formatElapsedTime;
-  String? tokenizerOwner;
   String? indexOwner;
   String? sorterOwner;
   String? documentsStoreOwner;
@@ -58,9 +56,6 @@ ResolvedExtensions resolveExtensions({
   String? documentPropertiesOwner;
   String? formatElapsedTimeOwner;
 
-  if (overrides?.tokenizer != null) {
-    tokenizerOwner = 'user components';
-  }
   if (overrides?.index != null) {
     indexOwner = 'user components';
   }
@@ -88,17 +83,6 @@ ResolvedExtensions resolveExtensions({
 
   for (final plugin in plugins) {
     final pluginComponents = plugin.getComponents?.call(schema);
-    if (pluginComponents?.tokenizer case final tokenizer?) {
-      if (tokenizerOwner != null) {
-        throw ExtensionResolutionException(
-          'Component conflict for "tokenizer": already provided by '
-          '$tokenizerOwner; plugin "${plugin.name}" cannot register the '
-          'same component slot.',
-        );
-      }
-      resolvedTokenizer = tokenizer;
-      tokenizerOwner = 'plugin "${plugin.name}"';
-    }
     if (pluginComponents?.index case final index?) {
       if (indexOwner != null) {
         throw ExtensionResolutionException(
@@ -191,7 +175,6 @@ ResolvedExtensions resolveExtensions({
   return ResolvedExtensions(
     plugins: List.unmodifiable(plugins),
     components: SearchlightComponents(
-      tokenizer: resolvedTokenizer,
       index: resolvedIndex,
       sorter: resolvedSorter,
       documentsStore: resolvedDocumentsStore,

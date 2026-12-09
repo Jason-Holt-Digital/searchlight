@@ -6,14 +6,16 @@ typedef Ranges = List<({int start, int end})>;
 Searchlight _db({SearchAlgorithm algorithm = SearchAlgorithm.bm25}) =>
     Searchlight.create(
       algorithm: algorithm,
-      stemming: true,
-      useDefaultStopWords: true,
       schema: Schema({
         'kind': const TypedField(SchemaType.enumType),
         'bookId': const TypedField(SchemaType.enumType),
         'title': const TypedField(SchemaType.string),
         'body': const TypedField(SchemaType.string),
       }),
+      tokenizer: Tokenizer(
+        stemming: true,
+        useDefaultStopWords: true,
+      ),
     );
 
 Map<String, Ranges> _matches(Searchlight db, String query, String id) => db
@@ -207,8 +209,10 @@ void main() {
       for (final algorithm in SearchAlgorithm.values) {
         final db = Searchlight.create(
           algorithm: algorithm,
-          tokenizeSkipProperties: {'title'},
           schema: Schema({'title': const TypedField(SchemaType.string)}),
+          tokenizer: Tokenizer(
+            tokenizeSkipProperties: {'title'},
+          ),
         )..insert({'id': 'a', 'title': 'hello world'});
         for (final input in ['hello world', '"hello world"', 'hello', 'hel']) {
           expect(_ids(db, input), {'a'}, reason: '$input ${algorithm.name}');
@@ -242,8 +246,10 @@ void main() {
     test('QPS scores a tokenize-skip value that holds punctuation', () {
       final db = Searchlight.create(
         algorithm: SearchAlgorithm.qps,
-        tokenizeSkipProperties: {'title'},
         schema: Schema({'title': const TypedField(SchemaType.string)}),
+        tokenizer: Tokenizer(
+          tokenizeSkipProperties: {'title'},
+        ),
       )..insert({'id': 'a', 'title': 'red.blue'});
       expect(score(db, 'red', 'a'), greaterThan(0));
     });
@@ -272,8 +278,10 @@ void main() {
 
     test('BM25 gives a stop-word-only match a finite score', () {
       final db = Searchlight.create(
-        stopWords: ['the'],
         schema: Schema({'title': const TypedField(SchemaType.string)}),
+        tokenizer: Tokenizer(
+          stopWords: ['the'],
+        ),
       )..insert({'id': 'a', 'title': 'the'});
       expect(score(db, 'the', 'a'), 0);
     });

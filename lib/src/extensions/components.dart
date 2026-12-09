@@ -6,7 +6,6 @@ import 'package:searchlight/src/indexing/index_manager.dart';
 import 'package:searchlight/src/indexing/sort_index.dart';
 import 'package:searchlight/src/pinning/pinning_store.dart';
 import 'package:searchlight/src/storage/documents_store.dart';
-import 'package:searchlight/src/text/tokenizer.dart';
 
 /// Factory for constructing a search index implementation.
 typedef SearchlightIndexFactory = IndexManager Function({
@@ -109,7 +108,6 @@ final class SearchlightPinningComponent {
 final class SearchlightComponents {
   /// Creates a bundle of extension component overrides.
   const SearchlightComponents({
-    this.tokenizer,
     this.index,
     this.sorter,
     this.documentsStore,
@@ -119,9 +117,6 @@ final class SearchlightComponents {
     this.getDocumentProperties,
     this.formatElapsedTime,
   });
-
-  /// Replaces the database tokenizer at create time.
-  final Tokenizer? tokenizer;
 
   /// Replaces the search index implementation.
   final SearchlightIndexComponent? index;

@@ -58,31 +58,6 @@ void main() {
       );
     });
 
-    test('plugin tokenizer conflicts with a user tokenizer component', () {
-      expect(
-        () => resolveExtensions(
-          schema: schema,
-          defaults: defaultSearchlightComponents,
-          overrides: SearchlightComponents(tokenizer: Tokenizer()),
-          plugins: [
-            SearchlightPlugin(
-              name: 'plugin-tokenizer',
-              getComponents: (_) => SearchlightComponents(
-                tokenizer: Tokenizer(stopWords: ['the']),
-              ),
-            ),
-          ],
-        ),
-        throwsA(
-          isA<ExtensionResolutionException>().having(
-            (error) => error.message,
-            'message',
-            contains('tokenizer'),
-          ),
-        ),
-      );
-    });
-
     test('plugin documentsStore conflicts with a user documentsStore', () {
       final overrideStore = SearchlightDocumentsStoreComponent(
         id: 'test.docs.override',
@@ -298,10 +273,12 @@ void main() {
           'title': const TypedField(SchemaType.string),
         }),
         algorithm: SearchAlgorithm.qps,
-        language: 'en',
         components: SearchlightComponents(
           index: indexComponent,
           sorter: sorterComponent,
+        ),
+        tokenizer: Tokenizer(
+          language: 'en',
         ),
       );
       expect(indexCreateCalls, 1);
