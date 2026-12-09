@@ -1,0 +1,90 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:searchlight/searchlight.dart';
+import 'package:searchlight_example/src/book_pages_memory.dart';
+import 'package:searchlight_example/src/books.dart';
+import 'package:searchlight_example/src/library.dart';
+import 'package:searchlight_pdf/searchlight_pdf.dart';
+
+final class _Pages implements PdfTextSource {
+  _Pages(this.pages);
+
+  final List<String> pages;
+
+  @override
+  int get pageCount => pages.length;
+
+  @override
+  Future<String> loadPageText(int pageNumber) async => pages[pageNumber - 1];
+}
+
+void main() {
+  late Library library;
+
+  setUp(() async {
+    final pages = await openBookPages({
+      Book.fate.id: _Pages([
+        'Fear is an aspect.',
+        // pdfium marks a word split across lines with U+0002.
+        'Use grid\u0002\r\nbased movement.',
+      ]),
+      Book.srd.id: _Pages(['', 'The frightened creature knows fear.']),
+    }, (_) {});
+    library = Library(pages, sampleNotes);
+  });
+
+  List<SearchIndexHit> search(String input, Place place) =>
+      library.search(input, place.context).$1.hits;
+
+  test('from a book, its pages and notes rank first', () {
+    final hits = search('fear', Place.fate);
+    final current = hits.takeWhile((h) => h.tier == ContextTier.currentBook);
+    expect({for (final h in current) h.id}, {'page:fate:1', 'note:compel'});
+    expect(
+      hits.skip(current.length).map((h) => h.bookId),
+      isNot(contains('fate')),
+    );
+  });
+
+  test('from the Set, notes outside its books rank last', () {
+    final hits = search('fear', Place.rulebooks);
+    expect(
+      [for (final h in hits) h.tier],
+      [
+        ...List.filled(4, ContextTier.currentSet),
+        ContextTier.library,
+        ContextTier.library,
+      ],
+    );
+    expect(
+      {for (final h in hits.skip(4)) h.id},
+      {'note:session-3', 'note:villain'},
+    );
+  });
+
+  test('from the library, every hit ranks together', () {
+    final hits = search('fear', Place.library);
+    expect(hits, hasLength(6));
+    expect(hits.every((h) => h.tier == ContextTier.library), isTrue);
+  });
+
+  test('a hyphenated word split across lines matches both halves', () {
+    final hit = search('grid-based', Place.library).single;
+    expect(hit.id, 'page:fate:2');
+    final alt = library.fieldsOf(hit)['alt']!;
+    expect(
+      [for (final r in hit.matches['alt']!) alt.substring(r.start, r.end)],
+      ['grid', 'based'],
+    );
+  });
+
+  test('a word from the middle of a note finds the note', () {
+    final hit = search('moonpetal', Place.srd).single;
+    expect(hit.id, 'note:session-3');
+    expect(library.fieldsOf(hit)['title'], 'Session 3 recap');
+  });
+
+  test('pages without text are not indexed', () {
+    expect(library.pages.pageText(Book.srd.id, 1), isNull);
+    expect(library.pages.pageText(Book.srd.id, 2), isNotNull);
+  });
+}

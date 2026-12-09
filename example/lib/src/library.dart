@@ -1,0 +1,43 @@
+import 'package:searchlight/searchlight.dart';
+
+import 'book_pages.dart';
+
+/// One search over the books' pages and the reader's notes.
+final class Library {
+  Library(this.pages, List<Map<String, Object?>> notes)
+    : _notes = Searchlight.create(
+        schema: Schema({
+          'kind': const TypedField(SchemaType.enumType),
+          'bookId': const TypedField(SchemaType.enumType),
+          'page': const TypedField(SchemaType.number),
+          'title': const TypedField(SchemaType.string),
+          'body': const TypedField(SchemaType.string),
+        }),
+      ) {
+    notes.forEach(_notes.insert);
+    _index = SearchIndex([pages.retriever, Retriever.records(_notes)]);
+  }
+
+  final BookPages pages;
+  final Searchlight _notes;
+  late final SearchIndex _index;
+
+  /// The hits for [input], ranked by [context], with the time the search
+  /// took.
+  (SearchIndexResult, Duration) search(String input, SearchContext context) {
+    final watch = Stopwatch()..start();
+    final result = _index.search(Query.parse(input), context, limit: 100);
+    return (result, watch.elapsed);
+  }
+
+  /// The text of [hit] by field, as its match ranges index it.
+  Map<String, String> fieldsOf(SearchIndexHit hit) {
+    if (hit.document case final document?) {
+      return {
+        for (final MapEntry(:key, :value) in document.toMap().entries)
+          if (value is String) key: value,
+      };
+    }
+    return pages.pageText(hit.bookId!, hit.page!) ?? const {};
+  }
+}

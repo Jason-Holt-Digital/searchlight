@@ -325,10 +325,9 @@ specific app code or in a future companion package above the core library.
 
 This repository includes a validation setup you can study or reuse:
 
-- `example/tool/build_validation_assets.dart`: simple corpus extraction and
-  snapshot generation
-- `example/`: Flutter validation app that loads a fixture corpus, a live `.md`
-  folder on desktop, or a saved snapshot
+- `example/`: Flutter app that indexes two PDF rulebooks with
+  `searchlight_pdf`, searches them and a few notes through `SearchIndex`,
+  and marks the matches on the page
 - `test/integration/search_fixture_integration_test.dart`: realistic corpus
   assertions
 - `test/integration/source_format_behavior_test.dart`: raw HTML/Markdown

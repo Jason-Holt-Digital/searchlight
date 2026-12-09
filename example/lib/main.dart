@@ -1,454 +1,198 @@
-import 'dart:convert';
+import 'dart:math' as math;
 
-import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:searchlight_highlight/searchlight_highlight.dart';
-import 'package:searchlight_example/src/excerpt_spans.dart';
-import 'package:searchlight_example/src/folder_source_loader.dart';
-import 'package:searchlight_example/src/loaded_validation_source.dart';
-import 'package:searchlight_example/src/search_index_service.dart';
-import 'package:searchlight_example/src/search_result_item.dart';
-import 'package:searchlight_example/src/validation_record.dart';
+import 'package:pdfrx/pdfrx.dart';
+import 'package:searchlight/searchlight.dart';
 
-void main() {
-  runApp(const SearchValidationApp());
-}
+import 'src/book_pages.dart';
+import 'src/books.dart';
+import 'src/library.dart';
+import 'src/page_marks.dart';
 
-enum ValidationSourceMode {
-  publicFixture,
-  desktopFolder,
-  localCorpus,
-  localSnapshot,
-}
+void main() => runApp(
+  MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'Searchlight',
+    theme: ThemeData(colorSchemeSeed: const Color(0xFF0F5B3A)),
+    home: const SearchScreen(),
+  ),
+);
 
-class SearchValidationApp extends StatelessWidget {
-  const SearchValidationApp({
-    super.key,
-    this.bundle,
-    this.folderSourceLoader,
-    this.supportsDesktopFolderSource,
-    this.pickDirectory,
-  });
-
-  final AssetBundle? bundle;
-  final FolderSourceLoader? folderSourceLoader;
-  final bool? supportsDesktopFolderSource;
-  final Future<String?> Function()? pickDirectory;
+class SearchScreen extends StatefulWidget {
+  const SearchScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F5B3A)),
-        useMaterial3: true,
-      ),
-      home: SearchValidationScreen(
-        bundle: bundle ?? rootBundle,
-        folderSourceLoader: folderSourceLoader ?? createFolderSourceLoader(),
-        supportsDesktopFolderSource:
-            supportsDesktopFolderSource ??
-            _defaultSupportsDesktopFolderSource(),
-        pickDirectory: pickDirectory ?? getDirectoryPath,
-      ),
-    );
-  }
-
-  bool _defaultSupportsDesktopFolderSource() {
-    if (kIsWeb) {
-      return false;
-    }
-    return switch (defaultTargetPlatform) {
-      TargetPlatform.macOS ||
-      TargetPlatform.windows ||
-      TargetPlatform.linux => true,
-      _ => false,
-    };
-  }
+  State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class SearchValidationScreen extends StatefulWidget {
-  const SearchValidationScreen({
-    required this.bundle,
-    required this.folderSourceLoader,
-    required this.supportsDesktopFolderSource,
-    required this.pickDirectory,
-    super.key,
-  });
+typedef _Shown = ({SearchIndexHit hit, List<PdfRect> marks});
 
-  final AssetBundle bundle;
-  final FolderSourceLoader folderSourceLoader;
-  final bool supportsDesktopFolderSource;
-  final Future<String?> Function() pickDirectory;
-
-  @override
-  State<SearchValidationScreen> createState() => _SearchValidationScreenState();
-}
-
-class _SearchValidationScreenState extends State<SearchValidationScreen> {
-  final TextEditingController _queryController = TextEditingController();
-  final Highlight _highlighter = Highlight();
-  final SearchIndexService _searchIndexService = const SearchIndexService();
-
-  LoadedValidationSource? _source;
-  ValidationSourceMode _mode = ValidationSourceMode.publicFixture;
-  List<SearchResultItem> _results = const [];
-  ValidationRecord? _selectedRecord;
-  bool _loading = true;
-  String? _error;
+class _SearchScreenState extends State<SearchScreen> {
+  final _query = TextEditingController();
+  final _documents = <Book, PdfDocument>{};
+  Library? _library;
+  String _status = 'Opening books';
+  Place _place = Place.library;
+  SearchIndexResult? _result;
+  Duration? _elapsed;
+  bool _searched = false;
+  _Shown? _shown;
 
   @override
   void initState() {
     super.initState();
-    _queryController.addListener(_runSearch);
-    _loadAssetMode(_mode);
+    _open();
   }
 
   @override
   void dispose() {
-    _queryController
-      ..removeListener(_runSearch)
-      ..dispose();
-    _source?.dispose();
+    _query.dispose();
+    for (final document in _documents.values) {
+      document.dispose();
+    }
     super.dispose();
   }
 
-  Future<void> _chooseFolder() async {
-    if (!widget.supportsDesktopFolderSource) {
-      _showMessage(
-        'Desktop folder indexing is only available in desktop builds.',
-      );
+  Future<void> _open() async {
+    await pdfrxFlutterInitialize();
+    for (final book in Book.values) {
+      _documents[book] = await PdfDocument.openAsset(book.asset);
+    }
+    final pages = await openBookPages({
+      for (final MapEntry(:key, :value) in _documents.entries)
+        key.id: PdfrxTextSource(value),
+    }, (status) => setState(() => _status = status));
+    setState(() => _library = Library(pages, sampleNotes));
+  }
+
+  void _search() {
+    final library = _library;
+    if (library == null) return;
+    final input = _query.text;
+    if (input.trim().isEmpty) {
+      setState(() => _result = null);
       return;
     }
-
-    final path = await widget.pickDirectory();
-    if (path == null || path.isEmpty) {
-      return;
+    final (result, elapsed) = library.search(input, _place.context);
+    if (!_searched) {
+      _searched = true;
+      debugPrint('first search: ${elapsed.inMicroseconds / 1000} ms "$input"');
     }
-
-    await _loadFolder(path);
-  }
-
-  Future<void> _onModeChanged(ValidationSourceMode mode) async {
-    switch (mode) {
-      case ValidationSourceMode.publicFixture:
-      case ValidationSourceMode.localCorpus:
-      case ValidationSourceMode.localSnapshot:
-        await _loadAssetMode(mode);
-      case ValidationSourceMode.desktopFolder:
-        final previous = _source;
-        _source = null;
-        await previous?.dispose();
-        setState(() {
-          _mode = mode;
-          _loading = false;
-          _error = null;
-          _results = const [];
-          _selectedRecord = null;
-        });
-    }
-  }
-
-  Future<void> _loadAssetMode(ValidationSourceMode mode) async {
     setState(() {
-      _mode = mode;
-      _loading = true;
-      _error = null;
-      _results = const [];
-      _selectedRecord = null;
-    });
-
-    final previous = _source;
-    _source = null;
-    await previous?.dispose();
-
-    try {
-      final nextSource = await _createAssetSource(mode);
-      if (!mounted) {
-        await nextSource.dispose();
-        return;
-      }
-      _applySource(nextSource, mode);
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _loading = false;
-        _error = error.toString();
-      });
-    }
-  }
-
-  Future<void> _loadFolder(String rootPath) async {
-    setState(() {
-      _mode = ValidationSourceMode.desktopFolder;
-      _loading = true;
-      _error = null;
-      _results = const [];
-      _selectedRecord = null;
-    });
-
-    final previous = _source;
-    _source = null;
-    await previous?.dispose();
-
-    try {
-      final loadResult = await widget.folderSourceLoader.load(rootPath);
-      final nextSource = _searchIndexService.buildFromRecords(
-        records: loadResult.records,
-        label: loadResult.rootPath,
-        discoveredCount: loadResult.discoveredMarkdownFiles,
-        issues: loadResult.issues,
-      );
-      if (!mounted) {
-        await nextSource.dispose();
-        return;
-      }
-      _applySource(nextSource, ValidationSourceMode.desktopFolder);
-    } on Object catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _loading = false;
-        _error = error.toString();
-      });
-    }
-  }
-
-  Future<LoadedValidationSource> _createAssetSource(
-    ValidationSourceMode mode,
-  ) async {
-    switch (mode) {
-      case ValidationSourceMode.publicFixture:
-        final records = await _loadRecordsAsset('assets/search_corpus.json');
-        return _searchIndexService.buildFromRecords(
-          records: records,
-          label: 'Public fixture',
-          discoveredCount: records.length,
-        );
-      case ValidationSourceMode.localCorpus:
-        final records = await _loadRecordsAsset(
-          'assets/local/generated_search_corpus.json',
-        );
-        if (records.isEmpty) {
-          throw StateError(
-            'Local corpus asset is not configured. Replace '
-            'assets/local/generated_search_corpus.json with generated data.',
-          );
-        }
-        return _searchIndexService.buildFromRecords(
-          records: records,
-          label: 'Local corpus asset',
-          discoveredCount: records.length,
-        );
-      case ValidationSourceMode.localSnapshot:
-        final raw = await widget.bundle.loadString(
-          'assets/local/generated_search_snapshot.json',
-        );
-        final decoded = jsonDecode(raw);
-        if (decoded is! Map<String, dynamic>) {
-          throw const FormatException(
-            'assets/local/generated_search_snapshot.json must be a JSON object.',
-          );
-        }
-        if (decoded.isEmpty || !decoded.containsKey('documents')) {
-          throw StateError(
-            'Local snapshot asset is not configured. Replace '
-            'assets/local/generated_search_snapshot.json with generated data.',
-          );
-        }
-        return _searchIndexService.restoreFromSnapshot(
-          json: decoded.cast<String, Object?>(),
-          label: 'Local snapshot asset',
-        );
-      case ValidationSourceMode.desktopFolder:
-        throw StateError('Desktop folder mode is not asset-backed.');
-    }
-  }
-
-  Future<List<ValidationRecord>> _loadRecordsAsset(String path) async {
-    final raw = await widget.bundle.loadString(path);
-    final decoded = jsonDecode(raw);
-    if (decoded is! List<dynamic>) {
-      throw FormatException('$path must be a JSON array.');
-    }
-
-    return decoded
-        .map((dynamic entry) {
-          if (entry is! Map<String, dynamic>) {
-            throw FormatException('$path contains a non-object entry.');
-          }
-          return ValidationRecord.fromMap(entry.cast<String, Object?>());
-        })
-        .toList(growable: false);
-  }
-
-  void _applySource(LoadedValidationSource source, ValidationSourceMode mode) {
-    final results = _searchIndexService.search(source, _queryController.text);
-    setState(() {
-      _source = source;
-      _mode = mode;
-      _loading = false;
-      _error = null;
-      _results = results;
-      _selectedRecord = results.isEmpty ? null : results.first.record;
+      _result = result;
+      _elapsed = elapsed;
     });
   }
 
-  void _runSearch() {
-    final source = _source;
-    if (source == null) {
-      return;
-    }
-
-    final nextResults = _searchIndexService.search(
-      source,
-      _queryController.text,
-    );
-    final selectedId = _selectedRecord?.id;
-    ValidationRecord? nextSelected;
-    for (final result in nextResults) {
-      if (result.record.id == selectedId) {
-        nextSelected = result.record;
-        break;
-      }
-    }
-    nextSelected ??= nextResults.isEmpty ? null : nextResults.first.record;
-
-    setState(() {
-      _results = nextResults;
-      _selectedRecord = nextSelected;
-    });
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+  Future<void> _show(SearchIndexHit hit) async {
+    final book = Book.byId(hit.bookId);
+    final page = hit.page;
+    final marks = book != null && page != null && hit.kind == 'page'
+        ? await pageMarks(_documents[book]!.pages[page - 1], hit.matches)
+        : const <PdfRect>[];
+    setState(() => _shown = (hit: hit, marks: marks));
   }
 
   @override
   Widget build(BuildContext context) {
-    final source = _source;
-    final theme = Theme.of(context);
-
     return Scaffold(
-      appBar: AppBar(title: const Text('Searchlight Validation')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    DropdownButton<ValidationSourceMode>(
-                      value: _mode,
-                      onChanged: (value) {
-                        if (value != null) {
-                          _onModeChanged(value);
-                        }
-                      },
-                      items: const [
-                        DropdownMenuItem(
-                          value: ValidationSourceMode.publicFixture,
-                          child: Text('Public fixture'),
-                        ),
-                        DropdownMenuItem(
-                          value: ValidationSourceMode.desktopFolder,
-                          child: Text('Desktop folder'),
-                        ),
-                        DropdownMenuItem(
-                          value: ValidationSourceMode.localCorpus,
-                          child: Text('Local corpus asset'),
-                        ),
-                        DropdownMenuItem(
-                          value: ValidationSourceMode.localSnapshot,
-                          child: Text('Local snapshot asset'),
-                        ),
-                      ],
-                    ),
-                    FilledButton.icon(
-                      onPressed: _chooseFolder,
-                      icon: const Icon(Icons.folder_open),
-                      label: const Text('Choose Folder'),
-                    ),
-                    _MetricChip(
-                      label: 'Discovered',
-                      value: '${source?.discoveredCount ?? 0}',
-                    ),
-                    _MetricChip(
-                      label: 'Indexed',
-                      value: '${source?.indexedCount ?? 0}',
-                    ),
-                    _MetricChip(
-                      label: 'Issues',
-                      value: '${source?.issues.length ?? 0}',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  source?.label ??
-                      (_mode == ValidationSourceMode.desktopFolder
-                          ? 'Choose a folder to build a live markdown index.'
-                          : 'Loading source...'),
-                  style: theme.textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _queryController,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    hintText: 'Search title and content...',
-                    prefixIcon: Icon(Icons.search),
-                  ),
-                ),
-                if (_loading) ...[
-                  const SizedBox(height: 12),
-                  const LinearProgressIndicator(),
-                ],
-                if (_error case final message?) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    message,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth < 900) {
-                  return Column(
-                    children: [
-                      Expanded(child: _buildResultsPane()),
-                      const Divider(height: 1),
-                      Expanded(child: _buildViewerPane()),
-                    ],
-                  );
-                }
+      body: SafeArea(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: 420, child: _searchPane(context)),
+            const VerticalDivider(width: 1),
+            Expanded(child: _pagePane(context)),
+          ],
+        ),
+      ),
+    );
+  }
 
-                return Row(
-                  children: [
-                    SizedBox(width: 380, child: _buildResultsPane()),
-                    const VerticalDivider(width: 1),
-                    Expanded(child: _buildViewerPane()),
-                  ],
-                );
-              },
+  Widget _searchPane(BuildContext context) {
+    final library = _library;
+    final result = _result;
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _query,
+            enabled: library != null,
+            autofocus: true,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: IconButton(
+                tooltip: 'Clear',
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _query.clear();
+                  _search();
+                },
+              ),
+              hintText: 'Search books and notes',
+              border: const OutlineInputBorder(),
+            ),
+            onChanged: (_) => _search(),
+          ),
+          const SizedBox(height: 12),
+          Text('Searching from', style: theme.textTheme.labelMedium),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final place in Place.values)
+                ChoiceChip(
+                  label: Text(place.label),
+                  selected: _place == place,
+                  onSelected: (_) {
+                    setState(() => _place = place);
+                    _search();
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            library == null
+                ? _status
+                : result == null
+                ? 'Pages and notes ready'
+                : '${result.total} hits in '
+                      '${(_elapsed!.inMicroseconds / 1000).toStringAsFixed(1)} ms'
+                      '${_tierCounts(result)}',
+            style: theme.textTheme.bodySmall,
+          ),
+          if (library == null) const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+          Expanded(
+            child: result == null || library == null
+                ? const SizedBox.shrink()
+                : ListView.separated(
+                    itemCount: result.hits.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, i) {
+                      final hit = result.hits[i];
+                      return _HitTile(
+                        hit: hit,
+                        fields: library.fieldsOf(hit),
+                        selected: _shown?.hit.id == hit.id,
+                        onTap: () => _show(hit),
+                      );
+                    },
+                  ),
+          ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            icon: const Icon(Icons.info_outline, size: 16),
+            label: const Text('Book licenses'),
+            onPressed: () => showAboutDialog(
+              context: context,
+              applicationName: 'Searchlight example',
+              children: const [Text(_attribution)],
             ),
           ),
         ],
@@ -456,147 +200,204 @@ class _SearchValidationScreenState extends State<SearchValidationScreen> {
     );
   }
 
-  Widget _buildResultsPane() {
-    final source = _source;
-    if (_loading) {
-      return const Center(child: Text('Loading source...'));
+  Widget _pagePane(BuildContext context) {
+    final shown = _shown;
+    if (shown == null) {
+      return const Center(child: Text('Open a result to see it marked.'));
     }
-    if (_mode == ValidationSourceMode.desktopFolder && source == null) {
-      return const Center(
-        child: Text('Choose a folder to build a live markdown index.'),
-      );
-    }
-    if (_results.isEmpty) {
-      return const Center(
-        child: Text('No documents matched the current query.'),
-      );
-    }
-
+    final hit = shown.hit;
+    final book = Book.byId(hit.bookId);
+    final page = hit.page;
+    final marks = shown.marks;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (source != null && source.issues.isNotEmpty)
-          ExpansionTile(
-            title: Text('Load issues (${source.issues.length})'),
-            children: source.issues
-                .map(
-                  (issue) => ListTile(
-                    dense: true,
-                    title: Text(issue.path),
-                    subtitle: Text(issue.message),
-                  ),
-                )
-                .toList(growable: false),
+        if (hit.kind != 'page')
+          Card(
+            margin: const EdgeInsets.all(16),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: _HitText(fields: _library!.fieldsOf(hit), hit: hit),
+            ),
           ),
-        Expanded(
-          child: ListView.separated(
-            itemCount: _results.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final result = _results[index];
-              final query = _queryController.text.trim();
-              final excerpt = _excerptFor(result.record.content);
-              final positions = query.isEmpty
-                  ? const <Position>[]
-                  : _highlighter.highlight(excerpt, query).positions;
-
-              return ListTile(
-                selected: _selectedRecord?.id == result.record.id,
-                title: Text(result.record.title),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(result.record.pathLabel),
-                    const SizedBox(height: 4),
-                    RichText(
-                      text: TextSpan(
-                        style: DefaultTextStyle.of(context).style,
-                        children: buildHighlightedExcerptSpans(
-                          excerpt,
-                          positions,
-                        ),
-                      ),
+        if (book != null && page != null)
+          Expanded(
+            child: PdfViewer(
+              PdfDocumentRefDirect(_documents[book]!, autoDispose: false),
+              key: ValueKey(shown),
+              initialPageNumber: page,
+              params: PdfViewerParams(
+                onViewerReady: (document, controller) {
+                  if (marks.isEmpty) return;
+                  // A band across the page, so the viewer scrolls to the
+                  // first mark without zooming in on it.
+                  final size = document.pages[page - 1];
+                  final mark = marks.first;
+                  controller.goToRectInsidePage(
+                    pageNumber: page,
+                    rect: PdfRect(
+                      0,
+                      math.min(size.height, mark.top + 200),
+                      size.width,
+                      math.max(0, mark.bottom - 200),
                     ),
-                  ],
-                ),
-                trailing: Text(result.score.toStringAsFixed(2)),
-                onTap: () {
-                  setState(() {
-                    _selectedRecord = result.record;
-                  });
+                    anchor: PdfPageAnchor.center,
+                    duration: Duration.zero,
+                  );
                 },
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildViewerPane() {
-    final record = _selectedRecord;
-    if (_mode == ValidationSourceMode.desktopFolder && _source == null) {
-      return const Center(
-        child: Text('Choose a folder and inspect indexed markdown here.'),
-      );
-    }
-    if (record == null) {
-      return const Center(
-        child: Text('Select a result to inspect the indexed document.'),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                record.title,
-                style: Theme.of(context).textTheme.headlineSmall,
+                pagePaintCallbacks: [
+                  (canvas, pageRect, pdfPage) {
+                    if (pdfPage.pageNumber != page) return;
+                    final paint = Paint()
+                      ..color = const Color(0x66FFC400)
+                      ..style = PaintingStyle.fill;
+                    for (final mark in marks) {
+                      canvas.drawRect(
+                        mark.toRectInDocument(
+                          page: pdfPage,
+                          pageRect: pageRect,
+                        ),
+                        paint,
+                      );
+                    }
+                  },
+                ],
               ),
-              const SizedBox(height: 8),
-              SelectableText(record.pathLabel),
-              if (record.sourcePath case final sourcePath?) ...[
-                const SizedBox(height: 4),
-                SelectableText(
-                  sourcePath,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ],
+            ),
           ),
-        ),
-        const Divider(height: 1),
-        Expanded(
-          child: Markdown(
-            data: record.displayBody,
-            padding: const EdgeInsets.all(16),
-          ),
-        ),
       ],
     );
-  }
-
-  String _excerptFor(String content) {
-    const maxLength = 180;
-    if (content.length <= maxLength) {
-      return content;
-    }
-    return '${content.substring(0, maxLength).trimRight()}...';
   }
 }
 
-class _MetricChip extends StatelessWidget {
-  const _MetricChip({required this.label, required this.value});
+/// How many shown hits fall in each tier, as " · 12 This book · 3 Library".
+String _tierCounts(SearchIndexResult result) {
+  final counts = <ContextTier, int>{};
+  for (final hit in result.hits) {
+    counts.update(hit.tier, (n) => n + 1, ifAbsent: () => 1);
+  }
+  return [
+    for (final tier in ContextTier.values)
+      if (counts[tier] case final n?) ' · $n ${_tierLabel(tier)}',
+  ].join();
+}
 
-  final String label;
-  final String value;
+String _tierLabel(ContextTier tier) => switch (tier) {
+  ContextTier.currentBook => 'This book',
+  ContextTier.currentSet => 'This Set',
+  ContextTier.library => 'Library',
+};
+
+class _HitTile extends StatelessWidget {
+  const _HitTile({
+    required this.hit,
+    required this.fields,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final SearchIndexHit hit;
+  final Map<String, String> fields;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Chip(label: Text('$label: $value'));
+    final theme = Theme.of(context);
+    final where = [
+      Book.byId(hit.bookId)?.title ?? 'No book',
+      if (hit.page case final page?) 'p. $page',
+    ].join(', ');
+    return ListTile(
+      selected: selected,
+      onTap: onTap,
+      title: Row(
+        children: [
+          Chip(
+            label: Text(_tierLabel(hit.tier)),
+            visualDensity: VisualDensity.compact,
+            labelStyle: theme.textTheme.labelSmall,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${hit.kind == 'page' ? 'Page' : 'Note'} · $where',
+              style: theme.textTheme.titleSmall,
+            ),
+          ),
+        ],
+      ),
+      subtitle: _HitText(fields: fields, hit: hit, maxLines: 3),
+    );
   }
 }
+
+/// A hit's text around its first match, with the matched words marked.
+class _HitText extends StatelessWidget {
+  const _HitText({required this.fields, required this.hit, this.maxLines});
+
+  final Map<String, String> fields;
+  final SearchIndexHit hit;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final field = ['title', 'body', 'text', 'alt'].firstWhere(
+      (f) => hit.matches[f]?.isNotEmpty ?? false,
+      orElse: () => fields.containsKey('body') ? 'body' : 'text',
+    );
+    final text = fields[field] ?? '';
+    final ranges = hit.matches[field] ?? const [];
+    final from = maxLines == null || ranges.isEmpty
+        ? 0
+        : (ranges.first.start - 60).clamp(0, text.length);
+    final mark = TextStyle(
+      backgroundColor: const Color(0x66FFC400),
+      fontWeight: FontWeight.bold,
+    );
+    final spans = <TextSpan>[
+      // `alt` holds only the halves of words split across lines.
+      if (field == 'alt')
+        const TextSpan(text: 'Split across a line: ')
+      else if (from > 0)
+        const TextSpan(text: '…'),
+    ];
+    var at = from;
+    for (final r in ranges) {
+      if (r.start < at) continue;
+      spans
+        ..add(TextSpan(text: text.substring(at, r.start)))
+        ..add(TextSpan(text: text.substring(r.start, r.end), style: mark));
+      at = r.end;
+    }
+    spans.add(TextSpan(text: text.substring(at)));
+    final title = fields['title'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (maxLines == null && title != null && field != 'title')
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+        Text.rich(
+          TextSpan(children: spans),
+          maxLines: maxLines,
+          overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+}
+
+const _attribution =
+    'This work includes material taken from the System Reference Document 5.1 '
+    '("SRD 5.1") by Wizards of the Coast LLC and available at '
+    'https://dnd.wizards.com/resources/systems-reference-document. The SRD '
+    '5.1 is licensed under the Creative Commons Attribution 4.0 International '
+    'License available at '
+    'https://creativecommons.org/licenses/by/4.0/legalcode.\n\n'
+    'This work is based on Fate Core System and Fate Accelerated Edition '
+    '(found at http://www.faterpg.com/), products of Evil Hat Productions, '
+    'LLC, developed, authored, and edited by Leonard Balsera, Brian Engard, '
+    'Jeremy Keller, Ryan Macklin, Mike Olson, Clark Valentine, Amanda '
+    'Valentine, Fred Hicks, and Rob Donoghue, and licensed for our use under '
+    'the Creative Commons Attribution 3.0 Unported license '
+    '(http://creativecommons.org/licenses/by/3.0/).';
