@@ -13,7 +13,7 @@ Before any of that is built, a feasibility PR (SEM-F) answers the three things t
 
 Semantic search is **opt-in and safe by design**. Nothing downloads until the reader turns it on. Before the model is downloaded or loaded, a capability check covers the CPU architecture, memory and OS version; a device that fails sees the reason and the switch stays off. A crash while the model loads turns the feature off at the next launch instead of crashing again. Tome Keeper adds vectors in the background after page text and shows semantic results where an approved design sheet says. Merging keeps text search's top hits in place when text search is confident, which is the fix for the keyword regressions in the trial (question 12 among them). Nothing ships unless no question gets worse than text search alone.
 
-Jason decided every open question on 2026-12-09 (see "Jason's decisions"). The model is hosted on Cloudflare R2 behind `models.jasonholtdigital.com`. Cached downloads, one WAF rule, one rate limit and a budget alert keep bots off it. The only remaining approval is the TK-S0 design sheet.
+Jason decided every open question on 2026-12-09 (see "Jason's decisions"). The model is hosted on Cloudflare R2 behind `tk-search.jasonholtdigital.com`. Cached downloads, one WAF rule, one rate limit and a budget alert keep bots off it. The only remaining approval is the TK-S0 design sheet.
 
 ## What the trial settled
 
@@ -208,7 +208,9 @@ How the estimates were made:
 - **Supabase:** cached egress after the 250 GB included.
 - **Cloudflare R2 price change:** standard storage rises to $0.0185 per GB-month on 2027-01-01. That makes no difference here, because 0.25 GB stays inside the 10 GB free tier.
 
-**Recommendation: Cloudflare R2 behind a custom subdomain on an existing JHD zone (for example `models.jasonholtdigital.com`).** It costs $0 at all three volumes because R2 has no egress fees. It runs in the Cloudflare account Jason already has, it is the route Cloudflare's own terms require for large files, and it is S3-compatible, so moving away costs one manifest change. Serverpod Cloud was the comparison Jason asked about. It is already in use for mythic_server, but its $0.15 per GB egress makes it the most expensive option here (about $1,320 a month at 100,000 downloads), and it lists no CDN. The manifest also names a pinned Hugging Face copy of the archive as a second URL, so a Cloudflare outage still leaves a working download. Jason chose R2 on 2026-12-09.
+**Recommendation: Cloudflare R2 behind a custom subdomain on an existing JHD zone (`tk-search.jasonholtdigital.com`).** It costs $0 at all three volumes because R2 has no egress fees. It runs in the Cloudflare account Jason already has, it is the route Cloudflare's own terms require for large files, and it is S3-compatible, so moving away costs one manifest change. Serverpod Cloud was the comparison Jason asked about. It is already in use for mythic_server, but its $0.15 per GB egress makes it the most expensive option here (about $1,320 a month at 100,000 downloads), and it lists no CDN. The manifest also names a pinned Hugging Face copy of the archive as a second URL, so a Cloudflare outage still leaves a working download. Jason chose R2 on 2026-12-09.
+
+The hostname names the product instead of using `models.*`, a common subdomain for bots to probe. The name hides nothing, though. The cache, the WAF rule and the rate limit below are what protect the host.
 
 ## Restricting access to the model host (decided: R2 with access rules)
 
@@ -238,7 +240,7 @@ Egress from R2 is free, so the only cost an abuser can create is R2 read operati
 
 ### Recommended setup
 
-1. **Private bucket, served through the cache.** The R2 bucket `searchlight-models` has r2.dev turned off and is connected to `models.jasonholtdigital.com`. The archive is stored under a versioned, never-reused key, for example `/searchlight/e5-small/v1/e5-small-v1.tar.gz`, with `Cache-Control: public, max-age=31536000, immutable`. A cache rule makes that hostname eligible for cache, and Smart Tiered Cache is on.
+1. **Private bucket, served through the cache.** The R2 bucket `searchlight-models` has r2.dev turned off and is connected to `tk-search.jasonholtdigital.com`. The archive is stored under a versioned, never-reused key, for example `/searchlight/e5-small/v1/e5-small-v1.tar.gz`, with `Cache-Control: public, max-age=31536000, immutable`. A cache rule makes that hostname eligible for cache, and Smart Tiered Cache is on.
 2. **One WAF custom rule and one rate limiting rule.** The custom rule blocks with 403 anything on that hostname that:
    - is not GET or HEAD, or
    - asks for an unlisted path, or
@@ -249,7 +251,7 @@ Egress from R2 is free, so the only cost an abuser can create is R2 read operati
 3. **A $5 budget alert on the account.** Escalation: if the alert fires, or R2 reads pass 1 million in a month, first move the zone to Pro for 1-minute counting and 1-hour blocks. If abuse continues, add the attestation Worker. It issues short-lived HMAC tokens after App Attest or Play Integrity succeeds, a WAF rule checks them, and the cache still serves the bytes. Desktop keeps the header path with a tighter limit.
 
 ```text
-(http.host eq "models.jasonholtdigital.com") and (
+(http.host eq "tk-search.jasonholtdigital.com") and (
   not http.request.method in {"GET" "HEAD"}
   or not http.request.uri.path in {"/searchlight/e5-small/v1/e5-small-v1.tar.gz"}
   or http.request.uri.query ne ""
@@ -437,7 +439,7 @@ SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools 
 
 - [ ] Depends on: SEM-4, which fixes the archive contents and hashes.
 - [ ] Change, in the Cloudflare account (all Free plan; record each setting in the PR):
-  1. Create the R2 bucket `searchlight-models` with r2.dev off. Upload the archive under `/searchlight/e5-small/v1/` with `Cache-Control: public, max-age=31536000, immutable`. Connect `models.jasonholtdigital.com` as its custom domain.
+  1. Create the R2 bucket `searchlight-models` with r2.dev off. Upload the archive under `/searchlight/e5-small/v1/` with `Cache-Control: public, max-age=31536000, immutable`. Connect `tk-search.jasonholtdigital.com` as its custom domain.
   2. On jasonholtdigital.com:
      - a cache rule for that hostname (eligible for cache, edge TTL one year);
      - Smart Tiered Cache on;
@@ -469,7 +471,7 @@ SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools 
   - **Crash during load:** killing the app with `adb shell am kill` or `kill -9` while the model loads leaves semantic search off at the next launch, with the message shown.
   - **Turning off:** turning the switch off drops resident memory back to within 30 MB of the level before loading. Choosing delete removes the model and vector files.
   - **Network:** a hotspot connection asks before downloading; airplane mode leaves text search working.
-  - **Restricted host:** the download works through `models.jasonholtdigital.com` on the iPhone and the 2 GB emulator, and falls back to Hugging Face when the primary host refuses.
+  - **Restricted host:** the download works through `tk-search.jasonholtdigital.com` on the iPhone and the 2 GB emulator, and falls back to Hugging Face when the primary host refuses.
 
 ## TK-S2: background vector indexing
 
