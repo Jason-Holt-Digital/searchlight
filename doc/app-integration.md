@@ -230,8 +230,7 @@ the pages in a `DiskCollection`, then search both through one
 
 ```dart
 final records = Searchlight.create(
-  stemming: true,
-  useDefaultStopWords: true,
+  tokenizer: Tokenizer(stemming: true, useDefaultStopWords: true),
   schema: Schema({
     'kind': const TypedField(SchemaType.enumType),
     'bookId': const TypedField(SchemaType.enumType),

@@ -58,8 +58,6 @@ List<ReaderRecord> generateRecords(
 /// The in-memory index of reader records.
 Searchlight buildRecordIndex(List<ReaderRecord> records) {
   final db = Searchlight.create(
-    stemming: true,
-    useDefaultStopWords: true,
     schema: Schema({
       'kind': const TypedField(SchemaType.enumType),
       'bookId': const TypedField(SchemaType.enumType),
@@ -67,6 +65,10 @@ Searchlight buildRecordIndex(List<ReaderRecord> records) {
       'text': const TypedField(SchemaType.string),
       'note': const TypedField(SchemaType.string),
     }),
+    tokenizer: Tokenizer(
+      stemming: true,
+      useDefaultStopWords: true,
+    ),
   );
   for (final r in records) {
     db.insert({

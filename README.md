@@ -53,8 +53,7 @@ import 'package:searchlight/searchlight.dart';
 
 void main() {
   final db = Searchlight.create(
-    stemming: true,
-    useDefaultStopWords: true,
+    tokenizer: Tokenizer(stemming: true, useDefaultStopWords: true),
     schema: Schema({
       'title': const TypedField(SchemaType.string),
       'content': const TypedField(SchemaType.string),
@@ -100,15 +99,16 @@ Each entry point has its own default analyzer settings:
 | --- | --- | --- | --- |
 | `Query.parse` | `'english'` | `true` | Built-in English |
 | `DiskCollection.open` | `'english'` | `true` | Built-in English (indexed with stop words kept) |
-| `Searchlight.create` | `'en'` (`'english'`) | `false` | None |
+| `Searchlight.create` | `'english'` | `false` | None |
 | `Tokenizer()` | `'english'` | `false` | None |
 
-Pass `stemming: true, useDefaultStopWords: true` to `Searchlight.create` when
-you want `Searchlight`, `Query.parse`, and `DiskCollection.open` to match
-identically. If you pass a custom `tokenizer:` to `Searchlight.create`, do not
-also pass `language` or any built-in tokenizer option (`stemming`, `stemmer`,
-`stopWords`, `useDefaultStopWords`, `allowDuplicates`, `tokenizeSkipProperties`,
-`stemmerSkipProperties`) — doing so throws `ArgumentError`.
+Pass `tokenizer: Tokenizer(stemming: true, useDefaultStopWords: true)` to
+`Searchlight.create` when you want `Searchlight`, `Query.parse`, and
+`DiskCollection.open` to match identically. The tokenizer is the only way to
+configure text analysis, and snapshots record it. A custom `stemmer` function
+cannot be recorded, so `toJson`, `serialize` and `persist` throw
+`SerializationException` for it, and `DiskCollection.open` throws
+`ArgumentError` for it or for skip properties.
 
 ## Queries and Text Analysis
 
@@ -206,9 +206,10 @@ Watch for two subtleties when passing custom tokenizers or languages:
 
 - `Searchlight.search` and `DiskCollection.search` re-parse `query.input`
   with their own tokenizer, so indexed terms and query terms always match.
-- `Tokenizer(language: ...)` requires full names (`'english'`, `'german'`).
-  `Searchlight.create(language: ...)` accepts full names or 11 two-letter codes
-  (`en`, `de`, `es`, `fi`, `fr`, `it`, `nl`, `no`, `pt`, `ru`, `sv`).
+- `Tokenizer(language: ...)` accepts full names (`'english'`, `'german'`) or
+  11 two-letter codes (`en`, `de`, `es`, `fi`, `fr`, `it`, `nl`, `no`, `pt`,
+  `ru`, `sv`); `Tokenizer.language` and `Searchlight.language` return the full
+  name.
 
 ## In-Memory Database (`Searchlight`)
 
@@ -545,8 +546,7 @@ import 'package:searchlight/searchlight.dart';
 
 void searchLibrary(String pagesDir) {
   final notes = Searchlight.create(
-    stemming: true,
-    useDefaultStopWords: true,
+    tokenizer: Tokenizer(stemming: true, useDefaultStopWords: true),
     schema: Schema({
       'kind': const TypedField(SchemaType.enumType),
       'bookId': const TypedField(SchemaType.enumType),
@@ -738,11 +738,6 @@ Constraints:
 - Hooks are synchronous only; registering an `async` hook throws
   `UnsupportedError` before mutations or search run.
 - Conflicting component registrations throw `ExtensionResolutionException`.
-- Providing both a direct `tokenizer` and `components.tokenizer`, or combining
-  either with `language` or built-in tokenizer options on `Searchlight.create`,
-  throws `ArgumentError`.
-- Restoring a snapshot with a custom `tokenizer` component throws
-  `SerializationException`.
 - Snapshots record plugin names (in order) and component IDs (`index`,
   `sorter`, `documentsStore`, `pinning`); restoring with a different
   plugin/component graph throws `SerializationException`.

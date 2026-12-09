@@ -38,8 +38,6 @@ final class SearchlightEngine implements Engine {
   /// A new empty index, saved to [file] by [save].
   factory SearchlightEngine.create([String? file]) => SearchlightEngine._(
         Searchlight.create(
-          stemming: true,
-          useDefaultStopWords: true,
           schema: Schema({
             // An enum, because string fields filter by token, not by value.
             'bookId': const TypedField(SchemaType.enumType),
@@ -47,6 +45,10 @@ final class SearchlightEngine implements Engine {
             'text': const TypedField(SchemaType.string),
             'alt': const TypedField(SchemaType.string),
           }),
+          tokenizer: Tokenizer(
+            stemming: true,
+            useDefaultStopWords: true,
+          ),
         ),
         file,
       );

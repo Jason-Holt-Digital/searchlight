@@ -40,14 +40,12 @@ void main() {
       expect(bytes, isNotEmpty);
     });
 
-    test('serialize() rejects databases created with a custom tokenizer', () {
+    test('serialize() rejects a custom stemmer', () {
       final db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        tokenizer: Tokenizer(
-          stopWords: ['the'],
-        ),
+        tokenizer: Tokenizer(stemmer: (token) => token),
       );
 
       expect(

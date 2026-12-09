@@ -120,13 +120,15 @@ final class Tokenizer {
     this.tokenizeSkipProperties = const {},
     this.stemmerSkipProperties = const {},
   })  : language = _validateLanguage(language),
-        _stemmer = stemmer ?? (stemming ? createStemmer(language) : null),
+        hasCustomStemmer = stemmer != null,
+        _stemmer = stemmer ??
+            (stemming ? createStemmer(_validateLanguage(language)) : null),
         _usesDefaultStopWords =
             stopWords == null && useDefaultStopWords == true,
         _stopWords = _resolveStopWords(
           stopWords,
           useDefaultStopWords,
-          language,
+          _validateLanguage(language),
         );
 
   /// The version of [analyze]'s word splitting and normalization. Bump it
@@ -154,10 +156,16 @@ final class Tokenizer {
   /// Whether the tokenizer uses the built-in stop-word list for its language.
   bool get usesDefaultStopWords => _usesDefaultStopWords;
 
-  static String _validateLanguage(String language) {
+  /// Whether the stemmer is a function passed to the constructor, which a
+  /// snapshot or a disk index cannot record.
+  @internal
+  final bool hasCustomStemmer;
+
+  static String _validateLanguage(String code) {
+    final language = languageCodes[code] ?? code;
     if (!supportedLanguages.contains(language)) {
       throw ArgumentError.value(
-        language,
+        code,
         'language',
         'Unsupported language',
       );

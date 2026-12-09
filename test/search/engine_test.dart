@@ -376,7 +376,7 @@ void main() {
       expect(calls, <String>['beforeSearch', 'afterSearch']);
       expect((capturedParams['query']! as Query).input, 'hello');
       expect(capturedParams['limit'], 1);
-      expect(capturedLanguage, 'en');
+      expect(capturedLanguage, 'english');
       expect(capturedResults.count, result.count);
       expect(capturedResults.hits.first.id, result.hits.first.id);
     });

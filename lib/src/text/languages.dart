@@ -31,3 +31,18 @@ const supportedLanguages = {
   'turkish',
   'ukrainian',
 };
+
+/// Two-letter codes the tokenizer accepts for [supportedLanguages].
+const languageCodes = {
+  'en': 'english',
+  'de': 'german',
+  'fi': 'finnish',
+  'fr': 'french',
+  'it': 'italian',
+  'nl': 'dutch',
+  'no': 'norwegian',
+  'pt': 'portuguese',
+  'ru': 'russian',
+  'es': 'spanish',
+  'sv': 'swedish',
+};

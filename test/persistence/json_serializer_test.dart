@@ -105,7 +105,7 @@ void main() {
       final restored = Searchlight.fromJson(json);
 
       expect(restored.algorithm, equals(SearchAlgorithm.bm25));
-      expect(restored.language, equals('en'));
+      expect(restored.language, equals('english'));
       expect(restored.count, equals(0));
       // Verify schema field paths match
       expect(
@@ -621,19 +621,33 @@ void main() {
       expect(results.hits.first.id, equals('doc1'));
     });
 
-    test('toJson rejects databases created with a custom tokenizer', () {
+    test('round-trip keeps an injected tokenizer', () {
+      final tokenizer = Tokenizer(
+        language: 'de',
+        stemming: true,
+        stopWords: ['der'],
+        tokenizeSkipProperties: {'sku'},
+      );
       final db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
+          'sku': const TypedField(SchemaType.string),
         }),
-        tokenizer: Tokenizer(
-          stopWords: ['the'],
-        ),
-      );
+        tokenizer: tokenizer,
+      )..insert({'id': 'a', 'title': 'der laufende Hund', 'sku': 'AB 12'});
 
+      final restored = Searchlight.fromJson(db.toJson());
+      for (final input in ['laufen', 'der', 'AB 12', 'hunde']) {
+        expect(
+          restored.search(query: Query.parse(input)).count,
+          db.search(query: Query.parse(input)).count,
+          reason: input,
+        );
+      }
+      expect(restored.language, 'german');
       expect(
-        db.toJson,
-        throwsA(isA<SerializationException>()),
+        restored.toJson()['tokenizerConfig'],
+        db.toJson()['tokenizerConfig'],
       );
     });
 
@@ -642,7 +656,9 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        stemmer: (token) => token.isEmpty ? token : token[0],
+        tokenizer: Tokenizer(
+          stemmer: (token) => token.isEmpty ? token : token[0],
+        ),
       );
 
       expect(
@@ -656,7 +672,9 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        useDefaultStopWords: true,
+        tokenizer: Tokenizer(
+          useDefaultStopWords: true,
+        ),
       )..insert({
           'id': 'doc1',
           'title': 'the cat is here',

@@ -200,8 +200,23 @@ abstract base class DiskCollection {
   /// When the files on disk have another format version or were analyzed
   /// differently, the collection opens empty and [needsRebuild] is true.
   /// Reads the manifest synchronously.
-  static DiskCollection open(String directory, {Tokenizer? tokenizer}) =>
-      openDiskCollection(directory, tokenizer: tokenizer);
+  ///
+  /// The files record the tokenizer's language and whether it stems, so a
+  /// tokenizer with a custom stemmer or with skip properties throws
+  /// [ArgumentError]: a later open could not tell it had changed.
+  static DiskCollection open(String directory, {Tokenizer? tokenizer}) {
+    if (tokenizer != null &&
+        (tokenizer.hasCustomStemmer ||
+            tokenizer.tokenizeSkipProperties.isNotEmpty ||
+            tokenizer.stemmerSkipProperties.isNotEmpty)) {
+      throw ArgumentError.value(
+        tokenizer,
+        'tokenizer',
+        'DiskCollection cannot record a custom stemmer or skip properties',
+      );
+    }
+    return openDiskCollection(directory, tokenizer: tokenizer);
+  }
 
   /// The folder that holds `manifest.json` and `segments/`.
   String get directory;

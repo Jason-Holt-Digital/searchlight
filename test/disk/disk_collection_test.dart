@@ -1020,6 +1020,29 @@ void main() {
       );
     });
 
+    test('accepts a two-letter language code without a rebuild', () {
+      DiskCollection.open(dir).replaceGroup('book', [page(1, 'running')]);
+
+      final reopened = DiskCollection.open(
+        dir,
+        tokenizer: Tokenizer(language: 'en', stemming: true),
+      );
+      expect(reopened.needsRebuild, isFalse);
+      expect(found(reopened, 'runs'), [('book', 1)]);
+    });
+
+    test('rejects tokenizer settings it cannot record', () {
+      for (final tokenizer in [
+        Tokenizer(stemmer: (word) => word),
+        Tokenizer(tokenizeSkipProperties: {'text'}),
+        Tokenizer(stemmerSkipProperties: {'alt'}),
+      ]) {
+        expect(
+          () => DiskCollection.open(dir, tokenizer: tokenizer),
+          throwsArgumentError,
+        );
+      }
+    });
     test('the stop-word setting does not change the index', () {
       DiskCollection.open(dir).replaceGroup('a', [page(1, 'the dragons')]);
 

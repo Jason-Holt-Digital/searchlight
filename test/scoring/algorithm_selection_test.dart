@@ -299,7 +299,9 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        stemming: true,
+        tokenizer: Tokenizer(
+          stemming: true,
+        ),
       )..insert({
           'id': 'doc1',
           'title': 'studies',
@@ -320,7 +322,9 @@ void main() {
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
-        useDefaultStopWords: true,
+        tokenizer: Tokenizer(
+          useDefaultStopWords: true,
+        ),
       )
         ..insert({'id': 'doc1', 'title': 'the cat is here'})
         ..insert({'id': 'doc2', 'title': 'cat nap'});
@@ -334,34 +338,19 @@ void main() {
       expect(result.hits.map((h) => h.id).toSet(), {'doc1', 'doc2'});
     });
 
-    test('reindex: rejects injected custom tokenizer instances', () {
+    test('reindex keeps the tokenizer, custom stemmer included', () {
       final db = Searchlight.create(
         schema: Schema({
           'title': const TypedField(SchemaType.string),
         }),
         tokenizer: Tokenizer(
-          stopWords: ['the'],
+          stemmer: (token) => token.isEmpty ? token : token[0],
         ),
-      );
+      )..insert({'id': 'a', 'title': 'wolves'});
 
-      expect(
-        () => db.reindex(algorithm: SearchAlgorithm.qps),
-        throwsA(isA<StateError>()),
-      );
-    });
-
-    test('reindex: rejects custom stemmer callbacks', () {
-      final db = Searchlight.create(
-        schema: Schema({
-          'title': const TypedField(SchemaType.string),
-        }),
-        stemmer: (token) => token.isEmpty ? token : token[0],
-      );
-
-      expect(
-        () => db.reindex(algorithm: SearchAlgorithm.qps),
-        throwsA(isA<StateError>()),
-      );
+      final qps = db.reindex(algorithm: SearchAlgorithm.qps);
+      // The stemmer keeps only the first letter, so "water" finds "wolves".
+      expect(qps.search(query: Query.parse('"water"')).count, 1);
     });
   });
 }
