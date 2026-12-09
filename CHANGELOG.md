@@ -109,6 +109,8 @@ All notable changes to this project will be documented in this file.
 - Removed `tool/memory_benchmark.dart` in favor of `tool/searchbench`, which
   measures build, save, open, query, and peak memory on page-text corpora and
   checks results against golden queries.
+- Removed the unused `geobase` and `r_tree` dependencies, which also drops
+  five packages they pulled in (`proj4dart` among them).
 
 ## [0.2.3] - 2026-04-04
 
