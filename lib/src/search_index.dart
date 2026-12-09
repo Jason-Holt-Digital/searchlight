@@ -15,10 +15,11 @@ sealed class Retriever {
   /// The records in [db].
   ///
   /// [group], [kind] and [page] name the top-level fields that hold a
-  /// record's group (for example its book), kind and page number. Declare
-  /// [group] and [kind] as [SchemaType.enumType] so a search can filter on
-  /// them; [ArgumentError] is thrown for another type. Without a [group]
-  /// field a group filter finds no record, and likewise for [kind].
+  /// record's group (for example its book), kind and page number. [group]
+  /// and [kind] must be declared as top-level [SchemaType.enumType] fields
+  /// so a search can filter on them; [ArgumentError] is thrown otherwise.
+  /// Without a [group] a group filter finds no record, and likewise for
+  /// [kind].
   ///
   /// A search throws [StateError] while [db] has pinning rules, which would
   /// place pinned records outside the filters.
@@ -244,14 +245,14 @@ final class _Records extends Retriever {
   _Records(this.db, {this.group, this.kind, this.page}) : super._() {
     for (final field in [group, kind]) {
       if (field == null) continue;
-      if (db.schema.fields[field] case final TypedField f
-          when f.type != SchemaType.enumType) {
-        throw ArgumentError.value(
-          db,
-          'db',
-          "declares '$field' with a type other than SchemaType.enumType",
-        );
+      if (db.schema.fields[field] case TypedField(type: SchemaType.enumType)) {
+        continue;
       }
+      throw ArgumentError.value(
+        db,
+        'db',
+        "does not declare '$field' as a top-level SchemaType.enumType field",
+      );
     }
   }
 

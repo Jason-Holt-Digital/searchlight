@@ -219,24 +219,78 @@ void main() {
     expect(second.total, 8);
   });
 
-  test('a group or kind field that is not an enum is refused', () {
+  test('a group or kind field that is not a top-level enum is refused', () {
     for (final field in ['bookId', 'kind']) {
-      final db = Searchlight.create(
-        schema: Schema({
-          field: const TypedField(SchemaType.string),
-          'body': const TypedField(SchemaType.string),
+      for (final schema in [
+        Schema({field: const TypedField(SchemaType.string)}),
+        Schema({
+          field: const NestedField({'id': TypedField(SchemaType.enumType)}),
         }),
-      );
-      expect(
-        () => Retriever.records(db, group: 'bookId', kind: 'kind'),
-        throwsA(
-          isA<ArgumentError>()
-              .having((e) => e.message, 'message', contains(field)),
-        ),
-      );
+        Schema({'body': const TypedField(SchemaType.string)}),
+      ]) {
+        final db = Searchlight.create(schema: schema);
+        expect(
+          () => Retriever.records(
+            db,
+            group: field == 'bookId' ? field : null,
+            kind: field == 'kind' ? field : null,
+          ),
+          throwsA(
+            isA<ArgumentError>()
+                .having((e) => e.message, 'message', contains(field)),
+          ),
+        );
+      }
     }
   });
 
+  test('records can name any group, kind and page fields', () {
+    final db = Searchlight.create(
+      schema: Schema({
+        'shelf': const TypedField(SchemaType.enumType),
+        'type': const TypedField(SchemaType.enumType),
+        'at': const TypedField(SchemaType.number),
+        'body': const TypedField(SchemaType.string),
+      }),
+    )
+      ..insert(
+        {'id': 'x', 'shelf': 's1', 'type': 'clip', 'at': 4, 'body': 'fear'},
+      )
+      ..insert({'id': 'y', 'shelf': 's2', 'type': 'note', 'body': 'fear'});
+    final named = SearchIndex([
+      Retriever.records(db, group: 'shelf', kind: 'type', page: 'at'),
+    ]);
+    final result = named.search(fear, groups: {'s1'}, kinds: {'clip'});
+    final hit = result.hits.single;
+    expect((hit.id, hit.group, hit.kind, hit.page), ('x', 's1', 'clip', 4));
+    expect(result.countsByGroup, {'s1': 1});
+    expect(result.countsByKind, {'clip': 1});
+  });
+
+  test('cursor paging with filters returns each filtered hit once', () {
+    final groups = {'a', 'c'};
+    final kinds = {'page', 'bookmark'};
+    final whole =
+        ids(index.search(fear, groups: groups, kinds: kinds, limit: 100));
+    final paged = <String>[];
+    SearchIndexCursor? after;
+    do {
+      final page = index.search(
+        fear,
+        groups: groups,
+        kinds: kinds,
+        limit: 2,
+        after: after,
+      );
+      paged.addAll(ids(page));
+      after = page.next;
+    } while (after != null);
+    expect(paged, whole);
+    expect(
+      paged.toSet(),
+      {'page:a:1', 'page:a:2', 'page:c:1', 'page:c:2', 'bm-c'},
+    );
+  });
   test('records without group and kind fields match no group or kind filter',
       () {
     final plain = Searchlight.create(

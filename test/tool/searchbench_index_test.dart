@@ -52,6 +52,7 @@ void main() {
     }) =>
         indexFailures(
           hits: hits,
+          groupOf: groupOf,
           total: total ?? hits.length,
           countsByGroup: counts,
           plainPages: plainPages,
@@ -72,6 +73,11 @@ void main() {
     test('pages out of their own order fail', () {
       final swapped = [good[0], good[3], good[2], good[1], good[4]];
       expect(judge(swapped), [contains('pages are not in their own order')]);
+    });
+
+    test('a hit with the wrong group fails', () {
+      final wrong = [...good.take(4), (id: 'page:b:1', group: 'a')];
+      expect(judge(wrong), [contains('page:b:1 has group a')]);
     });
 
     test('counts that differ from the hits fail', () {

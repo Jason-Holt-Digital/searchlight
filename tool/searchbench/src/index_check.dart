@@ -80,6 +80,7 @@ Map<String, Object?> checkIndex(
   }
   final failures = indexFailures(
     hits: hits,
+    groupOf: groupOf,
     total: first.total,
     countsByGroup: first.countsByGroup,
     plainPages: plainPages,
@@ -99,11 +100,14 @@ Map<String, Object?> checkIndex(
 /// Why [hits], every page of one search, break the merge rules, or an empty
 /// list.
 ///
-/// Every hit must appear once, [total] and [countsByGroup] must count the
-/// hits, and each collection's hits must keep the order of [plainPages] or
-/// [plainRecords], that collection searched on its own.
+/// Every hit must appear once with the group in [groupOf], the group each
+/// collection searched on its own gives it; [total] and [countsByGroup]
+/// must count the hits by those groups; and each collection's hits must
+/// keep the order of [plainPages] or [plainRecords], that collection
+/// searched on its own.
 List<String> indexFailures({
   required List<JudgedHit> hits,
+  required Map<String, String?> groupOf,
   required int total,
   required Map<String, int> countsByGroup,
   required List<String> plainPages,
@@ -124,9 +128,11 @@ List<String> indexFailures({
   }
   final counted = <String, int>{};
   for (final h in hits) {
-    if (h.group case final group?) {
-      counted.update(group, (n) => n + 1, ifAbsent: () => 1);
+    final group = groupOf[h.id];
+    if (h.group != group) {
+      failures.add('${h.id} has group ${h.group}, expected $group');
     }
+    if (group != null) counted.update(group, (n) => n + 1, ifAbsent: () => 1);
   }
   if (counted.length != countsByGroup.length ||
       counted.entries.any((e) => countsByGroup[e.key] != e.value)) {

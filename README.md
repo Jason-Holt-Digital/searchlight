@@ -14,8 +14,8 @@ with five direct dependencies (`cbor`, `ffi`, `meta`, `snowball_stemmer`,
 Every layer shares one query parser (`Query`) and one text analyzer
 (`Tokenizer`), so queries like `"magic missile"` or `grid-based` match the same
 way across plain strings, in-memory structured records (`Searchlight`),
-crash-safe on-disk segment storage (`DiskCollection`), and context-ranked
-multi-source search (`SearchIndex`).
+crash-safe on-disk segment storage (`DiskCollection`), and multi-source
+search filtered by group and kind (`SearchIndex`).
 
 ## Choosing an API
 
@@ -24,7 +24,7 @@ multi-source search (`SearchIndex`).
 | Filter an in-memory list of strings (titles, tags, bookmarks) | `Query.parse` + `Query.matches` | All Dart platforms (including web) |
 | Search structured records with filters, facets, sorting, grouping, or snapshots | `Searchlight` | All Dart platforms (including web) |
 | Search large page corpora on disk (books, manuals, thousands of pages) | `DiskCollection` | Native only (`dart:io` + `dart:ffi`); blocking I/O |
-| Search across multiple stores, ranked by active context (book, set, library) | `SearchIndex` | Records on all platforms; disk pages native only |
+| Search across multiple stores, filtered by group (such as a book) and kind | `SearchIndex` | Records on all platforms; disk pages native only |
 
 ## Installation
 
@@ -230,7 +230,7 @@ fields) are stored on the `Document` and not indexed.
 | `SchemaType.string` | `String` | Full-text `properties`, `sortBy`, `groupBy`, `facets` (with `sort`/`offset`/`limit`), `where` (`eq`, `inFilter` exact token match; unsupported in `pt15`) |
 | `SchemaType.number` | `num` | `where` (`eq`, `gt`, `gte`, `lt`, `lte`, `between`), `sortBy`, `groupBy`, range `facets` (`ranges` required) |
 | `SchemaType.boolean` | `bool` | `where` (`eq`), `sortBy`, `groupBy`, `facets` |
-| `SchemaType.enumType` | `String` or `num` | `where` (`eq`, `inFilter`, `ninFilter`), `facets`, `SearchIndex` `bookId`/`kind` (`String` values) |
+| `SchemaType.enumType` | `String` or `num` | `where` (`eq`, `inFilter`, `ninFilter`), `facets`, `SearchIndex` `group`/`kind` fields (`String` values) |
 | `SchemaType.geopoint` | `GeoPoint` | `where` (`geoRadius`, `geoPolygon`) with inverse-distance scoring on geo-only searches |
 | `SchemaType.stringArray` | `List<String>` | `where` (`eq`, `inFilter`), `facets` (cannot be passed in `properties`) |
 | `SchemaType.numberArray` | `List<num>` | `where` (`eq`, `gt`, `gte`, `lt`, `lte`, `between`), range `facets` (`ranges` required) |
@@ -595,8 +595,8 @@ Contracts and failure modes for `SearchIndex`:
 
 - **`Retriever.records(db, {group, kind, page})` schema contract**: `group`
   and `kind` name top-level fields declared as `SchemaType.enumType` with
-  `String` values (numeric enum values are treated as absent); another
-  `SchemaType` throws `ArgumentError`. Without `group`, `groups:` matches no
+  `String` values (numeric enum values are treated as absent); an undeclared,
+  nested or other-typed field throws `ArgumentError`. Without `group`, `groups:` matches no
   record; without `kind`, `kinds:` matches none. `page` names an optional
   numeric field that populates `SearchIndexHit.page` (via `toInt()`).
 - **No pinning rules**: `SearchIndex.search` throws `StateError` if any
@@ -673,8 +673,8 @@ Tome Keeper, a Flutter tabletop RPG PDF reader, uses all four layers together:
   declared in the schema, while display and sort fields (`page`, `position`,
   `count`, `display`) stay unindexed on each `Document`. Table update streams
   apply incremental `insert`, `update`, and `remove` writes, and queries run
-  through `SearchIndex([Retriever.records(records)])` with `kinds` and
-  `groups` filters.
+  through `SearchIndex([Retriever.records(records, group: 'bookId', kind: 'kind')])`
+  with `kinds` and `groups` filters.
 - **Help search**: An in-memory `Searchlight` database with stemming and
   built-in stop words indexes plain-text Help sections with field boosts
   (`title: 5`, `heading: 3`, `keywords: 2`) and slices highlighted snippets
@@ -739,7 +739,7 @@ Breaking changes when migrating from `0.2.x`:
 | `db.search(term: '')` | `db.search()` (or `query: null`) | `Query.parse('')` is empty and matches nothing; `query: null` returns all/filtered docs. |
 | Fuzzy matching (`tolerance: 1`) | Removed | Use stemming (`stemming: true`) and last-word prefix matching instead. |
 | Persisted 0.2.x snapshots (format `1`) | Rebuild from source records (`currentFormatVersion == 3`) | Old snapshots use an older analyzer and lack word positions; `fromJson`/`deserialize`/`restore` throw `SerializationException`. |
-| `SearchIndex` (internal per-field index in `SearchlightIndexFactory`) | `IndexManager` | `SearchIndex` now names the multi-retriever context-ranked search. |
+| `SearchIndex` (internal per-field index in `SearchlightIndexFactory`) | `IndexManager` | `SearchIndex` now names the multi-retriever search. |
 
 ### Behavior Changes to Watch For
 

@@ -216,7 +216,8 @@ Integration coverage includes:
 ## Validate in the Example App
 
 The example app searches two PDF rulebooks and a few notes through
-`SearchIndex`, with a picker for the reader's context, and marks the
+`SearchIndex`, with a picker that scopes it to a book, a Set or the
+library, and marks the
 matched words on the page. See [example/README.md](../example/README.md).
 
 ```bash
