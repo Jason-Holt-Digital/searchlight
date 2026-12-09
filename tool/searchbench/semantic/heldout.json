@@ -1,0 +1,37 @@
+{
+  "note": "Written on 2026-12-09, before any HybridMerge tuning (SEM-6). Do not edit after tuning starts. 'expect' is the author's guess at where an answer sits; SEM-6 judges every returned page blind.",
+  "heldOut": [
+    {"id": 101, "lang": "en", "question": "how do players spend Hope in Daggerheart", "expect": "Daggerheart: Hope"},
+    {"id": 102, "lang": "en", "question": "what does the GM do with Fear tokens in Daggerheart", "expect": "Daggerheart: GM Fear"},
+    {"id": 103, "lang": "en", "question": "what happens to a hero who becomes weary in The One Ring", "expect": "The One Ring: Weary condition, Endurance and Fatigue"},
+    {"id": 104, "lang": "en", "question": "how does momentum work and when can I burn it", "expect": "Ironsworn: momentum"},
+    {"id": 105, "lang": "en", "question": "what can a player spend a fate point on", "expect": "Fate Core: fate points, invokes"},
+    {"id": 106, "lang": "en", "question": "how do I make a new character in Fabula Ultima", "expect": "Fabula Ultima: character creation"},
+    {"id": 107, "lang": "en", "question": "how do I fill a hex map with random villages and lairs", "expect": "Hexbinder; Mythic Magazine hex crawling"},
+    {"id": 108, "lang": "en", "question": "how do I come up with a plot twist when the story stalls in a solo game", "expect": "The Adventure Crafter: turning points and plot points"},
+    {"id": 109, "lang": "en", "question": "how do the kids get into trouble in Tales from the Loop", "expect": "Tales from the Loop: Trouble and Conditions"},
+    {"id": 110, "lang": "en", "question": "how do I describe a new place quickly when the players arrive", "expect": "The Location Crafter; GM advice on locations"},
+    {"id": 111, "lang": "en", "question": "how do characters level up in Nimble", "expect": "Nimble: leveling up"},
+    {"id": 112, "lang": "en", "question": "what happens when a creature grabs and holds a character", "expect": "Any system's grapple or restrained rules"},
+    {"id": 113, "lang": "en", "question": "how do I run a chase where the players flee from enemies", "expect": "Any system's chase or pursuit rules"},
+    {"id": 114, "lang": "en", "question": "how much gear can a character carry before it slows them down", "expect": "Any system's encumbrance or load rules"},
+    {"id": 115, "lang": "en", "question": "who acts first when a fight breaks out", "expect": "Any system's initiative or turn order rules"},
+    {"id": 116, "lang": "fr", "question": "comment créer un monstre ou une créature sur mesure pour ma partie", "expect": "The Creature Crafter; monster building guides"},
+    {"id": 117, "lang": "fr", "question": "comment fonctionnent les pièges dans un donjon", "expect": "Any system's trap rules"},
+    {"id": 118, "lang": "it", "question": "come si decide chi agisce per primo in combattimento", "expect": "Any system's initiative or turn order rules"},
+    {"id": 119, "lang": "it", "question": "come posso tenere traccia del tempo che passa durante un viaggio", "expect": "The One Ring journeys; travel and time tracking rules"},
+    {"id": 120, "lang": "pt", "question": "como um personagem aprende novas magias ou feitiços", "expect": "Any system's rules for learning spells"}
+  ],
+  "noAnswer": [
+    {"id": 201, "question": "how does the three-action economy work in Pathfinder Second Edition", "why": "No Pathfinder rulebook in the library; the name appears only in credits and license pages"},
+    {"id": 202, "question": "what disciplines does each clan get in Vampire: The Masquerade", "why": "No World of Darkness book; vampire pages are monster entries"},
+    {"id": 203, "question": "how do I build a starship in Traveller", "why": "No Traveller book; 'traveller' appears as an English word"},
+    {"id": 204, "question": "how does hacking the Matrix work in Shadowrun", "why": "No Shadowrun book"},
+    {"id": 205, "question": "how does the engagement roll start a heist in Blades in the Dark", "why": "No Blades in the Dark book"},
+    {"id": 206, "question": "how do I castle in chess", "why": "Not a board game rulebook"},
+    {"id": 207, "question": "how many cards does each player get in Texas hold'em", "why": "Not a card game rulebook"},
+    {"id": 208, "question": "how is freelance income taxed", "why": "Off topic"},
+    {"id": 209, "question": "how do I change a flat car tire", "why": "Off topic"},
+    {"id": 210, "question": "how do I file a patent for an invention", "why": "Off topic"}
+  ]
+}
