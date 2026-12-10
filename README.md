@@ -654,8 +654,8 @@ for (final hit in result.hits) {
   `HybridMerge.vectorLimit`) is merged by reciprocal rank fusion:
   `1 / (k + text rank) + vectorWeight / (k + vector rank)`, a page both found
   counted once. When `Retriever.pages` finds at least 5 pages (records do not
-  count), the top `protectTop` text hits stay above every page only vectors
-  found. `minMargin` drops vector hits that do not beat the median of the
+  count), the top `protectTop` text hits keep their text ranks, so no page
+  vectors found or raised can pass them. `minMargin` drops vector hits that do not beat the median of the
   query's top vector hits by that much, and the remaining vector hits are
   ranked again from 1. After the window, text continues in its own order,
   skipping pages already shown.

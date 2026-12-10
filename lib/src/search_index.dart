@@ -167,7 +167,7 @@ final class SearchIndexResult {
 /// page in the window scores
 /// `1 / (k + text rank) + vectorWeight / (k + vector rank)`, counting a
 /// page both found once. When [Retriever.pages] found at least 5 pages, the
-/// top [protectTop] text hits stay above every page only vectors found;
+/// top [protectTop] text hits keep their text ranks, above every other hit;
 /// records do not count toward the 5. After the window, text hits continue
 /// in their own order with their retrievers' scores, skipping pages already
 /// shown; see [SearchIndexHit.score].
@@ -188,8 +188,9 @@ final class HybridMerge {
   /// The weight of a vector rank against a text rank.
   final double vectorWeight;
 
-  /// The number of top text hits that pages only vectors found cannot pass,
-  /// when [Retriever.pages] found at least 5 pages.
+  /// The number of top text hits that keep their text ranks, when
+  /// [Retriever.pages] found at least 5 pages. No other hit, whether vectors
+  /// found it alone or also raised it, can pass them.
   final int protectTop;
 
   /// The number of vector hits merged.
@@ -440,15 +441,10 @@ final class SearchIndex {
         return (vectorRank[a] ?? unranked) - (vectorRank[b] ?? unranked);
       });
 
-    // The guard: no vector-only page above the protected text hits.
-    if (pageTotal >= 5 && merge.protectTop > 0 && text.isNotEmpty) {
-      final protect = {for (final h in text.take(merge.protectTop)) h.id};
-      final head = ids.take(ids.lastIndexWhere(protect.contains) + 1);
-      ids = [
-        ...head.where((id) => !vectorOnly.containsKey(id)),
-        ...head.where(vectorOnly.containsKey),
-        ...ids.skip(head.length),
-      ];
+    // The guard: the protected text hits keep their text ranks.
+    if (pageTotal >= 5 && merge.protectTop > 0) {
+      final protect = [for (final h in text.take(merge.protectTop)) h.id];
+      ids = [...protect, ...ids.where((id) => !protect.contains(id))];
     }
 
     final vectorOnlyByGroup = <String, int>{};
