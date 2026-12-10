@@ -630,6 +630,66 @@ void _withVectors() {
     expect(r.hits.first.vectorOnly, isTrue);
   });
 
+  test('only page hits count toward the guard: 5 record hits and 2 pages '
+      'let vector-only pages lead', () {
+    pages.replaceGroup('g', [
+      DiskPage(1, const {'text': 'fear'}),
+      DiskPage(2, const {'text': 'fear word'}),
+    ]);
+    vectors.replaceGroup('g', [PageVector(1, off), PageVector(2, off)]);
+    final notes = Searchlight.create(
+      schema: Schema({'body': const TypedField(SchemaType.string)}),
+    );
+    for (var i = 0; i < 5; i++) {
+      notes.insert({'id': 'note-$i', 'body': 'fear note $i'});
+    }
+    final mixed = SearchIndex([
+      Retriever.records(notes),
+      Retriever.pages(pages),
+      Retriever.vectors(vectors),
+    ]);
+    const heavier = HybridMerge(vectorLimit: 3, vectorWeight: 2);
+    final r = mixed.search(fear, vector: q, merge: heavier);
+    expect(r.hits.first.vectorOnly, isTrue);
+  });
+
+  test('paging never ends on an empty page when the text after the window '
+      'holds only pages vectors already showed', () {
+    for (final n in [202, 250]) {
+      pages.replaceGroup('g', [
+        for (var p = 1; p <= n; p++)
+          DiskPage(p, {'text': 'fear ${List.filled(p, 'word').join(' ')}'}),
+      ]);
+      // Text ranks n - 1 and n sit past the 200-hit window; vectors show
+      // them in it, so text paging skips them at the very end.
+      vectors.replaceGroup('g', [
+        for (var p = 1; p <= n; p++) PageVector(p, p >= n - 1 ? q : off),
+      ]);
+      for (final limit in [1, 2, 3, 7, 50, 205, 300]) {
+        final shown = <String>[];
+        SearchIndexCursor? after;
+        do {
+          final r = index.search(
+            fear,
+            vector: q,
+            merge: five,
+            limit: limit,
+            after: after,
+          );
+          expect(
+            r.hits,
+            isNotEmpty,
+            reason: 'n $n, limit $limit, after ${shown.length} hits',
+          );
+          shown.addAll(ids(r));
+          after = r.next;
+        } while (after != null);
+        expect(shown.toSet(), hasLength(n + 3), reason: 'n $n, limit $limit');
+        expect(shown, hasLength(n + 3));
+      }
+    }
+  });
+
   test('the floor drops vector hits under the median plus minMargin', () {
     final r = index.search(
       Query.parse('absent'),

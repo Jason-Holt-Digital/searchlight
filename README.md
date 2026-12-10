@@ -653,11 +653,16 @@ for (final hit in result.hits) {
 - **Merge.** The first window (text ranks 1 to 200, vector ranks 1 to
   `HybridMerge.vectorLimit`) is merged by reciprocal rank fusion:
   `1 / (k + text rank) + vectorWeight / (k + vector rank)`, a page both found
-  counted once. When text finds at least 5 hits, its top `protectTop` stay
-  above every page only vectors found. `minMargin` drops vector hits that do
-  not beat the median of the query's top vector hits by that much. After the
-  window, text continues in its own order, skipping pages already shown.
-- **Hits.** Merged hits carry the merged score. A hit with `vectorOnly` has
+  counted once. When `Retriever.pages` finds at least 5 pages (records do not
+  count), the top `protectTop` text hits stay above every page only vectors
+  found. `minMargin` drops vector hits that do not beat the median of the
+  query's top vector hits by that much, and the remaining vector hits are
+  ranked again from 1. After the window, text continues in its own order,
+  skipping pages already shown.
+- **Hits.** `score` changes meaning where the window ends: hits in the window
+  carry the merged score (a small number such as 0.03), hits after it their
+  retriever's own score. Compare scores only on one side of that edge. A hit
+  with `vectorOnly` has
   `matches` from `Query.ranges` on the page's stored text (from a
   `Retriever.pages` of the same kind), so query words it contains are marked.
 - **Counts.** `countsByGroup` and `countsByKind` count text hits;
@@ -666,8 +671,13 @@ for (final hit in result.hits) {
   reverse (`ArgumentError`). It throws `StateError` once the
   `VectorCollection` changes, or a text store changes while the window is
   being paged.
+- **Rebuilds.** A `VectorCollection` directory written with another
+  `VectorSpec`, or with an unreadable manifest, opens empty with
+  `needsRebuild` true. It stays true across writes and reopens until the
+  indexer has written every group again and calls `finishRebuild()`.
 - Without `vector`, `search` is text only and returns what it returned before.
   An index holds at most one `Retriever.vectors`.
+
 ## Platform Support and Scope
 
 | Feature | Mobile, Desktop, Dart VM | Web (`dart2js` / `dart2wasm`) |

@@ -1,48 +1,234 @@
 {
   "command": "vectors-perf",
-  "date": "2026-12-09T23:05:02.319733Z",
+  "date": "2026-12-10T00:14:41.231352Z",
+  "ref": "c079aa4 (origin/main); lib/src/vectors unchanged since 7649e92 (#49)",
+  "build": "AOT (dart compile exe)",
   "machine": {
     "os": "Version 27.2.1 (Build 26B131)",
     "cores": 10,
     "dart": "3.14.2 (stable) (Tue Dec 1 00:07:37 2026 -0800) on \"macos_arm64\""
   },
-  "groups": 211,
-  "vectors": 10619,
-  "top5Matched": 198,
-  "top5Places": 200,
-  "mismatches": [
+  "loadNote": "load1 is the 1-minute load average at the start of each run; 10 cores",
+  "medianP50Ms": {
+    "openMs": 3.18,
+    "scanMs": 2.669,
+    "scan100kMs": 24.965
+  },
+  "runs": [
     {
-      "query": 23,
-      "rank": 1,
-      "expected": "core-rules-2-0-3-printer-friendly:32",
-      "got": "core-rules-2-0-3-pages:32",
-      "score": 0.8322201248147063
+      "run": 1,
+      "load1": 3.52,
+      "groups": 211,
+      "vectors": 10619,
+      "top5Matched": 198,
+      "top5Places": 200,
+      "mismatches": [
+        {
+          "query": 23,
+          "rank": 1,
+          "expected": "core-rules-2-0-3-printer-friendly:32",
+          "got": "core-rules-2-0-3-pages:32",
+          "score": 0.8322201248147063
+        },
+        {
+          "query": 23,
+          "rank": 2,
+          "expected": "core-rules-2-0-3-pages:32",
+          "got": "core-rules-2-0-3-printer-friendly:32",
+          "score": 0.8322201248147063
+        }
+      ],
+      "writeMs": 687,
+      "openMs": {
+        "p50": 3.158,
+        "p90": 3.271,
+        "max": 3.513,
+        "n": 10.0
+      },
+      "scanMs": {
+        "p50": 2.673,
+        "p90": 2.784,
+        "max": 6.301,
+        "n": 200.0
+      },
+      "scan100kMs": {
+        "p50": 24.965,
+        "p90": 26.224,
+        "max": 30.982,
+        "n": 200.0
+      }
     },
     {
-      "query": 23,
-      "rank": 2,
-      "expected": "core-rules-2-0-3-pages:32",
-      "got": "core-rules-2-0-3-printer-friendly:32",
-      "score": 0.8322201248147063
+      "run": 2,
+      "load1": 3.29,
+      "groups": 211,
+      "vectors": 10619,
+      "top5Matched": 198,
+      "top5Places": 200,
+      "mismatches": [
+        {
+          "query": 23,
+          "rank": 1,
+          "expected": "core-rules-2-0-3-printer-friendly:32",
+          "got": "core-rules-2-0-3-pages:32",
+          "score": 0.8322201248147063
+        },
+        {
+          "query": 23,
+          "rank": 2,
+          "expected": "core-rules-2-0-3-pages:32",
+          "got": "core-rules-2-0-3-printer-friendly:32",
+          "score": 0.8322201248147063
+        }
+      ],
+      "writeMs": 664,
+      "openMs": {
+        "p50": 3.13,
+        "p90": 3.288,
+        "max": 3.426,
+        "n": 10.0
+      },
+      "scanMs": {
+        "p50": 2.666,
+        "p90": 2.693,
+        "max": 2.897,
+        "n": 200.0
+      },
+      "scan100kMs": {
+        "p50": 24.943,
+        "p90": 25.621,
+        "max": 29.69,
+        "n": 200.0
+      }
+    },
+    {
+      "run": 3,
+      "load1": 3.19,
+      "groups": 211,
+      "vectors": 10619,
+      "top5Matched": 198,
+      "top5Places": 200,
+      "mismatches": [
+        {
+          "query": 23,
+          "rank": 1,
+          "expected": "core-rules-2-0-3-printer-friendly:32",
+          "got": "core-rules-2-0-3-pages:32",
+          "score": 0.8322201248147063
+        },
+        {
+          "query": 23,
+          "rank": 2,
+          "expected": "core-rules-2-0-3-pages:32",
+          "got": "core-rules-2-0-3-printer-friendly:32",
+          "score": 0.8322201248147063
+        }
+      ],
+      "writeMs": 694,
+      "openMs": {
+        "p50": 3.301,
+        "p90": 3.556,
+        "max": 3.61,
+        "n": 10.0
+      },
+      "scanMs": {
+        "p50": 2.663,
+        "p90": 2.701,
+        "max": 2.831,
+        "n": 200.0
+      },
+      "scan100kMs": {
+        "p50": 24.882,
+        "p90": 26.174,
+        "max": 36.68,
+        "n": 200.0
+      }
+    },
+    {
+      "run": 4,
+      "load1": 3.23,
+      "groups": 211,
+      "vectors": 10619,
+      "top5Matched": 198,
+      "top5Places": 200,
+      "mismatches": [
+        {
+          "query": 23,
+          "rank": 1,
+          "expected": "core-rules-2-0-3-printer-friendly:32",
+          "got": "core-rules-2-0-3-pages:32",
+          "score": 0.8322201248147063
+        },
+        {
+          "query": 23,
+          "rank": 2,
+          "expected": "core-rules-2-0-3-pages:32",
+          "got": "core-rules-2-0-3-printer-friendly:32",
+          "score": 0.8322201248147063
+        }
+      ],
+      "writeMs": 668,
+      "openMs": {
+        "p50": 3.18,
+        "p90": 3.264,
+        "max": 3.492,
+        "n": 10.0
+      },
+      "scanMs": {
+        "p50": 2.669,
+        "p90": 2.754,
+        "max": 2.884,
+        "n": 200.0
+      },
+      "scan100kMs": {
+        "p50": 25.402,
+        "p90": 26.618,
+        "max": 45.688,
+        "n": 200.0
+      }
+    },
+    {
+      "run": 5,
+      "load1": 3.2,
+      "groups": 211,
+      "vectors": 10619,
+      "top5Matched": 198,
+      "top5Places": 200,
+      "mismatches": [
+        {
+          "query": 23,
+          "rank": 1,
+          "expected": "core-rules-2-0-3-printer-friendly:32",
+          "got": "core-rules-2-0-3-pages:32",
+          "score": 0.8322201248147063
+        },
+        {
+          "query": 23,
+          "rank": 2,
+          "expected": "core-rules-2-0-3-pages:32",
+          "got": "core-rules-2-0-3-printer-friendly:32",
+          "score": 0.8322201248147063
+        }
+      ],
+      "writeMs": 922,
+      "openMs": {
+        "p50": 4.029,
+        "p90": 6.985,
+        "max": 7.935,
+        "n": 10.0
+      },
+      "scanMs": {
+        "p50": 2.702,
+        "p90": 2.797,
+        "max": 4.55,
+        "n": 200.0
+      },
+      "scan100kMs": {
+        "p50": 24.998,
+        "p90": 25.823,
+        "max": 27.456,
+        "n": 200.0
+      }
     }
-  ],
-  "writeMs": 704,
-  "openMs": {
-    "p50": 3.261,
-    "p90": 3.606,
-    "max": 4.999,
-    "n": 10.0
-  },
-  "scanMs": {
-    "p50": 2.684,
-    "p90": 2.721,
-    "max": 3.108,
-    "n": 200.0
-  },
-  "scan100kMs": {
-    "p50": 24.929,
-    "p90": 25.431,
-    "max": 30.159,
-    "n": 200.0
-  }
+  ]
 }

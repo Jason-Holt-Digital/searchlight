@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:searchlight/searchlight.dart';
 
+import '../src/perf.dart' show loadAverage1;
+
 /// Checks and times `VectorCollection` against exported page vectors.
 ///
 ///     dart run tool/searchbench/bin/vectors_perf.dart DIR [OUT.json]
@@ -16,7 +18,9 @@ import 'package:searchlight/searchlight.dart';
 ///
 /// Prints how many of the expected top-5 places match, the time to open
 /// the directory, and the scan time over every page and over 100,000
-/// vectors (the pages plus random unit vectors in extra groups).
+/// vectors (the pages plus random unit vectors in extra groups). Repeats
+/// everything [_runs] times, each from a fresh directory, and records each
+/// run with the 1-minute load average at its start.
 void main(List<String> args) {
   final dir = args.first;
   const spec = VectorSpec(
@@ -44,6 +48,47 @@ void main(List<String> args) {
       PageVector(int.parse(id.substring(cut + 1)), pages[i]),
     );
   }
+  final runs = [
+    for (var run = 1; run <= _runs; run++)
+      {
+        'run': run,
+        'load1': loadAverage1(),
+        ..._run(spec, byBook, ids.length, queries, expected),
+      },
+  ];
+  double median(String key) {
+    final values = [for (final r in runs) (r[key]! as Map)['p50'] as double]
+      ..sort();
+    return values[values.length ~/ 2];
+  }
+
+  final report = {
+    'command': 'vectors-perf',
+    'date': DateTime.now().toUtc().toIso8601String(),
+    'machine': {
+      'os': Platform.operatingSystemVersion,
+      'cores': Platform.numberOfProcessors,
+      'dart': Platform.version,
+    },
+    'medianP50Ms': {
+      for (final key in ['openMs', 'scanMs', 'scan100kMs']) key: median(key),
+    },
+    'runs': runs,
+  };
+  final json = const JsonEncoder.withIndent('  ').convert(report);
+  if (args.length > 1) File(args[1]).writeAsStringSync('$json\n');
+  stdout.writeln(json);
+}
+
+const _runs = 5;
+
+Map<String, Object> _run(
+  VectorSpec spec,
+  Map<String, List<PageVector>> byBook,
+  int vectors,
+  List<Float32List> queries,
+  List<List<String>> expected,
+) {
   final tmp = Directory.systemTemp.createTempSync('vectors_perf');
   try {
     final writer = VectorCollection.open(tmp.path, spec: spec);
@@ -91,7 +136,7 @@ void main(List<String> args) {
     final memory = VectorCollection.memory(spec: spec);
     byBook.forEach(memory.replaceGroup);
     final random = math.Random(1);
-    final extra = 100000 - ids.length;
+    final extra = 100000 - vectors;
     for (var g = 0; g * 1000 < extra; g++) {
       memory.replaceGroup('extra-$g', [
         for (var p = 0; p < math.min(1000, extra - g * 1000); p++)
@@ -99,16 +144,9 @@ void main(List<String> args) {
       ]);
     }
 
-    final report = {
-      'command': 'vectors-perf',
-      'date': DateTime.now().toUtc().toIso8601String(),
-      'machine': {
-        'os': Platform.operatingSystemVersion,
-        'cores': Platform.numberOfProcessors,
-        'dart': Platform.version,
-      },
+    return {
       'groups': store.groups.length,
-      'vectors': ids.length,
+      'vectors': vectors,
       'top5Matched': matched,
       'top5Places': queries.length * 5,
       'mismatches': mismatches,
@@ -117,9 +155,6 @@ void main(List<String> args) {
       'scanMs': _scan(store, queries),
       'scan100kMs': _scan(memory, queries),
     };
-    final json = const JsonEncoder.withIndent('  ').convert(report);
-    if (args.length > 1) File(args[1]).writeAsStringSync('$json\n');
-    stdout.writeln(json);
   } finally {
     tmp.deleteSync(recursive: true);
   }

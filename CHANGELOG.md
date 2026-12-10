@@ -13,7 +13,7 @@ All notable changes to this project will be documented in this file.
   damaged files dropped with `needsRebuild`); `VectorCollection.memory`
   works on every platform. `VectorSpec` records the model, tokenizer,
   runtime and settings, and a directory written with another spec opens
-  empty.
+  empty, with `needsRebuild` true until `finishRebuild`.
 - `Retriever.vectors`, and `SearchIndex.search(vector:, merge:)`: with a
   query vector, text hits and vector hits are merged by reciprocal rank
   fusion over a first window, with `HybridMerge`'s guard that keeps text's
@@ -22,7 +22,8 @@ All notable changes to this project will be documented in this file.
   a vector, `search` returns exactly what it did before.
 - `DiskCollection.pageNumbers(group)` and `DiskCollection.readPages(group,
   pages)`: list a group's stored pages and read many pages' stored text,
-  opening each segment file once.
+  opening each segment file once. Both have bodies in `DiskCollection`, so a
+  subclass written for 0.4.0 still compiles.
 
 ## [0.4.1] - 2026-12-09
 

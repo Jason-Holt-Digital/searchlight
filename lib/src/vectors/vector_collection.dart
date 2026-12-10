@@ -187,7 +187,8 @@ final class VectorHit {
 ///
 /// A damaged or missing vector file does not throw: its batch is dropped
 /// and [needsRebuild] turns true. A directory written with another spec or
-/// file format opens empty, with [needsRebuild] true.
+/// file format opens empty, with [needsRebuild] true until
+/// [finishRebuild].
 abstract base class VectorCollection {
   /// Only this library's implementations extend this class.
   @internal
@@ -200,7 +201,8 @@ abstract base class VectorCollection {
     }
   }
 
-  /// A collection held only in memory. Works on every platform.
+  /// A collection held only in memory. Works on every platform. It never
+  /// loses vectors, so its [needsRebuild] is always false.
   factory VectorCollection.memory({required VectorSpec spec}) =
       _MemoryVectorCollection;
 
@@ -213,12 +215,20 @@ abstract base class VectorCollection {
   /// What produced the vectors.
   final VectorSpec spec;
 
-  /// Whether the collection lacks vectors it was given: the stored files
-  /// had another [VectorSpec] or format, or a file turned out damaged or
-  /// missing. A dropped file costs its group that batch, or all its vectors
-  /// when the group was complete. This stays true until each such group is
-  /// replaced, removed, or given its dropped batches again; until then
-  /// [finishGroup] leaves the group incomplete.
+  /// Whether the collection lacks vectors it was given, for one of two
+  /// reasons:
+  ///
+  /// - The stored files had another [VectorSpec] or format, or the manifest
+  ///   was unreadable, so the collection opened empty. Only the caller knows
+  ///   which groups it must write again, so this stays true, across writes
+  ///   and reopens, until the caller calls [finishRebuild].
+  /// - A file turned out damaged or missing. A dropped file costs its group
+  ///   that batch, or all its vectors when the group was complete. This
+  ///   clears by itself once each such group is replaced, removed, or given
+  ///   its dropped batches again; until then [finishGroup] leaves the group
+  ///   incomplete.
+  ///
+  /// Always false for [VectorCollection.memory].
   bool get needsRebuild;
 
   /// Every group, by id. Unmodifiable.
@@ -247,6 +257,13 @@ abstract base class VectorCollection {
   ///
   /// Throws [StateError] when the collection has no such group.
   void finishGroup(String group);
+
+  /// Records that every group has been written again after the collection
+  /// opened empty (see [needsRebuild]). Call it once the indexer has
+  /// replaced or finished every group it holds; it clears [needsRebuild]
+  /// unless a damaged file still costs a group vectors. Does nothing when
+  /// no such rebuild is pending.
+  void finishRebuild();
 
   /// Replaces everything in [group] with [vectors], marked complete.
   ///
@@ -641,6 +658,9 @@ final class _MemoryVectorCollection extends VectorCollection {
       _set(g);
     }
   }
+
+  @override
+  void finishRebuild() {}
 
   @override
   void replaceGroup(String group, List<PageVector> vectors) => _set(

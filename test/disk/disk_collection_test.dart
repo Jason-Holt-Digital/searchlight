@@ -879,6 +879,23 @@ void main() {
         expect(DiskCollection.open(dir).needsRebuild, isFalse);
       });
 
+      test('readPages and pageNumbers with a stale manifest reread it when '
+          'a writer swept the file', () {
+        DiskCollection.open(dir).replaceGroup('a', [page(1, 'dragon')]);
+        final readers = [DiskCollection.open(dir), DiskCollection.open(dir)];
+        DiskCollection.open(dir).replaceGroup('a', [page(2, 'red dragon')]);
+
+        final before = debugReaderRetries;
+        expect(readers[0].readPages('a', [1, 2]), {
+          2: {'text': 'red dragon', 'alt': ''},
+        });
+        expect(readers[1].pageNumbers('a'), [2]);
+        expect(debugReaderRetries, before + 2);
+        for (final r in readers) {
+          expect(r.needsRebuild, isFalse);
+        }
+      });
+
       for (final damaged in [0, 1, 2]) {
         test('finishGroup over postings of batch $damaged of 3 damaged in the '
             'merge drops only that batch', () {
@@ -958,6 +975,30 @@ void main() {
           expect(foundSet(reopened, 'dragon'), {('b', 1), ('a', 1)});
         });
 
+        test('readPages and pageNumbers over a $name batch drop it, like '
+            'pageText', () {
+          DiskCollection.open(dir)
+            ..putBatch('a', 0, [page(1, 'dragon zero')])
+            ..putBatch('a', 1, [page(2, 'dragon one')]);
+          hurt(segmentOf('a', 0));
+
+          final c = DiskCollection.open(dir);
+          expect(c.readPages('a', [1, 2]), {
+            2: {'text': 'dragon one', 'alt': ''},
+          });
+          expect(c.needsRebuild, isTrue);
+          expect(c.pageNumbers('a'), [2]);
+          expect(c.groups['a']!.batches, [1]);
+          final reopened = DiskCollection.open(dir);
+          expect(reopened.needsRebuild, isTrue);
+          expect(reopened.groups['a']!.batches, [1]);
+
+          final fresh = DiskCollection.open(dir);
+          hurt(segmentOf('a', 1));
+          expect(fresh.pageNumbers('a'), isEmpty);
+          expect(fresh.groups['a']!.batches, isEmpty);
+        });
+
         test('a search over a $name group keeps the other groups', () {
           DiskCollection.open(dir)
             ..replaceGroup('a', [page(1, 'dragon')])
@@ -980,6 +1021,16 @@ void main() {
         });
       }
     });
+  });
+
+  test('a subclass written for 0.4.0 compiles and reads pages through '
+      'pageText', () {
+    final c = _OnlyPageText();
+    expect(c.readPages('g', [3, 2, 2, 1]), {
+      1: {'text': 'one'},
+      2: {'text': 'two'},
+    });
+    expect(() => c.pageNumbers('g'), throwsUnsupportedError);
   });
 
   group('format', () {
@@ -1171,6 +1222,41 @@ String _snapshot(DiskCollection c) {
         '$q ${h.group} ${h.page} ${h.score} ${h.matches}',
   ];
   return [...groups, ...hits].join('\n');
+}
+
+// Overrides only the members DiskCollection had in 0.4.0.
+final class _OnlyPageText extends DiskCollection {
+  _OnlyPageText() : super.internal();
+
+  @override
+  String get directory => '';
+  @override
+  bool get needsRebuild => false;
+  @override
+  Map<String, DiskGroup> get groups => const {};
+  @override
+  void refresh() {}
+  @override
+  void putBatch(String group, int batch, List<DiskPage> pages) {}
+  @override
+  void finishGroup(String group) {}
+  @override
+  void replaceGroup(String group, List<DiskPage> pages) {}
+  @override
+  void removeGroup(String group) {}
+  @override
+  Map<String, String>? pageText(String group, int page) => switch (page) {
+    1 => const {'text': 'one'},
+    2 => const {'text': 'two'},
+    _ => null,
+  };
+  @override
+  DiskSearchResult search(
+    Query query, {
+    Set<String>? groups,
+    int limit = 50,
+    DiskCursor? after,
+  }) => throw UnimplementedError();
 }
 
 final class _Crash implements Exception {}
