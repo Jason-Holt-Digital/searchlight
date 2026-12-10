@@ -155,6 +155,13 @@ most 80 MB. Times use the median round and memory the worst round. `--baseline` 
 median in an earlier report. Run it from a compiled executable: that is
 what apps ship, and `dart run` adds JIT warm-up to every step.
 
+The V-1 baseline ran on a MacBook Pro (12 cores, 32 GB) at commit
+`47cadf683e9d28a56f17887005241f940fddb82a`, 5 rounds per corpus, engines
+`searchlight,fts5,disk`: `v1-private-perf-2026-12-10.json` (229 books,
+1-minute load 1.44 to 2.87) and `v1-public-perf-2026-12-10.json` (1-minute
+load 1.99 to 2.96). Both say `OK`. Memory numbers differ by machine; SL-3's
+gates were measured on the Mac mini.
+
 ### records_perf
 
 ```bash
