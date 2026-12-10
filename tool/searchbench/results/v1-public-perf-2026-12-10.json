@@ -1,0 +1,2939 @@
+{
+  "command": "perf",
+  "date": "2026-12-10T01:14:38.112289Z",
+  "corpus": "public",
+  "machine": {
+    "os": "Version 27.2.1 (Build 26B131)",
+    "cores": 12,
+    "dart": "3.14.2 (stable) (Tue Dec 1 00:07:37 2026 -0800) on \"macos_arm64\""
+  },
+  "rounds": 5,
+  "loads1": [
+    1.99,
+    2.66,
+    2.66,
+    2.53,
+    2.53,
+    2.53,
+    2.64,
+    2.51,
+    2.5,
+    2.5,
+    2.79,
+    2.79,
+    2.79,
+    2.79,
+    2.96
+  ],
+  "verdict": "OK",
+  "verdictRule": "INCONCLUSIVE when any 1-minute load average > cores",
+  "summary": {
+    "searchlight": {
+      "build.loadMs": {
+        "median": 79.926,
+        "min": 78.68,
+        "max": 83.979
+      },
+      "build.books": {
+        "median": 2.0,
+        "min": 2.0,
+        "max": 2.0
+      },
+      "build.pages": {
+        "median": 591.0,
+        "min": 591.0,
+        "max": 591.0
+      },
+      "build.indexMs": {
+        "median": 606.748,
+        "min": 594.051,
+        "max": 767.47
+      },
+      "build.saveMs": {
+        "median": 7658.315,
+        "min": 7504.165,
+        "max": 7740.225
+      },
+      "build.diskBytes": {
+        "median": 7528688.0,
+        "min": 7528688.0,
+        "max": 7528688.0
+      },
+      "build.maxRssMb": {
+        "median": 207.1,
+        "min": 206.4,
+        "max": 208.9
+      },
+      "query.openMs": {
+        "median": 735.62,
+        "min": 713.692,
+        "max": 782.153
+      },
+      "query.rssAfterOpenMb": {
+        "median": 126.7,
+        "min": 124.6,
+        "max": 146.8
+      },
+      "query.openAndFirstQueryMs": {
+        "median": 760.344,
+        "min": 738.363,
+        "max": 807.057
+      },
+      "query.rssAfterQueriesMb": {
+        "median": 109.6,
+        "min": 109.2,
+        "max": 140.5
+      },
+      "query.maxRssMb": {
+        "median": 250.1,
+        "min": 250.0,
+        "max": 250.2
+      },
+      "update.bookPages": {
+        "median": 403.0,
+        "min": 403.0,
+        "max": 403.0
+      },
+      "update.removeMs": {
+        "median": 752.255,
+        "min": 750.18,
+        "max": 770.047
+      },
+      "update.removeSaveMs": {
+        "median": 185.104,
+        "min": 181.754,
+        "max": 189.009
+      },
+      "update.addMs": {
+        "median": 442.335,
+        "min": 434.493,
+        "max": 448.479
+      },
+      "update.addSaveMs": {
+        "median": 7744.2,
+        "min": 7611.831,
+        "max": 7821.208
+      },
+      "update.maxRssMb": {
+        "median": 266.9,
+        "min": 266.9,
+        "max": 267.0
+      },
+      "query.p50OfQueryMediansMs": 19.3505,
+      "query.slowestQueryMedianMs": 487.05,
+      "query.perQueryMedianMs": {
+        "fireball": 18.869,
+        "\"magic missile\"": 18.151,
+        "dragon": 56.068,
+        "initiative": 29.781,
+        "grid-based": 0.006,
+        "hit points": 245.975,
+        "stres": 32.483,
+        "fear": 23.414,
+        "chaos factor": 0.007,
+        "d12": 2.584,
+        "spells": 265.525,
+        "advantage": 193.403,
+        "the": 487.05,
+        "ring": 19.832,
+        "elves": 23.397,
+        "travel": 48.094,
+        "combat rounds": 11.556,
+        "random table": 12.189,
+        "gra": 158.587,
+        "mythic": 1.814,
+        "fire ball": 7.772,
+        "jeremie": 1.572,
+        "Jérémie": 1.573,
+        "d12+": 2.59,
+        "event-based": 3.988,
+        "based": 70.513
+      },
+      "query.perQueryFirstMs": {
+        "fireball": 24.724,
+        "\"magic missile\"": 18.151,
+        "dragon": 56.61,
+        "initiative": 30.283,
+        "grid-based": 0.019,
+        "hit points": 246.861,
+        "stres": 33.018,
+        "fear": 23.555,
+        "chaos factor": 0.016,
+        "d12": 2.624,
+        "spells": 262.89,
+        "advantage": 195.268,
+        "the": 488.742,
+        "ring": 19.635,
+        "elves": 24.002,
+        "travel": 47.669,
+        "combat rounds": 11.556,
+        "random table": 12.329,
+        "gra": 158.587,
+        "mythic": 1.771,
+        "fire ball": 7.772,
+        "jeremie": 1.578,
+        "Jérémie": 1.578,
+        "d12+": 2.592,
+        "event-based": 4.11,
+        "based": 70.823
+      },
+      "peakRssMb": 267.0
+    },
+    "fts5": {
+      "build.loadMs": {
+        "median": 79.229,
+        "min": 78.652,
+        "max": 80.482
+      },
+      "build.books": {
+        "median": 2.0,
+        "min": 2.0,
+        "max": 2.0
+      },
+      "build.pages": {
+        "median": 591.0,
+        "min": 591.0,
+        "max": 591.0
+      },
+      "build.indexMs": {
+        "median": 156.894,
+        "min": 154.693,
+        "max": 159.017
+      },
+      "build.saveMs": {
+        "median": 3.386,
+        "min": 2.814,
+        "max": 3.948
+      },
+      "build.diskBytes": {
+        "median": 4800512.0,
+        "min": 4800512.0,
+        "max": 4800512.0
+      },
+      "build.maxRssMb": {
+        "median": 75.1,
+        "min": 75.0,
+        "max": 75.5
+      },
+      "query.openMs": {
+        "median": 1.523,
+        "min": 1.478,
+        "max": 1.593
+      },
+      "query.rssAfterOpenMb": {
+        "median": 19.6,
+        "min": 19.6,
+        "max": 19.6
+      },
+      "query.openAndFirstQueryMs": {
+        "median": 3.137,
+        "min": 3.089,
+        "max": 3.287
+      },
+      "query.rssAfterQueriesMb": {
+        "median": 26.4,
+        "min": 26.3,
+        "max": 26.4
+      },
+      "query.maxRssMb": {
+        "median": 26.4,
+        "min": 26.4,
+        "max": 26.5
+      },
+      "update.bookPages": {
+        "median": 403.0,
+        "min": 403.0,
+        "max": 403.0
+      },
+      "update.removeMs": {
+        "median": 30.998,
+        "min": 30.627,
+        "max": 31.432
+      },
+      "update.removeSaveMs": {
+        "median": 4.017,
+        "min": 3.159,
+        "max": 4.073
+      },
+      "update.addMs": {
+        "median": 128.68,
+        "min": 126.917,
+        "max": 129.781
+      },
+      "update.addSaveMs": {
+        "median": 2.075,
+        "min": 1.946,
+        "max": 2.703
+      },
+      "update.maxRssMb": {
+        "median": 72.3,
+        "min": 72.1,
+        "max": 72.3
+      },
+      "query.p50OfQueryMediansMs": 1.0274999999999999,
+      "query.slowestQueryMedianMs": 6.291,
+      "query.perQueryMedianMs": {
+        "fireball": 0.998,
+        "\"magic missile\"": 1.002,
+        "dragon": 2.589,
+        "initiative": 1.615,
+        "grid-based": 0.115,
+        "hit points": 5.443,
+        "stres": 2.512,
+        "fear": 1.307,
+        "chaos factor": 0.069,
+        "d12": 0.166,
+        "spells": 6.291,
+        "advantage": 2.787,
+        "the": 6.133,
+        "ring": 1.053,
+        "elves": 1.196,
+        "travel": 2.411,
+        "combat rounds": 0.678,
+        "random table": 0.471,
+        "gra": 4.239,
+        "mythic": 0.153,
+        "fire ball": 0.489,
+        "jeremie": 0.146,
+        "Jérémie": 0.137,
+        "d12+": 0.165,
+        "event-based": 0.513,
+        "based": 2.633
+      },
+      "query.perQueryFirstMs": {
+        "fireball": 1.614,
+        "\"magic missile\"": 1.05,
+        "dragon": 2.669,
+        "initiative": 1.667,
+        "grid-based": 0.148,
+        "hit points": 5.681,
+        "stres": 2.638,
+        "fear": 1.333,
+        "chaos factor": 0.087,
+        "d12": 0.191,
+        "spells": 6.372,
+        "advantage": 2.849,
+        "the": 6.219,
+        "ring": 1.106,
+        "elves": 1.208,
+        "travel": 2.433,
+        "combat rounds": 0.708,
+        "random table": 0.5,
+        "gra": 4.251,
+        "mythic": 0.182,
+        "fire ball": 0.518,
+        "jeremie": 0.163,
+        "Jérémie": 0.139,
+        "d12+": 0.183,
+        "event-based": 0.542,
+        "based": 2.643
+      },
+      "peakRssMb": 75.5
+    },
+    "disk": {
+      "build.loadMs": {
+        "median": 79.532,
+        "min": 78.683,
+        "max": 80.902
+      },
+      "build.books": {
+        "median": 2.0,
+        "min": 2.0,
+        "max": 2.0
+      },
+      "build.pages": {
+        "median": 591.0,
+        "min": 591.0,
+        "max": 591.0
+      },
+      "build.indexMs": {
+        "median": 528.623,
+        "min": 521.452,
+        "max": 547.153
+      },
+      "build.saveMs": {
+        "median": 0.009,
+        "min": 0.008,
+        "max": 0.009
+      },
+      "build.diskBytes": {
+        "median": 3870673.0,
+        "min": 3870673.0,
+        "max": 3870673.0
+      },
+      "build.maxRssMb": {
+        "median": 84.5,
+        "min": 84.3,
+        "max": 84.5
+      },
+      "query.openMs": {
+        "median": 0.15,
+        "min": 0.146,
+        "max": 0.167
+      },
+      "query.rssAfterOpenMb": {
+        "median": 19.4,
+        "min": 19.3,
+        "max": 19.4
+      },
+      "query.openAndFirstQueryMs": {
+        "median": 1.672,
+        "min": 1.6569999999999998,
+        "max": 1.837
+      },
+      "query.rssAfterQueriesMb": {
+        "median": 25.3,
+        "min": 25.3,
+        "max": 25.4
+      },
+      "query.maxRssMb": {
+        "median": 25.3,
+        "min": 25.3,
+        "max": 25.4
+      },
+      "update.bookPages": {
+        "median": 403.0,
+        "min": 403.0,
+        "max": 403.0
+      },
+      "update.removeMs": {
+        "median": 1.037,
+        "min": 0.993,
+        "max": 1.041
+      },
+      "update.removeSaveMs": {
+        "median": 0.005,
+        "min": 0.005,
+        "max": 0.006
+      },
+      "update.addMs": {
+        "median": 390.216,
+        "min": 387.449,
+        "max": 397.601
+      },
+      "update.addSaveMs": {
+        "median": 0.002,
+        "min": 0.002,
+        "max": 0.006
+      },
+      "update.maxRssMb": {
+        "median": 77.9,
+        "min": 77.9,
+        "max": 77.9
+      },
+      "query.p50OfQueryMediansMs": 0.1005,
+      "query.slowestQueryMedianMs": 0.984,
+      "query.perQueryMedianMs": {
+        "fireball": 0.064,
+        "\"magic missile\"": 0.142,
+        "dragon": 0.207,
+        "initiative": 0.099,
+        "grid-based": 0.028,
+        "hit points": 0.526,
+        "stres": 0.126,
+        "fear": 0.102,
+        "chaos factor": 0.043,
+        "d12": 0.036,
+        "spells": 0.521,
+        "advantage": 0.216,
+        "the": 0.984,
+        "ring": 0.097,
+        "elves": 0.076,
+        "travel": 0.115,
+        "combat rounds": 0.088,
+        "random table": 0.102,
+        "gra": 0.378,
+        "mythic": 0.066,
+        "fire ball": 0.115,
+        "jeremie": 0.036,
+        "Jérémie": 0.036,
+        "d12+": 0.037,
+        "event-based": 0.078,
+        "based": 0.125
+      },
+      "query.perQueryFirstMs": {
+        "fireball": 1.522,
+        "\"magic missile\"": 0.169,
+        "dragon": 0.207,
+        "initiative": 0.119,
+        "grid-based": 0.045,
+        "hit points": 0.597,
+        "stres": 0.13,
+        "fear": 0.106,
+        "chaos factor": 0.048,
+        "d12": 0.039,
+        "spells": 0.521,
+        "advantage": 0.244,
+        "the": 0.957,
+        "ring": 0.104,
+        "elves": 0.082,
+        "travel": 0.135,
+        "combat rounds": 0.096,
+        "random table": 0.109,
+        "gra": 0.392,
+        "mythic": 0.068,
+        "fire ball": 0.13,
+        "jeremie": 0.038,
+        "Jérémie": 0.881,
+        "d12+": 0.578,
+        "event-based": 0.094,
+        "based": 0.409
+      },
+      "peakRssMb": 84.5
+    }
+  },
+  "gates": {
+    "openAndFirstQueryMs": {
+      "value": 1.672,
+      "limit": 100.0,
+      "pass": true
+    },
+    "allBooksQueryP50Ms": {
+      "value": 0.1005,
+      "limit": 1.0274999999999999,
+      "pass": true
+    },
+    "rssAfterQueriesMb": {
+      "value": 25.4,
+      "limit": 60.0,
+      "pass": true
+    }
+  },
+  "p50VsFirstEngineMs": {
+    "searchlight": 0.0,
+    "fts5": -18.323,
+    "disk": -19.25
+  },
+  "runs": [
+    {
+      "round": 1,
+      "engine": "searchlight",
+      "load1": 1.99,
+      "build": {
+        "loadMs": 83.79,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 594.496,
+        "saveMs": 7740.225,
+        "diskBytes": 7528688,
+        "maxRssMb": 206.4
+      },
+      "query": {
+        "openMs": 721.963,
+        "rssAfterOpenMb": 124.6,
+        "openAndFirstQueryMs": 746.281,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 24.318,
+            "medianMs": 18.534
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 17.79,
+            "medianMs": 17.441
+          },
+          {
+            "q": "dragon",
+            "firstMs": 56.129,
+            "medianMs": 54.928
+          },
+          {
+            "q": "initiative",
+            "firstMs": 29.905,
+            "medianMs": 29.465
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.03,
+            "medianMs": 0.006
+          },
+          {
+            "q": "hit points",
+            "firstMs": 243.556,
+            "medianMs": 241.392
+          },
+          {
+            "q": "stres",
+            "firstMs": 33.018,
+            "medianMs": 32.451
+          },
+          {
+            "q": "fear",
+            "firstMs": 23.409,
+            "medianMs": 23.307
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.015,
+            "medianMs": 0.007
+          },
+          {
+            "q": "d12",
+            "firstMs": 2.594,
+            "medianMs": 2.581
+          },
+          {
+            "q": "spells",
+            "firstMs": 260.49,
+            "medianMs": 260.49
+          },
+          {
+            "q": "advantage",
+            "firstMs": 195.268,
+            "medianMs": 190.795
+          },
+          {
+            "q": "the",
+            "firstMs": 483.955,
+            "medianMs": 477.303
+          },
+          {
+            "q": "ring",
+            "firstMs": 19.576,
+            "medianMs": 19.513
+          },
+          {
+            "q": "elves",
+            "firstMs": 23.64,
+            "medianMs": 23.093
+          },
+          {
+            "q": "travel",
+            "firstMs": 47.015,
+            "medianMs": 46.781
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 11.281,
+            "medianMs": 11.223
+          },
+          {
+            "q": "random table",
+            "firstMs": 12.102,
+            "medianMs": 12.034
+          },
+          {
+            "q": "gra",
+            "firstMs": 158.281,
+            "medianMs": 158.281
+          },
+          {
+            "q": "mythic",
+            "firstMs": 1.759,
+            "medianMs": 1.745
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 7.753,
+            "medianMs": 7.741
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 1.578,
+            "medianMs": 1.564
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 1.573,
+            "medianMs": 1.555
+          },
+          {
+            "q": "d12+",
+            "firstMs": 2.59,
+            "medianMs": 2.59
+          },
+          {
+            "q": "event-based",
+            "firstMs": 4.103,
+            "medianMs": 3.956
+          },
+          {
+            "q": "based",
+            "firstMs": 70.46,
+            "medianMs": 70.296
+          }
+        ],
+        "rssAfterQueriesMb": 109.6,
+        "maxRssMb": 250.0
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 752.255,
+        "removeSaveMs": 185.104,
+        "addMs": 443.516,
+        "addSaveMs": 7611.831,
+        "maxRssMb": 266.9
+      }
+    },
+    {
+      "round": 1,
+      "engine": "fts5",
+      "load1": 2.66,
+      "build": {
+        "loadMs": 78.67,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 159.017,
+        "saveMs": 3.948,
+        "diskBytes": 4800512,
+        "maxRssMb": 75.0
+      },
+      "query": {
+        "openMs": 1.478,
+        "rssAfterOpenMb": 19.6,
+        "openAndFirstQueryMs": 3.089,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.611,
+            "medianMs": 0.998
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 1.074,
+            "medianMs": 0.996
+          },
+          {
+            "q": "dragon",
+            "firstMs": 2.667,
+            "medianMs": 2.58
+          },
+          {
+            "q": "initiative",
+            "firstMs": 1.663,
+            "medianMs": 1.612
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.148,
+            "medianMs": 0.116
+          },
+          {
+            "q": "hit points",
+            "firstMs": 5.622,
+            "medianMs": 5.413
+          },
+          {
+            "q": "stres",
+            "firstMs": 2.615,
+            "medianMs": 2.504
+          },
+          {
+            "q": "fear",
+            "firstMs": 1.329,
+            "medianMs": 1.306
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.086,
+            "medianMs": 0.067
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.189,
+            "medianMs": 0.163
+          },
+          {
+            "q": "spells",
+            "firstMs": 6.372,
+            "medianMs": 6.3
+          },
+          {
+            "q": "advantage",
+            "firstMs": 2.842,
+            "medianMs": 2.776
+          },
+          {
+            "q": "the",
+            "firstMs": 6.265,
+            "medianMs": 6.156
+          },
+          {
+            "q": "ring",
+            "firstMs": 1.078,
+            "medianMs": 1.048
+          },
+          {
+            "q": "elves",
+            "firstMs": 1.205,
+            "medianMs": 1.194
+          },
+          {
+            "q": "travel",
+            "firstMs": 2.446,
+            "medianMs": 2.42
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.695,
+            "medianMs": 0.676
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.507,
+            "medianMs": 0.466
+          },
+          {
+            "q": "gra",
+            "firstMs": 4.242,
+            "medianMs": 4.218
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.181,
+            "medianMs": 0.153
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.51,
+            "medianMs": 0.484
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.162,
+            "medianMs": 0.146
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.14,
+            "medianMs": 0.136
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.182,
+            "medianMs": 0.165
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.543,
+            "medianMs": 0.51
+          },
+          {
+            "q": "based",
+            "firstMs": 2.632,
+            "medianMs": 2.633
+          }
+        ],
+        "rssAfterQueriesMb": 26.3,
+        "maxRssMb": 26.4
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 31.233,
+        "removeSaveMs": 4.037,
+        "addMs": 129.781,
+        "addSaveMs": 1.962,
+        "maxRssMb": 72.1
+      }
+    },
+    {
+      "round": 1,
+      "engine": "disk",
+      "load1": 2.66,
+      "build": {
+        "loadMs": 78.683,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 525.51,
+        "saveMs": 0.008,
+        "diskBytes": 3870673,
+        "maxRssMb": 84.5
+      },
+      "query": {
+        "openMs": 0.152,
+        "rssAfterOpenMb": 19.3,
+        "openAndFirstQueryMs": 1.6749999999999998,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.523,
+            "medianMs": 0.064
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 0.165,
+            "medianMs": 0.142
+          },
+          {
+            "q": "dragon",
+            "firstMs": 0.207,
+            "medianMs": 0.207
+          },
+          {
+            "q": "initiative",
+            "firstMs": 0.119,
+            "medianMs": 0.099
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.045,
+            "medianMs": 0.028
+          },
+          {
+            "q": "hit points",
+            "firstMs": 0.599,
+            "medianMs": 0.526
+          },
+          {
+            "q": "stres",
+            "firstMs": 0.13,
+            "medianMs": 0.119
+          },
+          {
+            "q": "fear",
+            "firstMs": 0.105,
+            "medianMs": 0.1
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.048,
+            "medianMs": 0.043
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.039,
+            "medianMs": 0.036
+          },
+          {
+            "q": "spells",
+            "firstMs": 0.527,
+            "medianMs": 0.527
+          },
+          {
+            "q": "advantage",
+            "firstMs": 0.228,
+            "medianMs": 0.208
+          },
+          {
+            "q": "the",
+            "firstMs": 0.951,
+            "medianMs": 0.994
+          },
+          {
+            "q": "ring",
+            "firstMs": 0.102,
+            "medianMs": 0.097
+          },
+          {
+            "q": "elves",
+            "firstMs": 0.082,
+            "medianMs": 0.076
+          },
+          {
+            "q": "travel",
+            "firstMs": 0.136,
+            "medianMs": 0.114
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.097,
+            "medianMs": 0.088
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.114,
+            "medianMs": 0.101
+          },
+          {
+            "q": "gra",
+            "firstMs": 0.389,
+            "medianMs": 0.379
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.069,
+            "medianMs": 0.064
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.127,
+            "medianMs": 0.115
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.038,
+            "medianMs": 0.035
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.885,
+            "medianMs": 0.036
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.576,
+            "medianMs": 0.037
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.09,
+            "medianMs": 0.082
+          },
+          {
+            "q": "based",
+            "firstMs": 0.432,
+            "medianMs": 0.126
+          }
+        ],
+        "rssAfterQueriesMb": 25.3,
+        "maxRssMb": 25.3
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 1.037,
+        "removeSaveMs": 0.006,
+        "addMs": 391.224,
+        "addSaveMs": 0.002,
+        "maxRssMb": 77.9
+      }
+    },
+    {
+      "round": 2,
+      "engine": "fts5",
+      "load1": 2.53,
+      "build": {
+        "loadMs": 78.652,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 157.053,
+        "saveMs": 3.549,
+        "diskBytes": 4800512,
+        "maxRssMb": 75.5
+      },
+      "query": {
+        "openMs": 1.593,
+        "rssAfterOpenMb": 19.6,
+        "openAndFirstQueryMs": 3.287,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.694,
+            "medianMs": 1.036
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 1.094,
+            "medianMs": 1.051
+          },
+          {
+            "q": "dragon",
+            "firstMs": 3.312,
+            "medianMs": 2.915
+          },
+          {
+            "q": "initiative",
+            "firstMs": 1.798,
+            "medianMs": 1.698
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.167,
+            "medianMs": 0.117
+          },
+          {
+            "q": "hit points",
+            "firstMs": 5.727,
+            "medianMs": 5.453
+          },
+          {
+            "q": "stres",
+            "firstMs": 2.666,
+            "medianMs": 2.509
+          },
+          {
+            "q": "fear",
+            "firstMs": 1.34,
+            "medianMs": 1.305
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.089,
+            "medianMs": 0.072
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.198,
+            "medianMs": 0.166
+          },
+          {
+            "q": "spells",
+            "firstMs": 6.408,
+            "medianMs": 6.301
+          },
+          {
+            "q": "advantage",
+            "firstMs": 2.862,
+            "medianMs": 2.789
+          },
+          {
+            "q": "the",
+            "firstMs": 6.219,
+            "medianMs": 6.078
+          },
+          {
+            "q": "ring",
+            "firstMs": 1.106,
+            "medianMs": 1.053
+          },
+          {
+            "q": "elves",
+            "firstMs": 1.235,
+            "medianMs": 1.197
+          },
+          {
+            "q": "travel",
+            "firstMs": 2.497,
+            "medianMs": 2.407
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.709,
+            "medianMs": 0.678
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.496,
+            "medianMs": 0.472
+          },
+          {
+            "q": "gra",
+            "firstMs": 4.239,
+            "medianMs": 4.239
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.184,
+            "medianMs": 0.153
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.521,
+            "medianMs": 0.492
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.162,
+            "medianMs": 0.146
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.137,
+            "medianMs": 0.137
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.182,
+            "medianMs": 0.164
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.538,
+            "medianMs": 0.507
+          },
+          {
+            "q": "based",
+            "firstMs": 2.643,
+            "medianMs": 2.632
+          }
+        ],
+        "rssAfterQueriesMb": 26.3,
+        "maxRssMb": 26.4
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 30.998,
+        "removeSaveMs": 4.017,
+        "addMs": 128.68,
+        "addSaveMs": 1.946,
+        "maxRssMb": 72.2
+      }
+    },
+    {
+      "round": 2,
+      "engine": "disk",
+      "load1": 2.53,
+      "build": {
+        "loadMs": 78.847,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 528.623,
+        "saveMs": 0.009,
+        "diskBytes": 3870673,
+        "maxRssMb": 84.3
+      },
+      "query": {
+        "openMs": 0.15,
+        "rssAfterOpenMb": 19.4,
+        "openAndFirstQueryMs": 1.672,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.522,
+            "medianMs": 0.064
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 0.168,
+            "medianMs": 0.136
+          },
+          {
+            "q": "dragon",
+            "firstMs": 0.207,
+            "medianMs": 0.207
+          },
+          {
+            "q": "initiative",
+            "firstMs": 0.116,
+            "medianMs": 0.099
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.047,
+            "medianMs": 0.028
+          },
+          {
+            "q": "hit points",
+            "firstMs": 0.597,
+            "medianMs": 0.506
+          },
+          {
+            "q": "stres",
+            "firstMs": 0.128,
+            "medianMs": 0.128
+          },
+          {
+            "q": "fear",
+            "firstMs": 0.115,
+            "medianMs": 0.102
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.051,
+            "medianMs": 0.043
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.039,
+            "medianMs": 0.037
+          },
+          {
+            "q": "spells",
+            "firstMs": 0.518,
+            "medianMs": 0.518
+          },
+          {
+            "q": "advantage",
+            "firstMs": 0.244,
+            "medianMs": 0.216
+          },
+          {
+            "q": "the",
+            "firstMs": 0.957,
+            "medianMs": 0.98
+          },
+          {
+            "q": "ring",
+            "firstMs": 0.103,
+            "medianMs": 0.096
+          },
+          {
+            "q": "elves",
+            "firstMs": 0.082,
+            "medianMs": 0.075
+          },
+          {
+            "q": "travel",
+            "firstMs": 0.133,
+            "medianMs": 0.118
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.094,
+            "medianMs": 0.087
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.108,
+            "medianMs": 0.101
+          },
+          {
+            "q": "gra",
+            "firstMs": 0.392,
+            "medianMs": 0.373
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.067,
+            "medianMs": 0.066
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.129,
+            "medianMs": 0.116
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.038,
+            "medianMs": 0.036
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.868,
+            "medianMs": 0.036
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.597,
+            "medianMs": 0.037
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.1,
+            "medianMs": 0.078
+          },
+          {
+            "q": "based",
+            "firstMs": 0.409,
+            "medianMs": 0.123
+          }
+        ],
+        "rssAfterQueriesMb": 25.3,
+        "maxRssMb": 25.3
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 1.038,
+        "removeSaveMs": 0.005,
+        "addMs": 390.216,
+        "addSaveMs": 0.002,
+        "maxRssMb": 77.9
+      }
+    },
+    {
+      "round": 2,
+      "engine": "searchlight",
+      "load1": 2.53,
+      "build": {
+        "loadMs": 78.68,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 594.051,
+        "saveMs": 7504.165,
+        "diskBytes": 7528688,
+        "maxRssMb": 208.9
+      },
+      "query": {
+        "openMs": 782.153,
+        "rssAfterOpenMb": 126.7,
+        "openAndFirstQueryMs": 807.057,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 24.904,
+            "medianMs": 19.142
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 18.232,
+            "medianMs": 18.232
+          },
+          {
+            "q": "dragon",
+            "firstMs": 60.147,
+            "medianMs": 56.187
+          },
+          {
+            "q": "initiative",
+            "firstMs": 30.603,
+            "medianMs": 30.444
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.019,
+            "medianMs": 0.006
+          },
+          {
+            "q": "hit points",
+            "firstMs": 252.538,
+            "medianMs": 252.538
+          },
+          {
+            "q": "stres",
+            "firstMs": 33.721,
+            "medianMs": 34.287
+          },
+          {
+            "q": "fear",
+            "firstMs": 24.368,
+            "medianMs": 23.921
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.024,
+            "medianMs": 0.007
+          },
+          {
+            "q": "d12",
+            "firstMs": 2.624,
+            "medianMs": 2.772
+          },
+          {
+            "q": "spells",
+            "firstMs": 267.06,
+            "medianMs": 267.07
+          },
+          {
+            "q": "advantage",
+            "firstMs": 197.63,
+            "medianMs": 194.125
+          },
+          {
+            "q": "the",
+            "firstMs": 494.292,
+            "medianMs": 491.621
+          },
+          {
+            "q": "ring",
+            "firstMs": 19.528,
+            "medianMs": 19.893
+          },
+          {
+            "q": "elves",
+            "firstMs": 24.208,
+            "medianMs": 23.858
+          },
+          {
+            "q": "travel",
+            "firstMs": 48.247,
+            "medianMs": 48.094
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 11.632,
+            "medianMs": 11.571
+          },
+          {
+            "q": "random table",
+            "firstMs": 12.329,
+            "medianMs": 12.329
+          },
+          {
+            "q": "gra",
+            "firstMs": 159.472,
+            "medianMs": 160.086
+          },
+          {
+            "q": "mythic",
+            "firstMs": 1.782,
+            "medianMs": 1.832
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 7.983,
+            "medianMs": 7.895
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 1.609,
+            "medianMs": 1.604
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 1.677,
+            "medianMs": 1.599
+          },
+          {
+            "q": "d12+",
+            "firstMs": 2.646,
+            "medianMs": 2.646
+          },
+          {
+            "q": "event-based",
+            "firstMs": 4.126,
+            "medianMs": 4.1
+          },
+          {
+            "q": "based",
+            "firstMs": 72.247,
+            "medianMs": 72.303
+          }
+        ],
+        "rssAfterQueriesMb": 109.7,
+        "maxRssMb": 250.2
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 770.047,
+        "removeSaveMs": 188.014,
+        "addMs": 448.479,
+        "addSaveMs": 7744.2,
+        "maxRssMb": 266.9
+      }
+    },
+    {
+      "round": 3,
+      "engine": "disk",
+      "load1": 2.64,
+      "build": {
+        "loadMs": 80.902,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 547.153,
+        "saveMs": 0.009,
+        "diskBytes": 3870673,
+        "maxRssMb": 84.5
+      },
+      "query": {
+        "openMs": 0.167,
+        "rssAfterOpenMb": 19.4,
+        "openAndFirstQueryMs": 1.837,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.67,
+            "medianMs": 0.066
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 0.171,
+            "medianMs": 0.161
+          },
+          {
+            "q": "dragon",
+            "firstMs": 0.236,
+            "medianMs": 0.236
+          },
+          {
+            "q": "initiative",
+            "firstMs": 0.119,
+            "medianMs": 0.099
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.046,
+            "medianMs": 0.028
+          },
+          {
+            "q": "hit points",
+            "firstMs": 0.583,
+            "medianMs": 0.496
+          },
+          {
+            "q": "stres",
+            "firstMs": 0.124,
+            "medianMs": 0.124
+          },
+          {
+            "q": "fear",
+            "firstMs": 0.105,
+            "medianMs": 0.1
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.047,
+            "medianMs": 0.043
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.038,
+            "medianMs": 0.036
+          },
+          {
+            "q": "spells",
+            "firstMs": 0.521,
+            "medianMs": 0.521
+          },
+          {
+            "q": "advantage",
+            "firstMs": 0.253,
+            "medianMs": 0.221
+          },
+          {
+            "q": "the",
+            "firstMs": 0.981,
+            "medianMs": 0.999
+          },
+          {
+            "q": "ring",
+            "firstMs": 0.107,
+            "medianMs": 0.097
+          },
+          {
+            "q": "elves",
+            "firstMs": 0.082,
+            "medianMs": 0.082
+          },
+          {
+            "q": "travel",
+            "firstMs": 0.143,
+            "medianMs": 0.115
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.094,
+            "medianMs": 0.087
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.109,
+            "medianMs": 0.105
+          },
+          {
+            "q": "gra",
+            "firstMs": 0.402,
+            "medianMs": 0.377
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.068,
+            "medianMs": 0.068
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.14,
+            "medianMs": 0.115
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.043,
+            "medianMs": 0.036
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.901,
+            "medianMs": 0.035
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.631,
+            "medianMs": 0.041
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.096,
+            "medianMs": 0.093
+          },
+          {
+            "q": "based",
+            "firstMs": 0.411,
+            "medianMs": 0.126
+          }
+        ],
+        "rssAfterQueriesMb": 25.4,
+        "maxRssMb": 25.4
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 1.041,
+        "removeSaveMs": 0.006,
+        "addMs": 397.601,
+        "addSaveMs": 0.006,
+        "maxRssMb": 77.9
+      }
+    },
+    {
+      "round": 3,
+      "engine": "searchlight",
+      "load1": 2.51,
+      "build": {
+        "loadMs": 79.926,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 613.511,
+        "saveMs": 7658.315,
+        "diskBytes": 7528688,
+        "maxRssMb": 206.9
+      },
+      "query": {
+        "openMs": 747.542,
+        "rssAfterOpenMb": 126.7,
+        "openAndFirstQueryMs": 772.707,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 25.165,
+            "medianMs": 18.947
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 18.151,
+            "medianMs": 18.151
+          },
+          {
+            "q": "dragon",
+            "firstMs": 57.368,
+            "medianMs": 56.128
+          },
+          {
+            "q": "initiative",
+            "firstMs": 31.96,
+            "medianMs": 29.996
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.021,
+            "medianMs": 0.006
+          },
+          {
+            "q": "hit points",
+            "firstMs": 246.861,
+            "medianMs": 245.975
+          },
+          {
+            "q": "stres",
+            "firstMs": 34.501,
+            "medianMs": 33.445
+          },
+          {
+            "q": "fear",
+            "firstMs": 24.277,
+            "medianMs": 23.733
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.022,
+            "medianMs": 0.011
+          },
+          {
+            "q": "d12",
+            "firstMs": 2.663,
+            "medianMs": 2.592
+          },
+          {
+            "q": "spells",
+            "firstMs": 267.373,
+            "medianMs": 273.968
+          },
+          {
+            "q": "advantage",
+            "firstMs": 197.46,
+            "medianMs": 194.538
+          },
+          {
+            "q": "the",
+            "firstMs": 488.742,
+            "medianMs": 487.05
+          },
+          {
+            "q": "ring",
+            "firstMs": 19.635,
+            "medianMs": 19.832
+          },
+          {
+            "q": "elves",
+            "firstMs": 24.002,
+            "medianMs": 23.798
+          },
+          {
+            "q": "travel",
+            "firstMs": 47.766,
+            "medianMs": 48.771
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 11.556,
+            "medianMs": 11.556
+          },
+          {
+            "q": "random table",
+            "firstMs": 12.442,
+            "medianMs": 12.393
+          },
+          {
+            "q": "gra",
+            "firstMs": 159.613,
+            "medianMs": 159.613
+          },
+          {
+            "q": "mythic",
+            "firstMs": 1.763,
+            "medianMs": 1.814
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 7.853,
+            "medianMs": 7.892
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 1.578,
+            "medianMs": 1.576
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 1.578,
+            "medianMs": 1.578
+          },
+          {
+            "q": "d12+",
+            "firstMs": 2.591,
+            "medianMs": 2.588
+          },
+          {
+            "q": "event-based",
+            "firstMs": 4.276,
+            "medianMs": 4.121
+          },
+          {
+            "q": "based",
+            "firstMs": 71.889,
+            "medianMs": 70.513
+          }
+        ],
+        "rssAfterQueriesMb": 109.2,
+        "maxRssMb": 250.1
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 765.492,
+        "removeSaveMs": 189.009,
+        "addMs": 442.335,
+        "addSaveMs": 7821.208,
+        "maxRssMb": 267.0
+      }
+    },
+    {
+      "round": 3,
+      "engine": "fts5",
+      "load1": 2.5,
+      "build": {
+        "loadMs": 80.384,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 156.894,
+        "saveMs": 2.814,
+        "diskBytes": 4800512,
+        "maxRssMb": 75.1
+      },
+      "query": {
+        "openMs": 1.48,
+        "rssAfterOpenMb": 19.6,
+        "openAndFirstQueryMs": 3.1079999999999997,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.628,
+            "medianMs": 0.998
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 1.043,
+            "medianMs": 1.011
+          },
+          {
+            "q": "dragon",
+            "firstMs": 2.669,
+            "medianMs": 2.584
+          },
+          {
+            "q": "initiative",
+            "firstMs": 1.657,
+            "medianMs": 1.605
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.147,
+            "medianMs": 0.115
+          },
+          {
+            "q": "hit points",
+            "firstMs": 5.631,
+            "medianMs": 5.42
+          },
+          {
+            "q": "stres",
+            "firstMs": 2.616,
+            "medianMs": 2.512
+          },
+          {
+            "q": "fear",
+            "firstMs": 1.326,
+            "medianMs": 1.315
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.087,
+            "medianMs": 0.069
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.189,
+            "medianMs": 0.167
+          },
+          {
+            "q": "spells",
+            "firstMs": 6.416,
+            "medianMs": 6.288
+          },
+          {
+            "q": "advantage",
+            "firstMs": 2.832,
+            "medianMs": 2.788
+          },
+          {
+            "q": "the",
+            "firstMs": 6.204,
+            "medianMs": 6.204
+          },
+          {
+            "q": "ring",
+            "firstMs": 1.07,
+            "medianMs": 1.043
+          },
+          {
+            "q": "elves",
+            "firstMs": 1.202,
+            "medianMs": 1.191
+          },
+          {
+            "q": "travel",
+            "firstMs": 2.431,
+            "medianMs": 2.409
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.717,
+            "medianMs": 0.678
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.521,
+            "medianMs": 0.465
+          },
+          {
+            "q": "gra",
+            "firstMs": 4.255,
+            "medianMs": 4.225
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.179,
+            "medianMs": 0.153
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.52,
+            "medianMs": 0.494
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.164,
+            "medianMs": 0.14
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.134,
+            "medianMs": 0.132
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.186,
+            "medianMs": 0.165
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.549,
+            "medianMs": 0.513
+          },
+          {
+            "q": "based",
+            "firstMs": 2.646,
+            "medianMs": 2.633
+          }
+        ],
+        "rssAfterQueriesMb": 26.4,
+        "maxRssMb": 26.4
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 31.432,
+        "removeSaveMs": 4.073,
+        "addMs": 129.106,
+        "addSaveMs": 2.31,
+        "maxRssMb": 72.3
+      }
+    },
+    {
+      "round": 4,
+      "engine": "searchlight",
+      "load1": 2.5,
+      "build": {
+        "loadMs": 78.707,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 767.47,
+        "saveMs": 7628.644,
+        "diskBytes": 7528688,
+        "maxRssMb": 207.1
+      },
+      "query": {
+        "openMs": 735.62,
+        "rssAfterOpenMb": 129.6,
+        "openAndFirstQueryMs": 760.344,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 24.724,
+            "medianMs": 18.869
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 18.535,
+            "medianMs": 18.173
+          },
+          {
+            "q": "dragon",
+            "firstMs": 56.61,
+            "medianMs": 56.068
+          },
+          {
+            "q": "initiative",
+            "firstMs": 30.283,
+            "medianMs": 29.781
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.017,
+            "medianMs": 0.006
+          },
+          {
+            "q": "hit points",
+            "firstMs": 247.527,
+            "medianMs": 246.413
+          },
+          {
+            "q": "stres",
+            "firstMs": 32.917,
+            "medianMs": 32.325
+          },
+          {
+            "q": "fear",
+            "firstMs": 23.555,
+            "medianMs": 23.414
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.013,
+            "medianMs": 0.007
+          },
+          {
+            "q": "d12",
+            "firstMs": 2.585,
+            "medianMs": 2.579
+          },
+          {
+            "q": "spells",
+            "firstMs": 262.006,
+            "medianMs": 263.029
+          },
+          {
+            "q": "advantage",
+            "firstMs": 190.667,
+            "medianMs": 190.595
+          },
+          {
+            "q": "the",
+            "firstMs": 481.288,
+            "medianMs": 482.032
+          },
+          {
+            "q": "ring",
+            "firstMs": 19.803,
+            "medianMs": 19.624
+          },
+          {
+            "q": "elves",
+            "firstMs": 23.441,
+            "medianMs": 23.397
+          },
+          {
+            "q": "travel",
+            "firstMs": 47.669,
+            "medianMs": 47.338
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 11.636,
+            "medianMs": 11.636
+          },
+          {
+            "q": "random table",
+            "firstMs": 19.882,
+            "medianMs": 12.189
+          },
+          {
+            "q": "gra",
+            "firstMs": 157.138,
+            "medianMs": 156.962
+          },
+          {
+            "q": "mythic",
+            "firstMs": 1.824,
+            "medianMs": 1.816
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 7.772,
+            "medianMs": 7.772
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 1.592,
+            "medianMs": 1.572
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 1.581,
+            "medianMs": 1.573
+          },
+          {
+            "q": "d12+",
+            "firstMs": 2.621,
+            "medianMs": 2.594
+          },
+          {
+            "q": "event-based",
+            "firstMs": 4.11,
+            "medianMs": 3.988
+          },
+          {
+            "q": "based",
+            "firstMs": 70.411,
+            "medianMs": 70.913
+          }
+        ],
+        "rssAfterQueriesMb": 109.2,
+        "maxRssMb": 250.1
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 750.18,
+        "removeSaveMs": 183.59,
+        "addMs": 434.493,
+        "addSaveMs": 7763.695,
+        "maxRssMb": 266.9
+      }
+    },
+    {
+      "round": 4,
+      "engine": "fts5",
+      "load1": 2.79,
+      "build": {
+        "loadMs": 80.482,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 154.911,
+        "saveMs": 3.007,
+        "diskBytes": 4800512,
+        "maxRssMb": 75.1
+      },
+      "query": {
+        "openMs": 1.523,
+        "rssAfterOpenMb": 19.6,
+        "openAndFirstQueryMs": 3.137,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.614,
+            "medianMs": 0.998
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 1.043,
+            "medianMs": 1.0
+          },
+          {
+            "q": "dragon",
+            "firstMs": 2.667,
+            "medianMs": 2.589
+          },
+          {
+            "q": "initiative",
+            "firstMs": 1.667,
+            "medianMs": 1.615
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.148,
+            "medianMs": 0.115
+          },
+          {
+            "q": "hit points",
+            "firstMs": 5.681,
+            "medianMs": 5.443
+          },
+          {
+            "q": "stres",
+            "firstMs": 2.651,
+            "medianMs": 2.535
+          },
+          {
+            "q": "fear",
+            "firstMs": 1.339,
+            "medianMs": 1.31
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.088,
+            "medianMs": 0.066
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.196,
+            "medianMs": 0.166
+          },
+          {
+            "q": "spells",
+            "firstMs": 6.36,
+            "medianMs": 6.291
+          },
+          {
+            "q": "advantage",
+            "firstMs": 2.853,
+            "medianMs": 2.787
+          },
+          {
+            "q": "the",
+            "firstMs": 6.232,
+            "medianMs": 6.133
+          },
+          {
+            "q": "ring",
+            "firstMs": 1.107,
+            "medianMs": 1.054
+          },
+          {
+            "q": "elves",
+            "firstMs": 1.208,
+            "medianMs": 1.196
+          },
+          {
+            "q": "travel",
+            "firstMs": 2.432,
+            "medianMs": 2.411
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.702,
+            "medianMs": 0.682
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.496,
+            "medianMs": 0.471
+          },
+          {
+            "q": "gra",
+            "firstMs": 4.251,
+            "medianMs": 4.251
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.182,
+            "medianMs": 0.151
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.518,
+            "medianMs": 0.488
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.171,
+            "medianMs": 0.147
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.14,
+            "medianMs": 0.138
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.185,
+            "medianMs": 0.165
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.541,
+            "medianMs": 0.517
+          },
+          {
+            "q": "based",
+            "firstMs": 2.66,
+            "medianMs": 2.653
+          }
+        ],
+        "rssAfterQueriesMb": 26.4,
+        "maxRssMb": 26.5
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 30.627,
+        "removeSaveMs": 3.159,
+        "addMs": 126.917,
+        "addSaveMs": 2.075,
+        "maxRssMb": 72.3
+      }
+    },
+    {
+      "round": 4,
+      "engine": "disk",
+      "load1": 2.79,
+      "build": {
+        "loadMs": 79.532,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 521.452,
+        "saveMs": 0.008,
+        "diskBytes": 3870673,
+        "maxRssMb": 84.5
+      },
+      "query": {
+        "openMs": 0.146,
+        "rssAfterOpenMb": 19.3,
+        "openAndFirstQueryMs": 1.664,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.518,
+            "medianMs": 0.064
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 0.169,
+            "medianMs": 0.142
+          },
+          {
+            "q": "dragon",
+            "firstMs": 0.208,
+            "medianMs": 0.208
+          },
+          {
+            "q": "initiative",
+            "firstMs": 0.12,
+            "medianMs": 0.1
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.044,
+            "medianMs": 0.028
+          },
+          {
+            "q": "hit points",
+            "firstMs": 0.585,
+            "medianMs": 0.53
+          },
+          {
+            "q": "stres",
+            "firstMs": 0.131,
+            "medianMs": 0.128
+          },
+          {
+            "q": "fear",
+            "firstMs": 0.106,
+            "medianMs": 0.103
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.051,
+            "medianMs": 0.043
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.04,
+            "medianMs": 0.038
+          },
+          {
+            "q": "spells",
+            "firstMs": 0.52,
+            "medianMs": 0.52
+          },
+          {
+            "q": "advantage",
+            "firstMs": 0.248,
+            "medianMs": 0.218
+          },
+          {
+            "q": "the",
+            "firstMs": 0.946,
+            "medianMs": 0.983
+          },
+          {
+            "q": "ring",
+            "firstMs": 0.104,
+            "medianMs": 0.099
+          },
+          {
+            "q": "elves",
+            "firstMs": 0.081,
+            "medianMs": 0.075
+          },
+          {
+            "q": "travel",
+            "firstMs": 0.129,
+            "medianMs": 0.112
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.096,
+            "medianMs": 0.089
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.109,
+            "medianMs": 0.104
+          },
+          {
+            "q": "gra",
+            "firstMs": 0.392,
+            "medianMs": 0.381
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.07,
+            "medianMs": 0.067
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.143,
+            "medianMs": 0.119
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.038,
+            "medianMs": 0.036
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.881,
+            "medianMs": 0.037
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.578,
+            "medianMs": 0.036
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.089,
+            "medianMs": 0.077
+          },
+          {
+            "q": "based",
+            "firstMs": 0.394,
+            "medianMs": 0.124
+          }
+        ],
+        "rssAfterQueriesMb": 25.3,
+        "maxRssMb": 25.3
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 0.993,
+        "removeSaveMs": 0.005,
+        "addMs": 387.449,
+        "addSaveMs": 0.002,
+        "maxRssMb": 77.9
+      }
+    },
+    {
+      "round": 5,
+      "engine": "fts5",
+      "load1": 2.79,
+      "build": {
+        "loadMs": 79.229,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 154.693,
+        "saveMs": 3.386,
+        "diskBytes": 4800512,
+        "maxRssMb": 75.0
+      },
+      "query": {
+        "openMs": 1.541,
+        "rssAfterOpenMb": 19.6,
+        "openAndFirstQueryMs": 3.146,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.605,
+            "medianMs": 0.999
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 1.05,
+            "medianMs": 1.002
+          },
+          {
+            "q": "dragon",
+            "firstMs": 2.682,
+            "medianMs": 2.59
+          },
+          {
+            "q": "initiative",
+            "firstMs": 1.668,
+            "medianMs": 1.619
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.15,
+            "medianMs": 0.115
+          },
+          {
+            "q": "hit points",
+            "firstMs": 5.681,
+            "medianMs": 5.443
+          },
+          {
+            "q": "stres",
+            "firstMs": 2.638,
+            "medianMs": 2.535
+          },
+          {
+            "q": "fear",
+            "firstMs": 1.333,
+            "medianMs": 1.307
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.087,
+            "medianMs": 0.071
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.191,
+            "medianMs": 0.167
+          },
+          {
+            "q": "spells",
+            "firstMs": 6.362,
+            "medianMs": 6.289
+          },
+          {
+            "q": "advantage",
+            "firstMs": 2.849,
+            "medianMs": 2.78
+          },
+          {
+            "q": "the",
+            "firstMs": 6.208,
+            "medianMs": 6.114
+          },
+          {
+            "q": "ring",
+            "firstMs": 1.107,
+            "medianMs": 1.053
+          },
+          {
+            "q": "elves",
+            "firstMs": 1.213,
+            "medianMs": 1.197
+          },
+          {
+            "q": "travel",
+            "firstMs": 2.433,
+            "medianMs": 2.425
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.708,
+            "medianMs": 0.676
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.5,
+            "medianMs": 0.472
+          },
+          {
+            "q": "gra",
+            "firstMs": 4.271,
+            "medianMs": 4.245
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.183,
+            "medianMs": 0.155
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.514,
+            "medianMs": 0.489
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.163,
+            "medianMs": 0.14
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.139,
+            "medianMs": 0.139
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.183,
+            "medianMs": 0.167
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.542,
+            "medianMs": 0.514
+          },
+          {
+            "q": "based",
+            "firstMs": 2.641,
+            "medianMs": 2.646
+          }
+        ],
+        "rssAfterQueriesMb": 26.4,
+        "maxRssMb": 26.4
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 30.838,
+        "removeSaveMs": 3.59,
+        "addMs": 127.032,
+        "addSaveMs": 2.703,
+        "maxRssMb": 72.3
+      }
+    },
+    {
+      "round": 5,
+      "engine": "disk",
+      "load1": 2.79,
+      "build": {
+        "loadMs": 79.925,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 532.29,
+        "saveMs": 0.009,
+        "diskBytes": 3870673,
+        "maxRssMb": 84.4
+      },
+      "query": {
+        "openMs": 0.15,
+        "rssAfterOpenMb": 19.4,
+        "openAndFirstQueryMs": 1.6569999999999998,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 1.507,
+            "medianMs": 0.064
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 0.17,
+            "medianMs": 0.141
+          },
+          {
+            "q": "dragon",
+            "firstMs": 0.206,
+            "medianMs": 0.206
+          },
+          {
+            "q": "initiative",
+            "firstMs": 0.114,
+            "medianMs": 0.098
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.041,
+            "medianMs": 0.028
+          },
+          {
+            "q": "hit points",
+            "firstMs": 0.606,
+            "medianMs": 0.537
+          },
+          {
+            "q": "stres",
+            "firstMs": 0.131,
+            "medianMs": 0.126
+          },
+          {
+            "q": "fear",
+            "firstMs": 0.113,
+            "medianMs": 0.102
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.047,
+            "medianMs": 0.046
+          },
+          {
+            "q": "d12",
+            "firstMs": 0.039,
+            "medianMs": 0.036
+          },
+          {
+            "q": "spells",
+            "firstMs": 0.521,
+            "medianMs": 0.544
+          },
+          {
+            "q": "advantage",
+            "firstMs": 0.222,
+            "medianMs": 0.211
+          },
+          {
+            "q": "the",
+            "firstMs": 0.957,
+            "medianMs": 0.984
+          },
+          {
+            "q": "ring",
+            "firstMs": 0.104,
+            "medianMs": 0.095
+          },
+          {
+            "q": "elves",
+            "firstMs": 0.081,
+            "medianMs": 0.078
+          },
+          {
+            "q": "travel",
+            "firstMs": 0.135,
+            "medianMs": 0.117
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 0.099,
+            "medianMs": 0.088
+          },
+          {
+            "q": "random table",
+            "firstMs": 0.111,
+            "medianMs": 0.102
+          },
+          {
+            "q": "gra",
+            "firstMs": 0.416,
+            "medianMs": 0.378
+          },
+          {
+            "q": "mythic",
+            "firstMs": 0.067,
+            "medianMs": 0.064
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 0.13,
+            "medianMs": 0.114
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 0.038,
+            "medianMs": 0.036
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 0.875,
+            "medianMs": 0.037
+          },
+          {
+            "q": "d12+",
+            "firstMs": 0.575,
+            "medianMs": 0.039
+          },
+          {
+            "q": "event-based",
+            "firstMs": 0.094,
+            "medianMs": 0.078
+          },
+          {
+            "q": "based",
+            "firstMs": 0.406,
+            "medianMs": 0.125
+          }
+        ],
+        "rssAfterQueriesMb": 25.4,
+        "maxRssMb": 25.4
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 1.005,
+        "removeSaveMs": 0.005,
+        "addMs": 388.573,
+        "addSaveMs": 0.002,
+        "maxRssMb": 77.9
+      }
+    },
+    {
+      "round": 5,
+      "engine": "searchlight",
+      "load1": 2.96,
+      "build": {
+        "loadMs": 83.979,
+        "books": 2,
+        "pages": 591,
+        "indexMs": 606.748,
+        "saveMs": 7672.705,
+        "diskBytes": 7528688,
+        "maxRssMb": 208.2
+      },
+      "query": {
+        "openMs": 713.692,
+        "rssAfterOpenMb": 146.8,
+        "openAndFirstQueryMs": 738.363,
+        "queries": [
+          {
+            "q": "fireball",
+            "firstMs": 24.671,
+            "medianMs": 18.823
+          },
+          {
+            "q": "\"magic missile\"",
+            "firstMs": 17.98,
+            "medianMs": 17.713
+          },
+          {
+            "q": "dragon",
+            "firstMs": 56.404,
+            "medianMs": 55.116
+          },
+          {
+            "q": "initiative",
+            "firstMs": 29.931,
+            "medianMs": 29.593
+          },
+          {
+            "q": "grid-based",
+            "firstMs": 0.017,
+            "medianMs": 0.006
+          },
+          {
+            "q": "hit points",
+            "firstMs": 243.566,
+            "medianMs": 245.41
+          },
+          {
+            "q": "stres",
+            "firstMs": 32.771,
+            "medianMs": 32.483
+          },
+          {
+            "q": "fear",
+            "firstMs": 23.506,
+            "medianMs": 23.264
+          },
+          {
+            "q": "chaos factor",
+            "firstMs": 0.016,
+            "medianMs": 0.007
+          },
+          {
+            "q": "d12",
+            "firstMs": 2.648,
+            "medianMs": 2.584
+          },
+          {
+            "q": "spells",
+            "firstMs": 262.89,
+            "medianMs": 265.525
+          },
+          {
+            "q": "advantage",
+            "firstMs": 190.997,
+            "medianMs": 193.403
+          },
+          {
+            "q": "the",
+            "firstMs": 490.152,
+            "medianMs": 490.152
+          },
+          {
+            "q": "ring",
+            "firstMs": 20.082,
+            "medianMs": 20.074
+          },
+          {
+            "q": "elves",
+            "firstMs": 24.067,
+            "medianMs": 23.143
+          },
+          {
+            "q": "travel",
+            "firstMs": 46.983,
+            "medianMs": 48.509
+          },
+          {
+            "q": "combat rounds",
+            "firstMs": 11.265,
+            "medianMs": 11.265
+          },
+          {
+            "q": "random table",
+            "firstMs": 12.047,
+            "medianMs": 12.022
+          },
+          {
+            "q": "gra",
+            "firstMs": 158.587,
+            "medianMs": 158.587
+          },
+          {
+            "q": "mythic",
+            "firstMs": 1.771,
+            "medianMs": 1.737
+          },
+          {
+            "q": "fire ball",
+            "firstMs": 7.749,
+            "medianMs": 7.717
+          },
+          {
+            "q": "jeremie",
+            "firstMs": 1.575,
+            "medianMs": 1.555
+          },
+          {
+            "q": "Jérémie",
+            "firstMs": 1.563,
+            "medianMs": 1.555
+          },
+          {
+            "q": "d12+",
+            "firstMs": 2.592,
+            "medianMs": 2.585
+          },
+          {
+            "q": "event-based",
+            "firstMs": 3.991,
+            "medianMs": 3.948
+          },
+          {
+            "q": "based",
+            "firstMs": 70.823,
+            "medianMs": 70.347
+          }
+        ],
+        "rssAfterQueriesMb": 140.5,
+        "maxRssMb": 250.2
+      },
+      "update": {
+        "book": "srd-5.1",
+        "bookPages": 403,
+        "removeMs": 750.566,
+        "removeSaveMs": 181.754,
+        "addMs": 435.204,
+        "addSaveMs": 7743.355,
+        "maxRssMb": 266.9
+      }
+    }
+  ]
+}
