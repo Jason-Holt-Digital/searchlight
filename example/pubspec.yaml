@@ -8,6 +8,7 @@ environment:
 
 dependencies:
   crypto: ^3.0.6
+  ffi: ^2.2.0
   flutter:
     sdk: flutter
   material_ui: ^1.13.0
@@ -16,11 +17,22 @@ dependencies:
   searchlight:
     path: ..
   searchlight_pdf: ^0.2.0
+  searchlight_semantic:
+    git:
+      url: https://github.com/Jason-Holt-Digital/searchlight_semantic.git
+      ref: 8d2b5ddf1764d9cb65d7a1c199d6e457a2702705
 
-# searchlight_pdf depends on hosted searchlight; build against this checkout.
+# searchlight_pdf and searchlight_semantic depend on hosted searchlight;
+# build against this checkout.
 dependency_overrides:
   searchlight:
     path: ..
+  # PdfPageIndex.pages and readPages are on searchlight_pdf main until
+  # 0.2.2 is published.
+  searchlight_pdf:
+    git:
+      url: https://github.com/Jason-Holt-Digital/searchlight_pdf.git
+      ref: caaea5b88c1a6c12e48f1f1e3df78b0f69b569fb
 
 dev_dependencies:
   flutter_test:
