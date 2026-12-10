@@ -75,9 +75,18 @@ final class SearchIndexHit {
   /// The page number, or null when the hit has none.
   final int? page;
 
-  /// The relevance its retriever gave it. Scores from different retrievers
-  /// are not comparable. In a search with a vector, a hit from the merged
-  /// first window has its merged score instead; see [HybridMerge].
+  /// The relevance of the hit. What it measures depends on where the hit
+  /// came from, so compare scores only within one of these:
+  ///
+  /// - In a search without a vector, and on the hits after the merged
+  ///   window in a search with one, the score its retriever gave it. Scores
+  ///   from different retrievers are not comparable.
+  /// - In a search with a vector, on hits from the merged first window, the
+  ///   merged reciprocal rank score from [HybridMerge], a small number such
+  ///   as 0.03 whatever the retriever.
+  ///
+  /// So in a search with a vector, the score jumps in scale where the window
+  /// ends, and need not fall from one hit to the next there.
   final double score;
 
   /// The matched words by field, as UTF-16 ranges into that field's text.
@@ -152,11 +161,16 @@ final class SearchIndexResult {
 /// when it is given a query vector.
 ///
 /// The merge covers a first window: the top 200 text hits and the top
-/// [vectorLimit] vector hits. Each page there scores
+/// [vectorLimit] vector hits. Vector hits under the floor ([minMargin]) are
+/// dropped first, and the rest are ranked 1, 2, 3 and so on among
+/// themselves, so a dropped hit does not leave a gap in the ranks. Each
+/// page in the window scores
 /// `1 / (k + text rank) + vectorWeight / (k + vector rank)`, counting a
-/// page both found once. When text search found at least 5 hits, its top
-/// [protectTop] stay above every page only vectors found. After the window,
-/// text hits continue in their own order, skipping pages already shown.
+/// page both found once. When [Retriever.pages] found at least 5 pages, the
+/// top [protectTop] text hits stay above every page only vectors found;
+/// records do not count toward the 5. After the window, text hits continue
+/// in their own order with their retrievers' scores, skipping pages already
+/// shown; see [SearchIndexHit.score].
 @immutable
 final class HybridMerge {
   /// Creates merge settings.
@@ -175,15 +189,16 @@ final class HybridMerge {
   final double vectorWeight;
 
   /// The number of top text hits that pages only vectors found cannot pass,
-  /// when text search found at least 5 hits.
+  /// when [Retriever.pages] found at least 5 pages.
   final int protectTop;
 
   /// The number of vector hits merged.
   final int vectorLimit;
 
-  /// How far a vector hit's score must beat the median score of the
-  /// query's top [vectorLimit] vector hits to be merged. The default keeps
-  /// them all.
+  /// The floor: how far a vector hit's score must beat the median score of
+  /// the query's top [vectorLimit] vector hits to be merged. The median is
+  /// taken before the floor drops anything, and the hits that remain are
+  /// ranked again from 1. The default keeps them all.
   final double minMargin;
 }
 
@@ -337,22 +352,22 @@ final class SearchIndex {
       more = false;
     } else if (end < windowLength) {
       more = true;
-    } else if (hits.length < limit) {
+    } else {
+      // One hit past the page is read, so text whose remaining hits are all
+      // in [skip] ends the results on this page instead of an empty one.
+      // Each retriever holds an id at most once, so a retriever with hits
+      // past its fetch returned at least want + 1 that are not skipped.
       final want = limit - hits.length;
       final fetched = [
         for (final (i, retriever) in retrievers.indexed)
-          retriever._fetch(query, scope, afterText[i], want + skip.length),
+          retriever._fetch(query, scope, afterText[i], want + 1 + skip.length),
       ];
       final (hits: rest, :taken) = _interleave(fetched, want, skip: skip);
       hits.addAll(rest);
       afterText = [
         for (final (i, f) in fetched.indexed) f.positionAfter(taken[i]),
       ];
-      more = fetched.indexed.any(
-        (e) => e.$2.more || taken[e.$1] < e.$2.hits.length,
-      );
-    } else {
-      more = window!.textMore;
+      more = _interleave(fetched, want + 1, skip: skip).hits.length > want;
     }
 
     return SearchIndexResult._(
@@ -390,10 +405,10 @@ final class SearchIndex {
     final byGroup = <String, int>{};
     final byKind = <String, int>{};
     var textTotal = 0;
-    var textMore = false;
+    var pageTotal = 0;
     for (final (i, f) in fetched.indexed) {
       textTotal += f.total;
-      textMore = textMore || f.more || taken[i] < f.hits.length;
+      if (retrievers[i] is _Pages) pageTotal += f.total;
       _addCounts(byGroup, f.countsByGroup);
       _addCounts(byKind, f.countsByKind);
     }
@@ -426,7 +441,7 @@ final class SearchIndex {
       });
 
     // The guard: no vector-only page above the protected text hits.
-    if (textTotal >= 5 && merge.protectTop > 0 && text.isNotEmpty) {
+    if (pageTotal >= 5 && merge.protectTop > 0 && text.isNotEmpty) {
       final protect = {for (final h in text.take(merge.protectTop)) h.id};
       final head = ids.take(ids.lastIndexWhere(protect.contains) + 1);
       ids = [
@@ -452,7 +467,6 @@ final class SearchIndex {
       afterWindow: List.unmodifiable([
         for (final (i, f) in fetched.indexed) f.positionAfter(taken[i]),
       ]),
-      textMore: textMore,
       skip: Set.unmodifiable(vectorOnly.keys),
       counts: (
         total: textTotal + vectorOnly.length,
@@ -502,7 +516,6 @@ final class _Window {
     required this.scores,
     required this.pages,
     required this.afterWindow,
-    required this.textMore,
     required this.skip,
     required this.counts,
   });
@@ -517,9 +530,6 @@ final class _Window {
   // vectors' kind.
   final DiskCollection? pages;
   final List<Object?> afterWindow;
-
-  // Whether text has hits after the window.
-  final bool textMore;
   final Set<String> skip;
   final _Counts counts;
 

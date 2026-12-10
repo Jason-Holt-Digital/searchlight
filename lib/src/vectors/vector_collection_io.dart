@@ -25,6 +25,9 @@ final class _VectorCollectionIo extends VectorCollection {
   _Manifest _manifest = _Manifest.empty;
   var _groups = <String, VectorGroupState>{};
   var _needsRebuild = false;
+  // Set while a reset (another spec or an unreadable manifest) waits for
+  // finishRebuild; stored in the manifest so it survives a reopen.
+  var _rebuild = false;
   var _generation = 0;
   var _state = '';
   var _writing = false;
@@ -105,12 +108,13 @@ final class _VectorCollectionIo extends VectorCollection {
 
   void _apply(_Manifest manifest, {required bool unreadable}) {
     _manifest = manifest;
+    _rebuild = unreadable || manifest.rebuild;
     _blocks.removeWhere((name, _) => !manifest.files.contains(name));
     _groups = {
       for (final MapEntry(key: id, value: group) in manifest.groups.entries)
         id: _withoutDamaged(group),
     };
-    _needsRebuild = unreadable || _groups.values.any((g) => g.lost.isNotEmpty);
+    _needsRebuild = _rebuild || _groups.values.any((g) => g.lost.isNotEmpty);
     final damaged = (_damaged.toList()..sort()).join(' ');
     final state = '${manifest.generation} $unreadable $damaged';
     if (state != _state) {
@@ -149,6 +153,13 @@ final class _VectorCollectionIo extends VectorCollection {
     final block = VectorBlock.encode(vectors, spec.dims);
     _write((groups) => VectorRules.replaceGroup(groups, group, block));
   }
+
+  @override
+  void finishRebuild() => _write((groups) {
+    if (!_rebuild) return null;
+    _rebuild = false;
+    return groups;
+  });
 
   @override
   void removeGroup(String group) => _write(
@@ -199,6 +210,7 @@ final class _VectorCollectionIo extends VectorCollection {
       _next ?? _manifest.next,
       _manifest.generation + 1,
       files,
+      rebuild: _rebuild,
     );
     _files
       ..write('$_manifestPath.tmp', [
@@ -273,7 +285,7 @@ final class _Group {
 }
 
 final class _Manifest {
-  _Manifest(this.next, this.generation, this.groups)
+  _Manifest(this.next, this.generation, this.groups, {this.rebuild = false})
     : files = {
         for (final group in groups.values) ...group.files.values,
       };
@@ -290,6 +302,9 @@ final class _Manifest {
   final int generation;
   final Map<String, _Group> groups;
 
+  // Whether a reset is waiting for finishRebuild.
+  final bool rebuild;
+
   // Every live file name.
   final Set<String> files;
 
@@ -298,6 +313,7 @@ final class _Manifest {
     'spec': spec.toJson(),
     'next': next,
     'generation': generation,
+    if (rebuild) 'rebuild': true,
     'groups': {
       for (final MapEntry(key: id, value: group) in groups.entries)
         id: {
@@ -357,7 +373,9 @@ final class _Manifest {
           return null;
         }
       }
-      return _Manifest(next, generation, parsed);
+      final rebuild = (json as Map<String, Object?>)['rebuild'];
+      if (rebuild is! bool?) return null;
+      return _Manifest(next, generation, parsed, rebuild: rebuild ?? false);
     }
     return null;
   }

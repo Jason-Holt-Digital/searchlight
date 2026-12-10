@@ -265,16 +265,27 @@ abstract base class DiskCollection {
   /// null when the collection does not hold that page. Blocks on file I/O.
   Map<String, String>? pageText(String group, int page);
 
+  // The public constructor lets a class outside the package extend this
+  // one, so members added after 0.4.0 have bodies to keep it compiling.
+
   /// The page numbers stored in [group], ascending; empty when the
   /// collection has no such group. Blocks on file I/O.
-  List<int> pageNumbers(String group);
+  ///
+  /// Throws [UnsupportedError] in a subclass from outside this package that
+  /// does not override it.
+  List<int> pageNumbers(String group) =>
+      throw UnsupportedError('$runtimeType does not list page numbers');
 
   /// The stored text of each of [pages] in [group] by field name, keyed by
   /// page number in ascending order. Pages the collection does not hold
   /// are left out. Opens each of the group's segment files at most once,
   /// so it suits reading many pages, where [pageText] opens a file per
   /// call. Blocks on file I/O.
-  Map<int, Map<String, String>> readPages(String group, Iterable<int> pages);
+  Map<int, Map<String, String>> readPages(String group, Iterable<int> pages) =>
+      {
+        for (final page in pages.toSet().toList()..sort())
+          page: ?pageText(group, page),
+      };
 
   /// The pages that match [query], ranked by BM25 over the whole
   /// collection.

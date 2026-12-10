@@ -108,6 +108,7 @@ abstract base class VectorCollection {        // base, like DiskCollection
   factory VectorCollection.memory({required VectorSpec spec});
   VectorSpec get spec;
   bool get needsRebuild;                      // other spec, other format, or a damaged file
+  void finishRebuild();                       // after another spec or format: clears needsRebuild once every group is written again
   Map<String, VectorGroup> get groups;        // complete flag, committed batches
   int get generation;                         // changes on every commit; cursors check it
   void refresh();
@@ -387,7 +388,7 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
 - [x] Change: the store in "Data shape": batch files, merge on finish, manifest by rename, write lock, `refresh`, `generation`, empty batches, damaged files dropped. A scan with a group filter, a limit, and best window per page. The batch file has a 16-byte header (magic, version, dims, count) before the 396-byte rows.
 - [x] Unit: quantized cosine within 0.004 of float cosine on random unit vectors; a writer killed between temp write and rename leaves the old manifest readable; truncated files and NaN scales are dropped with `needsRebuild`; disk and memory return identical hits; a second isolate sees a commit after `refresh`.
 - [x] Engine live: load the trial's vectors and match the trial's int8 vector top 5 for the 40 English queries in at least 195 of 200 places. Result: 198 of 200; the 2 misses are one exact tie between two editions of the same page, ordered by group name here and by row order in the trial.
-- [x] Perf (Mac mini, load under the core count): open 229 group files under 50 ms; scan p50 under 5 ms at 10,619 vectors; under 50 ms at 100,000. Result (AOT, median of 5 runs): open 3.2 ms (211 groups: the 229 corpus files hold 211 books with text), scan p50 2.7 ms, 24.9 ms at 100,000 (`tool/searchbench/bin/vectors_perf.dart`).
+- [x] Perf (Mac mini, load under the core count): open 229 group files under 50 ms; scan p50 under 5 ms at 10,619 vectors; under 50 ms at 100,000. Result (AOT, median of 5 runs, load 3.2 to 3.5 on 10 cores, at c079aa4, whose `lib/src/vectors` equals #49's): open 3.2 ms, range 3.1 to 4.0 (211 groups: the 229 corpus files hold 211 books with text); scan p50 2.67 ms, range 2.66 to 2.70; 24.97 ms at 100,000, range 24.88 to 25.40. The limiter is the int8 dot-product loop on one core: 9.4 times the vectors take 9.4 times as long, and every scan returned 50 hits. The first version of this result came from one run; the rerun records all five (`tool/searchbench/results/sem1-macmini-vectors-perf-2026-12-10.json`, `tool/searchbench/bin/vectors_perf.dart`).
 
 ## SEM-2: vector retriever and hybrid merge
 
@@ -396,7 +397,7 @@ Done: [searchlight_semantic#1](https://github.com/Jason-Holt-Digital/searchlight
 - [x] Change: `Retriever.vectors` with ids `<kind>:<group>:<page>` so they meet text page ids; the merge, guard, floor, paging and counts in "Merging". Without a `vector`, `search` behaves exactly as 0.4.0. Also `SearchIndexHit.vectorOnly`, so the design sheet can label pages found by meaning only. An index holds at most one `Retriever.vectors`. `HybridMerge` defaults: `k = 60`, `vectorWeight = 1`, `protectTop = 5` (the safe fallback), `vectorLimit = 50`, no floor; SEM-6 sets the tuned values.
 - [x] Unit: with no vector, results equal 0.4.0's on random retriever lists; a page found by both appears once; no page appears twice across cursor pages, including a page at text rank 80 that vectors promoted to page 1; a cursor throws `StateError` after a vector commit; with `protectTop = 3`, text ranks 1 to 3 stay above every vector-only page whenever text has 5 or more hits (the guard orders protected pages only against vector-only pages, not against other text pages that vectors also found).
 - [x] Engine live: the golden file passes unchanged (public and private `searchbench check`, exit 0).
-- [x] Perf: text-only query p50 within 1 ms of 0.4.0. Result: p50 of per-query medians 2.09 ms against 2.07 ms, private corpus, 5 interleaved rounds (`tool/searchbench/results/sem2-private-perf-2026-12-10.json`).
+- [x] Perf: text-only query p50 within 1 ms of 0.4.0. Result: p50 of per-query medians 2.11 ms at 1119096 (#50) against 2.08 ms at 7649e92 (main before #50), private corpus, 5 interleaved rounds, load 2.6 to 3.4 on 10 cores. Per-round p50 ranges overlap (2.07 to 2.16 ms against 2.07 to 2.28 ms), so the 0.03 ms gap is no measurable difference; the text path differs by one null check on `vector`. The report labels each engine with its role and commit (`tool/searchbench/results/sem2-private-perf-2026-12-10.json`).
 
 ## SEM-P: batch page reads in searchlight_pdf
 
@@ -433,7 +434,7 @@ Done: [searchlight_semantic#3](https://github.com/Jason-Holt-Digital/searchlight
 
 - [ ] Depends on: SEM-1, SEM-4.
 - [ ] Files: `lib/src/semantic_page_index.dart`, `test/`.
-- [ ] Change: indexes one book in 32-page batches from a `PageBatchReader`, commits each batch (empty batches too), resumes, pauses after the current page. On a `VectorSpec` change, opens empty and starts over; Tome Keeper searches that book with text alone until it completes.
+- [ ] Change: indexes one book in 32-page batches from a `PageBatchReader`, commits each batch (empty batches too), resumes, pauses after the current page. On a `VectorSpec` change, opens empty and starts over; Tome Keeper searches that book with text alone until it completes. `needsRebuild` stays true until the indexer calls `VectorCollection.finishRebuild` after the last book.
 - [ ] Unit: interrupted and uninterrupted runs give equal vectors; pause stops within one page; a spec change clears old vectors.
 - [ ] Engine live: a Dart CLI in `tool/` indexes the private corpus from a `PdfPageIndex.disk` directory and matches SEM-1's top 5 check.
 - [ ] Perf (Mac mini, load under the core count, 2 threads): pages per second recorded as the baseline; memory flat across books.
@@ -464,7 +465,8 @@ Done: [searchlight_semantic#3](https://github.com/Jason-Holt-Digital/searchlight
 - [ ] Perf, release builds:
   - iPhone 14 Pro, on battery: page p50 at most 110 ms and p90 at most 130 ms; query plus scan p50 at most 15 ms at 10,619 vectors; added peak memory at most the SEM-F figure plus 10%; a full 10,619-page run with thermal state and minutes recorded.
   - Android: the SEM-4 gates.
-- [ ] Publish searchlight 0.4.2, searchlight_pdf 0.2.2 and searchlight_semantic 0.1.0 once the checks above pass (Jason, decision 6).
+- [ ] Publish searchlight 0.4.2 first. Then in searchlight_pdf remove the `dependency_overrides` entry, set `searchlight: ^0.4.2` from pub.dev, run `dart run tool/release_check.dart` and `dart pub publish --dry-run`, and only then publish searchlight_pdf 0.2.2. CI's release check fails while the override exists or the required searchlight version is missing from pub.dev.
+- [ ] Publish searchlight_semantic 0.1.0 once the checks above pass (Jason, decision 6).
 
 ## HOST-1: model on the host
 
@@ -526,6 +528,17 @@ Done: [searchlight_semantic#3](https://github.com/Jason-Holt-Digital/searchlight
 - Exact tokenizer parity on the `Precompiled` normalizer.
 - That the relative floor separates no-answer questions in other languages.
 - Web: no semantic search in this plan.
+
+## Follow-ups from the SEM-0 to SEM-3 reviews
+
+Two read-only reviews of the merged PRs found these and left them for later; none changes a result today.
+
+- `VectorBlock` rows keep 3 pad bytes that `decode` does not check are zero.
+- A reader's retry after a missing file (`refresh` in both collections) rereads the manifest with no pause between attempts.
+- `readPages` on the memory page index is not optimized for large batches.
+- The duplicate-page rule the reviews questioned is unchanged.
+- A vector-only hit in the merged window reads its stored text with one `pageText` call per page; a page of 50 such hits opens up to 50 files.
+- `DiskCollection` still clears `needsRebuild` on the first write after opening empty under another format or analyzer (the behaviour `VectorCollection` had before `finishRebuild`). The example app's indexer deletes the directory when it sees the flag, so it does not depend on this; changing it would change a published API's behaviour.
 
 ## Gemini 4 Neon critique
 

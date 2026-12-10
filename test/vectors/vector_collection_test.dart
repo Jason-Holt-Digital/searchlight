@@ -230,12 +230,8 @@ void main() {
     expect(memory.generation, isNot(before));
   });
 
-  test('another spec opens empty with needsRebuild, until a write', () {
-    final random = math.Random(6);
-    VectorCollection.open(
-      dir.path,
-      spec: _spec,
-    ).replaceGroup('a', _pages(random, [1]));
+  group('a reset keeps needsRebuild across writes and reopens until '
+      'finishRebuild', () {
     const other = VectorSpec(
       model: 'test-model',
       modelSha256: 'm',
@@ -244,13 +240,53 @@ void main() {
       dims: 8,
       windows: 'first512',
     );
-    final c = VectorCollection.open(dir.path, spec: other);
-    expect(c.needsRebuild, isTrue);
-    expect(c.groups, isEmpty);
-    c.replaceGroup('b', _pages(random, [1]));
-    expect(c.needsRebuild, isFalse);
-    expect(c.groups.keys, ['b']);
-    expect(Directory('${dir.path}/vectors').listSync(), hasLength(1));
+
+    setUp(() {
+      final random = math.Random(6);
+      VectorCollection.open(dir.path, spec: _spec)
+        ..replaceGroup('a', _pages(random, [1]))
+        ..replaceGroup('b', _pages(random, [1]));
+    });
+
+    void expectRebuildHolds(VectorSpec spec) {
+      final random = math.Random(10);
+      final c = VectorCollection.open(dir.path, spec: spec);
+      expect(c.needsRebuild, isTrue);
+      expect(c.groups, isEmpty);
+      c.replaceGroup('a', _pages(random, [1]));
+      expect(c.needsRebuild, isTrue, reason: 'group b has no vectors yet');
+      expect(
+        VectorCollection.open(dir.path, spec: spec).needsRebuild,
+        isTrue,
+        reason: 'a reopen after a partial rebuild',
+      );
+      c
+        ..replaceGroup('b', _pages(random, [1]))
+        ..finishRebuild();
+      expect(c.needsRebuild, isFalse);
+      expect(c.groups.keys, unorderedEquals(['a', 'b']));
+      expect(VectorCollection.open(dir.path, spec: spec).needsRebuild, isFalse);
+      expect(Directory('${dir.path}/vectors').listSync(), hasLength(2));
+    }
+
+    test('after another spec', () => expectRebuildHolds(other));
+
+    test('after a damaged manifest', () {
+      File('${dir.path}/manifest.json').writeAsStringSync('{');
+      expectRebuildHolds(_spec);
+    });
+
+    test('a damaged file still needs its group after finishRebuild', () {
+      VectorCollection.open(dir.path, spec: other)
+        ..putBatch('a', 0, _pages(math.Random(11), [1]))
+        ..putBatch('a', 1, _pages(math.Random(12), [2]));
+      // Batch 1 of a: 0.vec and 1.vec held the old spec's groups.
+      File('${dir.path}/vectors/3.vec').writeAsBytesSync(const [0]);
+      final reopened = VectorCollection.open(dir.path, spec: other)
+        ..finishRebuild();
+      expect(reopened.groups['a']!.batches, [0]);
+      expect(reopened.needsRebuild, isTrue);
+    });
   });
 
   group('damaged files', () {
