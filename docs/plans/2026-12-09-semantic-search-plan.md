@@ -95,7 +95,7 @@ Decisions from these numbers:
 2.  **Vectors in their own files, not a segment section.** The unified search plan left room for a vector section in text segments. Embedding takes about 30 times longer than text indexing and is redone whenever the model changes; text segments must not be rewritten for either. So `VectorCollection` mirrors `DiskCollection` instead: one immutable file per 32-page batch, merged when the book is done, a manifest swapped by rename, a write lock, `refresh()`, and damaged files dropped with `needsRebuild`.
 3.  **Additive release.** searchlight 0.4.2 and searchlight_pdf 0.2.2, not 0.5.0, so searchlight_pdf's `^0.4.0` constraint and Tome Keeper keep resolving. If an addition turns out to need a breaking change, the plan stops and asks.
 4.  **One vector per page, from the first 512 tokens.** The file format stores a window number, so a second window can come later without a format change. SEM-7 measures it first.
-5.  **Text keeps its confident hits.** Merging is reciprocal rank fusion with one rule on top: when text search finds at least 5 pages, its top `p` pages cannot be pushed down by pages only vectors found. `p` is tuned, with `p = 5` as the pre-agreed safe fallback.
+5.  **Text keeps its confident hits.** Merging is reciprocal rank fusion with one rule on top: when text search finds at least 5 pages, its top `p` pages keep their text ranks: no page, whether only vectors found it or vectors raised a lower text hit, can pass them (SEM-6 found that guarding against vector-only pages alone left 4 keyword questions worse). `p` is tuned, with `p = 5` as the pre-agreed safe fallback.
 6.  **One model at a time.** Vectors from one model can only be searched with that model's query vectors, so two models never run side by side. After a model change, each book uses text search alone until its new vectors are complete. The open book is re-indexed first.
 7.  **Page-at-a-time embedding with queries first.** The worker embeds one page per ONNX call and answers a waiting query before the next page, so a search during indexing waits at most one page (about 100 ms on the iPhone).
 8.  **The app owns policy.** The packages expose pause, resume, cancel and progress. When to index (power, heat, battery) is Tome Keeper code.
@@ -160,7 +160,7 @@ SearchIndexResult search(Query query, {Float32List? vector, HybridMerge merge = 
 final class HybridMerge {
   final int k;              // RRF constant, 60
   final double vectorWeight;
-  final int protectTop;     // text hits vector-only pages cannot pass
+  final int protectTop;     // text hits that keep their text ranks
   final int vectorLimit;    // 50
   final double minMargin;   // floor, relative to the query's own scores
 }
@@ -183,9 +183,9 @@ Vector file rows are 396 bytes: page (u32), scale (f32), window (u8), 3 pad byte
 
 ## Merging text and vector results
 
-**Rule.** Score per page = `1 / (k + text rank) + vectorWeight / (k + vector rank)`, counting a page found by both once. Then one guard: when text search found at least 5 pages, its top `protectTop` pages stay above every page that only vectors found. When text finds fewer than 5 (long questions, other languages), vectors lead.
+**Rule.** Score per page = `1 / (k + text rank) + vectorWeight / (k + vector rank)`, counting a page found by both once. Then one guard: when text search found at least 5 pages, its top `protectTop` pages keep their text ranks, above every other page. When text finds fewer than 5 (long questions, other languages), vectors lead.
 
-**Why the guard.** The trial's losses were all keyword queries where text search already had the right pages. Question 12 (`stuck`) had five good Mythic pages; fusion swapped in pages close in meaning that did not answer it. Plain weighting cannot prevent that: with `k = 60` and a vector weight as low as 0.25, a page at text rank 20 and vector rank 1 still outscores text rank 1. The guard states the intent directly.
+**Why the guard.** The trial's losses were all keyword queries where text search already had the right pages. Question 12 (`stuck`) had five good Mythic pages; fusion swapped in pages close in meaning that did not answer it. Plain weighting cannot prevent that: with `k = 60` and a vector weight as low as 0.25, a page at text rank 20 and vector rank 1 still outscores text rank 1. The guard states the intent directly. The first version only kept vector-only pages below the protected hits; SEM-6 measured that a lower text hit that vectors also found still passed them, and questions 6, 7, 12 and 18 stayed worse by keyword at every setting, so the protected hits now keep their ranks.
 
 **Floor.** e5 scores sit in a narrow band and cross-language queries score lower than English ones, so a fixed cosine cut would trade German recall for English precision. The floor is relative instead: a vector hit counts only if its score beats the median of the query's top 50 by `minMargin`.
 

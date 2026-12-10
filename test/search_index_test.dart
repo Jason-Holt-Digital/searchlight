@@ -514,7 +514,11 @@ void _withVectors() {
   test('a text rank 80 page that vectors promote reaches page 1, and no '
       'page appears twice across cursor pages', () {
     final first = index.search(fear, vector: q, merge: five, limit: 10);
-    expect(ids(first).first, 'page:g:80');
+    // Right after the five text hits the guard keeps in place.
+    expect(ids(first).take(6), [
+      for (var n = 1; n <= 5; n++) 'page:g:$n',
+      'page:g:80',
+    ]);
     final all = pageAll(fear);
     expect(all.toSet(), hasLength(all.length));
     expect(all.toSet(), {
@@ -586,7 +590,7 @@ void _withVectors() {
     );
   });
 
-  test('with protectTop 3, text ranks 1 to 3 stay above vector-only pages '
+  test('with protectTop 3, text ranks 1 to 3 keep their ranks '
       'whenever text has 5 or more hits', () {
     final random = math.Random(7);
     const merge = HybridMerge(protectTop: 3, vectorWeight: 4);
@@ -611,10 +615,11 @@ void _withVectors() {
       final firstVectorOnly = hits.indexWhere((h) => h.vectorOnly);
       expect(firstVectorOnly, isNonNegative);
       if (textPages >= 5) {
-        final at = ids(index.search(fear, vector: q, merge: merge));
-        for (final top in ['page:g:1', 'page:g:2', 'page:g:3']) {
-          expect(at.indexOf(top), lessThan(firstVectorOnly));
-        }
+        expect(ids(index.search(fear, vector: q, merge: merge)).take(3), [
+          'page:g:1',
+          'page:g:2',
+          'page:g:3',
+        ]);
       }
     }
   });

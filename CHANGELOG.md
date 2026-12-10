@@ -17,7 +17,7 @@ All notable changes to this project will be documented in this file.
 - `Retriever.vectors`, and `SearchIndex.search(vector:, merge:)`: with a
   query vector, text hits and vector hits are merged by reciprocal rank
   fusion over a first window, with `HybridMerge`'s guard that keeps text's
-  top hits above pages only vectors found. `SearchIndexHit.vectorOnly` and
+  top hits at their text ranks. `SearchIndexHit.vectorOnly` and
   `SearchIndexResult.vectorOnlyByGroup` mark and count those pages. Without
   a vector, `search` returns exactly what it did before.
 - `DiskCollection.pageNumbers(group)` and `DiskCollection.readPages(group,
