@@ -1,6 +1,7 @@
 import 'dart:ffi';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:ffi/ffi.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:searchlight/searchlight.dart';
@@ -26,13 +27,15 @@ const modelUrls = {
 
 /// Turns on search by meaning: checks the Mac, downloads the model once,
 /// loads it under a [SemanticLoadGuard], and adds a vector for every page
-/// of [bookIds] that does not have one. Reports each step through
+/// of [bookIds] that does not have one; vectors written under another
+/// [fingerprint] of the books are dropped first. Reports each step through
 /// [onStatus]. Throws [MeaningUnavailable] with a reason the reader can
 /// see.
 Future<PageMeaning> startMeaning(
   PdfPageIndex pages,
   Iterable<String> bookIds,
   void Function(String status) onStatus, {
+  String fingerprint = '',
   String? directory,
 }) async {
   if (!meaningSupported) {
@@ -64,6 +67,12 @@ Future<PageMeaning> startMeaning(
   try {
     await worker.query('warm up');
     guard.succeeded();
+    final stamp = File('$directory/vectors.fingerprint');
+    if (!stamp.existsSync() || stamp.readAsStringSync() != fingerprint) {
+      final old = Directory('$directory/vectors');
+      if (old.existsSync()) old.deleteSync(recursive: true);
+      stamp.writeAsStringSync(fingerprint);
+    }
     final vectors = VectorCollection.open(
       '$directory/vectors',
       spec: SemanticPageIndex.spec(worker.runtime),
@@ -99,27 +108,23 @@ final class MeaningUnavailable implements Exception {
   String toString() => reason;
 }
 
-/// Downloads each file of [model] whose size is not the pinned one, then
-/// checks both files' SHA-256 once.
+/// Downloads each file of [model] that is missing. A file is checked
+/// against its pinned SHA-256 under a `.part` name and only then renamed,
+/// so a file with the final name has passed the check.
 Future<void> _download(
   E5Model model,
   void Function(String status) onStatus,
 ) async {
   final wanted = {
-    E5Model.modelFile: E5Model.modelBytes,
-    E5Model.tokenizerFile: E5Model.tokenizerBytes,
+    E5Model.modelFile: (E5Model.modelBytes, E5Model.modelSha256),
+    E5Model.tokenizerFile: (E5Model.tokenizerBytes, E5Model.tokenizerSha256),
   };
-  final missing = [
-    for (final MapEntry(key: name, value: bytes) in wanted.entries)
-      if (!File('${model.directory}/$name').existsSync() ||
-          File('${model.directory}/$name').lengthSync() != bytes)
-        name,
-  ];
-  if (missing.isEmpty) return;
   final client = HttpClient();
   try {
-    for (final name in missing) {
-      final part = File('${model.directory}/$name.part');
+    for (final MapEntry(key: name, value: (bytes, hash)) in wanted.entries) {
+      final file = File('${model.directory}/$name');
+      if (file.existsSync()) continue;
+      final part = File('${file.path}.part');
       final response = await (await client.getUrl(Uri.parse(modelUrls[name]!)))
           .close();
       if (response.statusCode != HttpStatus.ok) {
@@ -129,27 +134,31 @@ Future<void> _download(
       }
       final sink = part.openWrite();
       var received = 0;
-      await for (final chunk in response) {
-        sink.add(chunk);
-        received += chunk.length;
-        onStatus(
-          'Downloading $name: ${received >> 20} of ${wanted[name]! >> 20} MB',
+      try {
+        await sink.addStream(
+          response.map((chunk) {
+            received += chunk.length;
+            onStatus(
+              'Downloading $name: ${received ~/ 1000000} of '
+              '${bytes ~/ 1000000} MB',
+            );
+            return chunk;
+          }),
+        );
+      } finally {
+        await sink.close();
+      }
+      onStatus('Checking $name');
+      if ('${await sha256.bind(part.openRead()).single}' != hash) {
+        part.deleteSync();
+        throw const MeaningUnavailable(
+          'The downloaded model did not match its checksum. Try again.',
         );
       }
-      await sink.close();
-      part.renameSync('${model.directory}/$name');
+      part.renameSync(file.path);
     }
   } finally {
     client.close();
-  }
-  onStatus('Checking the model');
-  if (!await model.verifyHashes()) {
-    for (final name in missing) {
-      File('${model.directory}/$name').deleteSync();
-    }
-    throw const MeaningUnavailable(
-      'The downloaded model did not match its checksum. Try again.',
-    );
   }
 }
 

@@ -11,6 +11,7 @@ Future<PageMeaning> startMeaning(
   PdfPageIndex pages,
   Iterable<String> bookIds,
   void Function(String status) onStatus, {
+  String fingerprint = '',
   String? directory,
 }) async => throw const MeaningUnavailable(
   'Search by meaning runs on macOS; the web build searches text only.',

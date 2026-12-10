@@ -45,6 +45,8 @@ class _SearchScreenState extends State<SearchScreen> {
   int _selection = 0;
   int _searches = 0;
   bool _meaningStarting = false;
+  bool _loadingMore = false;
+  String _fingerprint = '';
   String? _meaningStatus;
 
   @override
@@ -93,7 +95,7 @@ class _SearchScreenState extends State<SearchScreen> {
         (status) {
           if (mounted) setState(() => _status = status);
         },
-        fingerprint: digests.join('\n'),
+        fingerprint: _fingerprint = digests.join('\n'),
       );
       if (!mounted) return;
       setState(() => _library = Library(pages, sampleNotes));
@@ -118,7 +120,14 @@ class _SearchScreenState extends State<SearchScreen> {
       });
       return;
     }
-    final (result, elapsed) = await library.search(input, _place.groups);
+    final SearchIndexResult result;
+    final Duration elapsed;
+    try {
+      (result, elapsed) = await library.search(input, _place.groups);
+    } on Object catch (error) {
+      if (library.meaning == null) rethrow;
+      return _dropMeaning(library, error);
+    }
     // Embedding a query is asynchronous, so a later keystroke's search can
     // finish first.
     if (!mounted || search != _searches) return;
@@ -134,10 +143,12 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _loadMore() async {
+    final library = _library!;
     final search = _searches;
     final SearchIndexResult result;
+    setState(() => _loadingMore = true);
     try {
-      (result, _) = await _library!.search(
+      (result, _) = await library.search(
         _query.text,
         _place.groups,
         after: _result!.next,
@@ -146,12 +157,29 @@ class _SearchScreenState extends State<SearchScreen> {
       // The index changed since the first page, so its cursor no longer
       // applies; start the results over.
       return _search();
+    } on Object catch (error) {
+      if (library.meaning == null) rethrow;
+      return _dropMeaning(library, error);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
     }
     if (!mounted || search != _searches) return;
     setState(() {
       _result = result;
       _hits = [..._hits, ...result.hits];
     });
+  }
+
+  /// Goes back to text search when embedding a query fails, for example
+  /// because the worker isolate died.
+  Future<void> _dropMeaning(Library failed, Object error) async {
+    if (!mounted || _library != failed) return;
+    setState(() {
+      _library = Library(failed.pages, sampleNotes);
+      _meaningStatus = 'Search by meaning stopped: $error';
+    });
+    await failed.meaning!.close();
+    await _search();
   }
 
   Future<void> _startMeaning() async {
@@ -164,6 +192,7 @@ class _SearchScreenState extends State<SearchScreen> {
         (status) {
           if (mounted) setState(() => _meaningStatus = status);
         },
+        fingerprint: _fingerprint,
       );
       if (!mounted) {
         await meaning.close();
@@ -286,7 +315,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     itemBuilder: (context, i) {
                       if (i == _hits.length) {
                         return TextButton(
-                          onPressed: _loadMore,
+                          onPressed: _loadingMore ? null : _loadMore,
                           child: Text(
                             'Load more (${_hits.length} of ${result.total})',
                           ),
