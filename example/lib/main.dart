@@ -9,6 +9,7 @@ import 'package:searchlight/searchlight.dart';
 import 'src/book_pages.dart';
 import 'src/books.dart';
 import 'src/library.dart';
+import 'src/meaning.dart';
 import 'src/page_marks.dart';
 
 void main() => runApp(
@@ -42,6 +43,9 @@ class _SearchScreenState extends State<SearchScreen> {
   bool _searched = false;
   _Shown? _shown;
   int _selection = 0;
+  int _searches = 0;
+  bool _meaningStarting = false;
+  String? _meaningStatus;
 
   @override
   void initState() {
@@ -52,6 +56,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void dispose() {
     _query.dispose();
+    _library?.meaning?.close();
     for (final document in _documents.values) {
       document.dispose();
     }
@@ -101,10 +106,11 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  void _search() {
+  Future<void> _search() async {
     final library = _library;
     if (library == null) return;
     final input = _query.text;
+    final search = ++_searches;
     if (input.trim().isEmpty) {
       setState(() {
         _result = null;
@@ -112,7 +118,10 @@ class _SearchScreenState extends State<SearchScreen> {
       });
       return;
     }
-    final (result, elapsed) = library.search(input, _place.groups);
+    final (result, elapsed) = await library.search(input, _place.groups);
+    // Embedding a query is asynchronous, so a later keystroke's search can
+    // finish first.
+    if (!mounted || search != _searches) return;
     if (!_searched) {
       _searched = true;
       debugPrint('first search: ${elapsed.inMicroseconds / 1000} ms "$input"');
@@ -124,10 +133,11 @@ class _SearchScreenState extends State<SearchScreen> {
     });
   }
 
-  void _loadMore() {
+  Future<void> _loadMore() async {
+    final search = _searches;
     final SearchIndexResult result;
     try {
-      (result, _) = _library!.search(
+      (result, _) = await _library!.search(
         _query.text,
         _place.groups,
         after: _result!.next,
@@ -137,10 +147,45 @@ class _SearchScreenState extends State<SearchScreen> {
       // applies; start the results over.
       return _search();
     }
+    if (!mounted || search != _searches) return;
     setState(() {
       _result = result;
       _hits = [..._hits, ...result.hits];
     });
+  }
+
+  Future<void> _startMeaning() async {
+    final library = _library!;
+    setState(() => _meaningStarting = true);
+    try {
+      final meaning = await startMeaning(
+        library.pages,
+        [for (final book in Book.values) book.id],
+        (status) {
+          if (mounted) setState(() => _meaningStatus = status);
+        },
+      );
+      if (!mounted) {
+        await meaning.close();
+        return;
+      }
+      setState(() {
+        _library = Library(library.pages, sampleNotes, meaning: meaning);
+        _meaningStatus =
+            'Search by meaning is on. Pages found only by meaning are '
+            'marked.';
+      });
+      await _search();
+    } on Object catch (error) {
+      if (!mounted) return;
+      setState(
+        () => _meaningStatus = error is MeaningUnavailable
+            ? error.reason
+            : 'Search by meaning failed: $error',
+      );
+    } finally {
+      if (mounted) setState(() => _meaningStarting = false);
+    }
   }
 
   Future<void> _show(SearchIndexHit hit) async {
@@ -218,6 +263,8 @@ class _SearchScreenState extends State<SearchScreen> {
             ],
           ),
           const SizedBox(height: 12),
+          _meaningRow(context, library),
+          const SizedBox(height: 12),
           Text(
             library == null
                 ? _status
@@ -267,6 +314,37 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _meaningRow(BuildContext context, Library? library) {
+    final style = Theme.of(context).textTheme.bodySmall;
+    if (!meaningSupported) {
+      return Text(
+        'Search by meaning runs on macOS; the web build searches text only.',
+        style: style,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (library?.meaning == null)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.auto_awesome, size: 16),
+            label: const Text('Search by meaning too'),
+            onPressed: library == null || _meaningStarting
+                ? null
+                : _startMeaning,
+          ),
+        if (library?.meaning == null && _meaningStatus == null)
+          Text(
+            'Downloads a 126 MB model once, then adds a vector for each '
+            'page on this Mac.',
+            style: style,
+          ),
+        if (_meaningStatus case final status?) Text(status, style: style),
+        if (_meaningStarting) const LinearProgressIndicator(),
+      ],
     );
   }
 
@@ -340,11 +418,16 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 }
 
-/// How many hits each book has, as " · 12 Fate Core SRD · 3 SRD 5.1".
-String _groupCounts(SearchIndexResult result) => [
-  for (final book in Book.values)
-    if (result.countsByGroup[book.id] case final n?) ' · $n ${book.title}',
-].join();
+/// How many hits each book has, as " · 12 Fate Core SRD · 3 SRD 5.1", then
+/// how many pages only meaning found, as " · 40 by meaning only".
+String _groupCounts(SearchIndexResult result) {
+  final byMeaning = result.vectorOnlyByGroup.values.fold(0, (a, n) => a + n);
+  return [
+    for (final book in Book.values)
+      if (result.countsByGroup[book.id] case final n?) ' · $n ${book.title}',
+    if (byMeaning > 0) ' · $byMeaning by meaning only',
+  ].join();
+}
 
 class _HitTile extends StatelessWidget {
   const _HitTile({
@@ -370,7 +453,8 @@ class _HitTile extends StatelessWidget {
       selected: selected,
       onTap: onTap,
       title: Text(
-        '${hit.kind == 'page' ? 'Page' : 'Note'} · $where',
+        '${hit.kind == 'page' ? 'Page' : 'Note'} · $where'
+        '${hit.vectorOnly ? ' · found by meaning' : ''}',
         style: theme.textTheme.titleSmall,
       ),
       subtitle: _HitText(fields: fields, hit: hit, maxLines: 3),

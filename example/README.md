@@ -24,6 +24,18 @@ the page.
   `matchBoxes`, from the hit's ranges and pdfrx's character boxes. A word
   hyphenated across a line is marked on both lines.
 - The status line also shows how long each search took.
+- On macOS, "Search by meaning too" adds
+  [searchlight_semantic](https://github.com/Jason-Holt-Digital/searchlight_semantic):
+  it checks the Mac with `SemanticCapability` (Apple silicon, macOS 14,
+  450 MB free), downloads the 126 MB multilingual-e5-small model once into
+  the app support folder (the ONNX file from Hugging Face and the tokenizer
+  file from a searchlight_semantic release, both pinned by SHA-256), adds a
+  vector for each page with `SemanticPageIndex`, and then passes each
+  query's vector to the same `SearchIndex`. Pages only meaning found are
+  labelled "found by meaning". Nothing is bundled, and text search works
+  while it runs and if it fails.
+- The web build searches text only and says so: there is no ONNX Runtime
+  or file system there.
 
 ## Run
 
@@ -34,7 +46,8 @@ flutter run -d web-server   # then open the printed URL
 ```
 
 The first macOS launch indexes about 560 pages. The web build reads them on
-every launch.
+every launch. Release builds for macOS are arm64 only, because fonnx 1.4.0
+ships no Intel macOS library.
 
 ## Test
 
@@ -46,5 +59,6 @@ flutter test
 `test/library_test.dart` runs the search over fake page text through both
 page indexes, in memory and on disk in a temporary folder. It covers book
 scopes and their counts, a hyphenated word split across lines, a note found by a word from its middle,
-a stop word in the query, and empty pages left out; and that the disk index
-is rebuilt when the books change.
+a stop word in the query, and empty pages left out; that the disk index
+is rebuilt when the books change; and, with a fake embedder, that vector
+hits merge with text hits and are marked as found by meaning.

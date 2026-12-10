@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:searchlight/searchlight.dart';
@@ -104,6 +105,40 @@ void main() {
       expect(index.pageText(Book.fate.id, 1)?['text'], 'New text.');
     });
   });
+
+  test('with meaning, vector hits merge and are marked', () async {
+    final pages = await memory.openBookPages({
+      Book.fate.id: _Pages(['Fear is an aspect.', 'Spending fate points.']),
+    }, (_) {});
+    const spec = VectorSpec(
+      model: 'fake',
+      modelSha256: 'm',
+      tokenizerSha256: 't',
+      runtime: 'test',
+      dims: 4,
+      windows: 'first512',
+    );
+    final vectors = VectorCollection.memory(spec: spec)
+      ..putBatch(Book.fate.id, 0, [
+        PageVector(1, Float32List.fromList([1, 0, 0, 0])),
+        PageVector(2, Float32List.fromList([0, 1, 0, 0])),
+      ])
+      ..finishGroup(Book.fate.id);
+    final library = Library(
+      pages,
+      sampleNotes,
+      meaning: (
+        vectors: vectors,
+        embed: (_) async => Float32List.fromList([0, 1, 0, 0]),
+        close: () async {},
+      ),
+    );
+    final hits = (await library.search('fear', Place.fate.groups)).$1.hits;
+    expect(hits.map((h) => h.id), containsAll(['page:fate:1', 'page:fate:2']));
+    expect({
+      for (final h in hits) h.id: h.vectorOnly,
+    }, containsPair('page:fate:2', true));
+  });
 }
 
 void _searchTests(_Open open) {
@@ -121,33 +156,33 @@ void _searchTests(_Open open) {
     library = Library(pages, sampleNotes);
   });
 
-  List<SearchIndexHit> search(String input, Place place) =>
-      library.search(input, place.groups).$1.hits;
+  Future<List<SearchIndexHit>> search(String input, Place place) async =>
+      (await library.search(input, place.groups)).$1.hits;
 
-  test('from a book, only its pages and notes match', () {
+  test('from a book, only its pages and notes match', () async {
     expect(
-      {for (final h in search('fear', Place.fate)) h.id},
+      {for (final h in await search('fear', Place.fate)) h.id},
       {'page:fate:1', 'note:compel'},
     );
   });
 
-  test('from the Set, notes without a book are left out', () {
+  test('from the Set, notes without a book are left out', () async {
     expect(
-      {for (final h in search('fear', Place.rulebooks)) h.id},
+      {for (final h in await search('fear', Place.rulebooks)) h.id},
       {'page:fate:1', 'page:srd:2', 'note:frightened', 'note:compel'},
     );
   });
 
-  test('from the library, every hit matches', () {
-    final result = library.search('fear', Place.library.groups).$1;
+  test('from the library, every hit matches', () async {
+    final (result, _) = await library.search('fear', Place.library.groups);
     expect(result.hits, hasLength(6));
     expect(result.countsByGroup, {'fate': 2, 'srd': 2});
     expect(result.countsByKind, {'page': 2, 'note': 4});
   });
 
-  test('a stop word in the query need not match', () {
+  test('a stop word in the query need not match', () async {
     expect(
-      {for (final h in search('fear of', Place.library)) h.id},
+      {for (final h in await search('fear of', Place.library)) h.id},
       {
         'page:fate:1',
         'page:srd:2',
@@ -159,8 +194,8 @@ void _searchTests(_Open open) {
     );
   });
 
-  test('a hyphenated word split across lines matches both halves', () {
-    final hit = search('grid-based', Place.library).single;
+  test('a hyphenated word split across lines matches both halves', () async {
+    final hit = (await search('grid-based', Place.library)).single;
     expect(hit.id, 'page:fate:2');
     final alt = library.fieldsOf(hit)['alt']!;
     expect(
@@ -169,8 +204,8 @@ void _searchTests(_Open open) {
     );
   });
 
-  test('a word from the middle of a note finds the note', () {
-    final hit = search('moonpetal', Place.library).single;
+  test('a word from the middle of a note finds the note', () async {
+    final hit = (await search('moonpetal', Place.library)).single;
     expect(hit.id, 'note:session-3');
     expect(library.fieldsOf(hit)['title'], 'Session 3 recap');
   });
