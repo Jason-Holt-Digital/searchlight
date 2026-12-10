@@ -1,6 +1,6 @@
 # Searchlight semantic search plan
 
-Status: draft 6, 2026-12-10: SEM-4 device results folded in (iOS memory threshold 300 MB, iOS idle release, Android gates). Draft 5, 2026-12-09: SEM-F results folded in (memory thresholds, ORT options, idle release, vector comparison, tokenizer format) and Intel Macs dropped. Draft 4 decided hosting (Cloudflare R2 with access rules). Draft 3 folded in Jason's decisions and the safety requirements. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
+Status: draft 7, 2026-12-10: SEM-5, SEM-6 and SEM-EX results folded in, SEM-7 closed, publishing held on two iPhone gates. Draft 6, 2026-12-10: SEM-4 device results folded in (iOS memory threshold 300 MB, iOS idle release, Android gates). Draft 5, 2026-12-09: SEM-F results folded in (memory thresholds, ORT options, idle release, vector comparison, tokenizer format) and Intel Macs dropped. Draft 4 decided hosting (Cloudflare R2 with access rules). Draft 3 folded in Jason's decisions and the safety requirements. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
 
 ## Answer
 
@@ -457,42 +457,38 @@ Done: [searchlight_semantic#5](https://github.com/Jason-Holt-Digital/searchlight
 
 ## SEM-5: SemanticPageIndex
 
-- [ ] Depends on: SEM-1, SEM-4.
-- [ ] Files: `lib/src/semantic_page_index.dart`, `test/`.
-- [ ] Change: indexes one book in 32-page batches from a `PageBatchReader`, commits each batch (empty batches too), resumes, pauses after the current page. On a `VectorSpec` change, opens empty and starts over; Tome Keeper searches that book with text alone until it completes. `needsRebuild` stays true until the indexer calls `VectorCollection.finishRebuild` after the last book.
-- [ ] Unit: interrupted and uninterrupted runs give equal vectors; pause stops within one page; a spec change clears old vectors.
-- [ ] Engine live: a Dart CLI in `tool/` indexes the private corpus from a `PdfPageIndex.disk` directory and matches SEM-1's top 5 check.
-- [ ] Perf (Mac mini, load under the core count, 2 threads): pages per second recorded as the baseline; memory flat across books.
+- [x] Depends on: SEM-1, SEM-4.
+- [x] Files: `lib/src/semantic_page_index.dart`, `test/`. Merged in searchlight_semantic [#6](https://github.com/Jason-Holt-Digital/searchlight_semantic/pull/6).
+- [x] Change: indexes one book in 32-page batches from a `PageBatchReader`, commits each batch (empty batches too), resumes, pauses after the current page. On a `VectorSpec` change, opens empty and starts over; Tome Keeper searches that book with text alone until it completes. `needsRebuild` stays true until the indexer calls `VectorCollection.finishRebuild` after the last book. `index(bookId, pages, read)` takes the page list and the batch reader separately, so `PdfPageIndex.pages` and `readPages` fit without an adapter.
+- [x] Unit: interrupted and uninterrupted runs give equal vectors; pause stops within one page; a spec change clears old vectors.
+- [x] Engine live: a Dart CLI in `tool/` indexes the private corpus from a `PdfPageIndex.disk` directory. Top 5 against a one-page-per-call Python reference: 200 of 200. Against the trial's vectors 124 of 200, all near-tie swaps: those vectors came from padded Python batches (min cosine 0.999 to one-page-per-call vectors).
+- [x] Perf (Mac mini, 2 threads): 15.9 pages/s over 10,619 pages (11 min 8 s, one run, load 8.6 to 10.0 on 10 cores, so close to `INCONCLUSIVE`); per-book median 17.3 pages/s. RSS 134 to 268 MB after the third book with no upward trend.
 
 ## SEM-6: tune and accept
 
-- [ ] Depends on: SEM-0, SEM-2, SEM-5, SEM-P.
-- [ ] Files: `tool/searchbench_semantic/` in searchlight_semantic, results JSON, default `HybridMerge` values in searchlight (a follow-up 0.4.2 change before publish).
-- [ ] Change: the 40-setting search, one blind judging pass over the pooled pages, selection and the held-out run from "Merging".
-- [ ] Engine live (acceptance):
-  - English, both forms: no worse row; at least 12 better as typed.
-  - German and Spanish: relevant page in the top 5 for at least 9 and 11 of 20.
-  - Held-out: no worse row; at most 2 of 10 no-answer questions show a vector-only page. On failure, `protectTop = 5` ships.
-- [ ] Perf: hybrid query including the query embedding, p50 under 15 ms on the Mac mini.
+- [x] Depends on: SEM-0, SEM-2, SEM-5, SEM-P.
+- [x] Files: `tool/searchbench_semantic/` in searchlight_semantic ([#7](https://github.com/Jason-Holt-Digital/searchlight_semantic/pull/7), [#8](https://github.com/Jason-Holt-Digital/searchlight_semantic/pull/8)); the guard change in searchlight [#56](https://github.com/Jason-Holt-Digital/searchlight/pull/56). `HybridMerge` defaults unchanged.
+- [x] Change: the 40-setting search, one blind judging pass over the pooled pages (446 pages), selection and the held-out run from "Merging". With the first guard every setting had worse keyword rows (questions 6, 7, 12, 18); after #56 none does.
+- [x] Engine live (acceptance), text MRR 0.583:
+  - English, both forms: no worse row at any setting. Best setting (w 1, p 3, no floor): 10 / 10 / 0 as typed, 4 / 16 / 0 by keyword, MRR 0.740. Shipped default (w 1, p 5, no floor): 9 / 11 / 0 and 0 / 20 / 0, MRR 0.715. No setting reaches 12 better as typed.
+  - German and Spanish: 8 and 14 of 20 at every setting (text finds 0 and 0). German misses the trial's 9 by one near-tie at rank 5 on question 10.
+  - No setting is eligible, so the fallback `protectTop = 5` ships. Held-out with it: 11 better, 9 same, 0 worse (15 English, 5 French, Italian or Portuguese). No-answer: 9 of 10 show a vector-only page in the top 5 (bar 2); a score floor is the open option and was not tuned after the held-out run.
+- [x] Perf: hybrid query including the query embedding, p50 9.0 ms on the Mac mini (5 runs, 8.7 to 9.3 ms, load 6.4 to 6.8 on 10 cores).
 
 ## SEM-7: second window
 
-- [ ] Depends on: SEM-6.
-- [ ] Change: window 1 for pages with at least 64 tokens past window 0, with a 64-token overlap.
-- [ ] Engine live: judged on 10 new questions whose answers sit past token 512, plus SEM-6's sets unchanged. Adopt if the new set improves and SEM-6's results do not move; otherwise close and record.
-- [ ] Perf: indexing time and vector bytes against SEM-5.
+- [x] Closed without running. The shipped first-512 setting already has no worse row in SEM-6. On the iPhone a full first-512 run takes 19 to 21 minutes and reaches thermal state serious after about 11 (SEM-EX); a second window adds up to 60% more embedding to that run. The vector format keeps its window number, so a second window can be added later without a format change.
 
 ## SEM-EX: example app, devices, publish
 
-- [ ] Depends on: SEM-6, and SEM-7 adopted or closed.
-- [ ] Change: the searchlight example app adds vectors on macOS for the two public books and shows hybrid results; the web build stays text only and says so.
-- [ ] App live: macOS; Windows and Linux builds if a machine is reachable, else `NOT_RUN`.
-- [ ] Perf, release builds:
-  - iPhone 14 Pro, on battery: page p50 at most 110 ms and p90 at most 130 ms; query plus scan p50 at most 15 ms at 10,619 vectors; added peak memory at most the SEM-F figure plus 10%; a full 10,619-page run with thermal state and minutes recorded.
-  - Android: the SEM-4 gates.
-- [ ] Publish searchlight 0.4.2 first. Then in searchlight_pdf remove the `dependency_overrides` entry, set `searchlight: ^0.4.2` from pub.dev, run `dart run tool/release_check.dart` and `dart pub publish --dry-run`, and only then publish searchlight_pdf 0.2.2. CI's release check fails while the override exists or the required searchlight version is missing from pub.dev.
-- [ ] Publish searchlight_semantic 0.1.0 once the checks above pass (Jason, decision 6).
-
+- [x] Depends on: SEM-6, and SEM-7 adopted or closed.
+- [x] Change: the searchlight example app adds vectors on macOS for the two public books and shows hybrid results; the web build stays text only and says so ([#57](https://github.com/Jason-Holt-Digital/searchlight/pull/57)). The ONNX file downloads from Hugging Face and the tokenizer file from the searchlight_semantic release `tokenizer-e5-small-v1`, both checked by SHA-256. macOS release builds are arm64 only.
+- [x] App live: macOS (download, 560 pages indexed, hybrid search, second launch reuses both) and the web build in Helium. Windows and Linux `NOT_RUN`: the example has no runner for them and no machine was used.
+- [ ] Perf, release builds ([`spike/sem-ex`](https://github.com/Jason-Holt-Digital/searchlight_semantic/blob/main/spike/sem-ex/README.md)):
+  - iPhone 14 Pro, on battery: page p50 at most 110 ms and p90 at most 130 ms; query plus scan p50 at most 15 ms at 10,619 vectors; added peak memory at most the SEM-F figure plus 10%; a full 10,619-page run with thermal state and minutes recorded. Result, on the charger (on battery `NOT_RUN`): two full runs, 19.3 and 20.9 min, reaching serious. Page p50 / p90 132.2 / 145.1 and 143.7 / 152.9 ms: fail; by thermal state nominal 93.8 / 97.2, fair 105.3 / 110.1, serious 143.9 / 153.1 ms. Query plus scan p50 9.9 and 10.9 ms: pass. Added peak memory 361 and 379 MB against 323 MB: fail; that peak also holds the page index being read and the vectors.
+  - Android: the SEM-4 gates. Result (A142, 600 pages): p50 236.8 ms, p90 243.3 ms, added peak 269 MB `VmHWM`: pass.
+- [ ] Publish searchlight 0.4.2 first. Then in searchlight_pdf remove the `dependency_overrides` entry, set `searchlight: ^0.4.2` from pub.dev, run `dart run tool/release_check.dart` and `dart pub publish --dry-run`, and only then publish searchlight_pdf 0.2.2. CI's release check fails while the override exists or the required searchlight version is missing from pub.dev. Held: the iPhone gates above did not pass.
+- [ ] Publish searchlight_semantic 0.1.0 once the checks above pass (Jason, decision 6). Held for the same reason.
 ## HOST-1: model on the host
 
 - [ ] Depends on: SEM-4, which fixes the archive contents and hashes.
