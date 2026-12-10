@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -280,8 +281,12 @@ void main() {
       VectorCollection.open(dir.path, spec: other)
         ..putBatch('a', 0, _pages(math.Random(11), [1]))
         ..putBatch('a', 1, _pages(math.Random(12), [2]));
-      // Batch 1 of a: 0.vec and 1.vec held the old spec's groups.
-      File('${dir.path}/vectors/3.vec').writeAsBytesSync(const [0]);
+      final manifest = jsonDecode(
+        File('${dir.path}/manifest.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      final a = (manifest['groups']! as Map<String, Object?>)['a']! as Map;
+      final batch1 = (a['files']! as Map)['1']! as String;
+      File('${dir.path}/vectors/$batch1').writeAsBytesSync(const [0]);
       final reopened = VectorCollection.open(dir.path, spec: other)
         ..finishRebuild();
       expect(reopened.groups['a']!.batches, [0]);
