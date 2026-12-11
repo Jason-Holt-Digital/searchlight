@@ -107,7 +107,7 @@ No sweep has run full indexing under memory pressure; [searchlight_semantic#13](
 
 "Reader picks and library is optional in settings but they can even have a book picker or set picker or bookshelf picker." (decision `scope`)
 
-- **The reader chooses.** Search by meaning indexes only the books, sets and bookshelves the reader picks. The whole library is one option among them, never the default. The design pages recommend that choosing a set or bookshelf also covers books added to it later.
+- **The reader chooses.** Search by meaning indexes only the books, sets and bookshelves the reader picks. The whole library is an option in Settings, one choice among them. The design pages recommend that choosing a set or bookshelf also covers books added to it later.
 - **Every choice shows an estimate first.** Wherever the reader chooses a scope (the picker, the whole-library option, a book, set or bookshelf), the app shows, before they confirm: the page count, the approximate time on this device, and the approximate storage. Time is pages divided by the measured pages per hour (SEM-PACE paced runs: iPhone 9,680 from warm, Android 13,734; Mac 57,240 from SEM-5, unpaced, so an estimate). Storage is 396 bytes per page (one vector row in searchlight's batch file format) on top of the 127 MB model. Estimates over an hour on a phone or tablet add that background indexing runs only on power and may take several hours.
 - **Consent copy.** TK-S1's consent says the reader is downloading a local embedding model and links Wikipedia's explanation of embedding models. The scope picker and estimates use the same words.
 - **Pacing is unchanged.** Heat, Low Power Mode, battery and background-only-on-power rules stay as in "Background indexing on the device".
