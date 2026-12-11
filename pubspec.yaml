@@ -1,6 +1,6 @@
 name: searchlight
 description: Pure Dart full-text search for structured records with filtering, facets, tokenizer configuration, and persisted indexes.
-version: 0.4.1
+version: 0.4.2
 homepage: https://github.com/Jason-Holt-Digital/searchlight
 repository: https://github.com/Jason-Holt-Digital/searchlight
 issue_tracker: https://github.com/Jason-Holt-Digital/searchlight/issues
