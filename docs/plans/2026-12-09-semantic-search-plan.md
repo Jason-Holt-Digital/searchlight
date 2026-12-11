@@ -301,7 +301,7 @@ Egress from R2 is free, so the only cost an abuser can create is R2 read operati
 
 - **With the recommended setup:** allowed requests can only ask for one or two fixed files. The cache serves them, and Smart Tiered Cache sends misses to one upper-tier data center next to the bucket. As a pessimistic case, 330 data centers each missing once an hour would make about 240,000 reads a month, which is inside the 10 million free. **Cost: $0.**
 - **If the cache were defeated** (a broken cache rule, for example), every allowed request would be one R2 read. The rate rule allows at most about 12 requests per 20 seconds per IP: 12 in the 10-second window, then a 10-second block. That is about 1.56 million reads per IP per month, or about $0.56 per attacking IP per month after the free 10 million. Spread over 100 IPs, that is about $52 a month; over 1,000 IPs, about $560.
-- **R2 has no spending cap.** Cloudflare's spending limits cover Workers and Durable Objects only. A Cloudflare budget alert at $5 of usage-based spend emails Jason before the bill grows. This is why the files must stay cached and the Worker stays out of the download path.
+- **R2 has no spending cap.** Cloudflare's spending limits cover Workers and Durable Objects only. An R2 usage alert at 1 million Class B reads a month emails Jason before the bill grows. An account budget alert would not help, because other products already spend about $10 a month. This is why the files must stay cached and the Worker stays out of the download path.
 
 ### Recommended setup
 
@@ -313,7 +313,7 @@ Egress from R2 is free, so the only cost an abuser can create is R2 read operati
    - lacks the `X-JHD-Client: tome-keeper` header.
 
    The rate limiting rule counts per IP on paths starting with `/searchlight/`: more than 12 requests in 10 seconds gets a 10-second block, answered with 429. Bot Fight Mode stays off.
-3. **A $5 budget alert on the account.** Escalation: if the alert fires, or R2 reads pass 1 million in a month, first move the zone to Pro for 1-minute counting and 1-hour blocks. If abuse continues, add the attestation Worker. It issues short-lived HMAC tokens after App Attest or Play Integrity succeeds, a WAF rule checks them, and the cache still serves the bytes. Desktop keeps the header path with a tighter limit.
+3. **An R2 usage alert at 1 million Class B reads a month.** Escalation: if the alert fires, first move the zone to Pro for 1-minute counting and 1-hour blocks. If abuse continues, add the attestation Worker. It issues short-lived HMAC tokens after App Attest or Play Integrity succeeds, a WAF rule checks them, and the cache still serves the bytes. Desktop keeps the header path with a tighter limit.
 
 ```text
 (http.host eq "tk-search.jasonholtdigital.com") and (
@@ -534,28 +534,28 @@ Jason decided on 2026-12-10 that indexing may be slow (`indexing-time`): it is p
 
 ## HOST-1: model on the host
 
-Partly done on 2026-12-11. The bucket, the archive, the custom domain and the WAF custom rule are live and pass their checks. The cache rule, Smart Tiered Cache, Bot Fight Mode, the rate limiting rule and the budget alert are dashboard-only, and every browser's Cloudflare session was signed out behind a 2FA code. The Hugging Face fallback is live at a pinned commit.
+Done on 2026-12-11 except the app check (TK-S1). The bucket, the archive, the custom domain, both WAF rules, Smart Tiered Cache and an R2 usage alert are live and pass their checks. The Hugging Face fallback is live at a pinned commit.
 
 - [x] Depends on: SEM-4, which fixes the archive contents and hashes.
-- [ ] Change, in the Cloudflare account (all Free plan):
+- [x] Change, in the Cloudflare account (all Free plan):
   1. [x] Bucket and archive, made with wrangler 4.173.1 in account `bb9c6e1c45f208657aed12579feb6e3b`:
      - Bucket `searchlight-models`, default location. r2.dev is off ("Public access via the r2.dev URL is disabled").
      - Key `searchlight/e5-small/v1/e5-small-v1.tar.gz`, `Content-Type: application/gzip`, `Cache-Control: public, max-age=31536000, immutable`, ETag `9f5616e9793be29c31728200cf2e8158`.
      - Custom domain `tk-search.jasonholtdigital.com` on zone `0cf75188ee798db6275eb32bb2d1d176`, minimum TLS 1.2, ownership and SSL active. No DNS record existed for the name before.
      - Archive: 84,440,881 bytes, SHA-256 `1254c0a020932d92281ec9f8dda826cea2e5feb06f921366feec455bddbd4579`. A gzip tar (USTAR, gzip level 9, every time 0, owner 0, mode 0644) of `LICENSE`, `model_quantized.onnx` and `tokenizer.e5tk` at its root. The model and tokenizer match `E5Model`'s sizes and hashes; the ONNX file is from Xenova/multilingual-e5-small at `761b726dd34fb83930e26aab4e9ac3899aa1fa78`, the tokenizer from the searchlight_semantic release `tokenizer-e5-small-v1`. `LICENSE` is the MIT license of microsoft/unilm (1,104 bytes, SHA-256 `904dc4d8749877f1dba1cda48200d2462dccbeb7c134d5e4ef6fa75e0198c8fe`), the license intfloat/multilingual-e5-small declares. The script below gave the same bytes three times, under Python 3.12.16 and 3.15.3 with zlib 1.2.12.
   2. On jasonholtdigital.com:
-     - [ ] Cache rule: not created (dashboard only). The edge already caches the archive without it: `.gz` is a default cached extension and the edge TTL follows the object's `max-age`. GET and range requests show `HIT`; HEAD requests show `DYNAMIC` and go to R2.
-     - [ ] Smart Tiered Cache: not set (dashboard only).
+     - [x] Cache rule: skipped on purpose. The edge already caches the archive without it: `.gz` is a default cached extension and the edge TTL follows the object's `max-age`. GET and range requests show `HIT`; HEAD requests show `DYNAMIC` and go to R2.
+     - [x] Smart Tiered Cache: on (Caching > Tiered Cache, topology switch on, Smart Tiered Cache selected; still on after a reload).
      - [x] WAF custom rule: ruleset `3574ee751c0a4514a4c84a717a528c24` (phase `http_request_firewall_custom`, the zone's first custom rule), rule `c8ac2d03903b444b90744901faa58cb4`, action block, with the expression from "Restricting access to the model host".
-     - [ ] Rate limiting rule: not created. The zone's rate limiting ruleset `937b0207e6f7488699a90b13866af076` already holds the one rule the Free plan allows, "Leaked credential check" (`feb08c7f91c044a989a83227d6cd2e39`, 5 requests per 10 s per IP and data center, block 10 s, created 2025-07-21). Jason decides whether it gives way to the model host rule (characteristics `ip.src` and `cf.colo.id`, more than 12 requests in 10 s on paths starting with `/searchlight/`, block 10 s, answer 429).
-     - [ ] Bot Fight Mode: not read (dashboard only).
-  3. [ ] $5 budget alert: not set (dashboard only).
+     - [x] Rate limiting rule: rule `f62cef182f274ab78469b7392679b29f`, "tk-search model host: 12 requests per 10 s per IP", expression `(http.host eq "tk-search.jasonholtdigital.com" and starts_with(http.request.uri.path, "/searchlight/"))`, characteristics IP (the Free plan adds the data center), 12 requests per 10 s, block for 10 s. Free offers no other period, duration or response setting; the block answers 429. It replaced the one rule the Free plan allows, "Leaked credential check" (`feb08c7f91c044a989a83227d6cd2e39`, `cf.waf.credential_check.password_leaked`, 5 requests per 10 s per IP, block 10 s, created 2025-07-21), which Jason chose to delete. Security Events held no event for that rule over "Last 30 days" (the same filter on the custom rule returned events, so the filter worked).
+     - [x] Bot Fight Mode: off (Security > Settings), left off.
+  3. [x] Spend alert: the $5 account budget alert was not created, because budget alerts cover the whole account's usage-based spend, not R2. That spend was already $10.98 for December by 2026-12-11 (PlanetScale $9.31, Containers $1.66, R2 $0.00), so a $5 alert would fire every month without saying anything about the model host. The account already has the auto-created $10 budget alert, now over budget. Instead, a Usage based billing notification `62882aaf1c994c11871dfe96cb5d4e3f`, "R2 Class B reads over 1 million (tk-search model host)", emails jason@jasonholtdigital.com when the account's R2 Class B operations pass 1,000,000. That is the escalation point in "Restricting access to the model host", and still inside the 10 million free reads.
   4. [x] Hugging Face fallback, in Jason's personal account (his choice on 2026-12-11): public model repo [`jasonholtdigital/searchlight-e5-small`](https://huggingface.co/jasonholtdigital/searchlight-e5-small), commit `0611b35584cc7619e9b172f0ec2bd2f26e0828d1`, the same archive at the same relative path. Pinned URL for the manifest: `https://huggingface.co/jasonholtdigital/searchlight-e5-small/resolve/0611b35584cc7619e9b172f0ec2bd2f26e0828d1/searchlight/e5-small/v1/e5-small-v1.tar.gz`. Checked from the Mac mini: the resolve URL answers 302 with `x-linked-size: 84440881` and `x-linked-etag` equal to the archive's SHA-256; `curl -L` downloads 84,440,881 bytes with SHA-256 `1254c0a0…4579`; `Range: bytes=0-99` returns 206 with `content-range: bytes 0-99/84440881`. The repo has no model card yet (MIT, credits to intfloat/multilingual-e5-small and Xenova's int8 export at `761b726dd34fb83930e26aab4e9ac3899aa1fa78`): the agents' Hugging Face token is read-only. Adding it makes a new commit but leaves the pinned URL valid.
-- [ ] Acceptance, from the Mac mini (outside Cloudflare), 2026-12-11, through the edge address 1.1.1.1 returned (188.114.96.3) because the Mac's resolver still held the name's earlier negative answer:
+- [ ] Acceptance, from the Mac mini (outside Cloudflare), 2026-12-11, through the edge address 1.1.1.1 returned (188.114.96.3) because the Mac's resolver still held the name's earlier negative answer. Done except the app check:
   - [x] **Rejected requests:** no header 403; with the header, `?x=1` 403, POST 403, `/searchlight/e5-small/v1/other.tar.gz` 403. The bucket has no r2.dev URL.
   - [x] **Allowed request:** HEAD with the header 200 (`content-length: 84440881`, `accept-ranges: bytes`). Two full GETs `HIT`, both with the archive's SHA-256. `Range: bytes=0-99` 206 with `content-range: bytes 0-99/84440881`, `MISS` and then `HIT`. A download cut at 41,943,040 bytes resumed with `curl -C -` (206, `content-range: bytes 41943040-84440880/84440881`, `HIT`) to 84,440,881 bytes with the right SHA-256.
-  - [ ] **Rate limit:** 30 HEADs in parallel all returned 200; no rule exists yet.
-  - [ ] **R2 reads:** `NOT_RUN`; needs the dashboard or an analytics token. HEADs miss the cache, so each one is an R2 read.
+  - [x] **Rate limit:** 30 HEADs with the header, one every 0.15 s from 06:24:59 to 06:25:07 UTC: requests 1 to 13 returned 200 and 14 to 30 returned 429. One more a second later returned 429; one 11 s after that returned 200. Afterwards, no header 403, and with the header a range GET 206 `HIT` and a full GET 200 `HIT` with the archive's SHA-256.
+  - [x] **R2 reads:** the bucket's metrics showed 49 Class B and 2 Class A operations for the last 24 hours (50 and 3 over 7 days), with every earlier check included. The 30-minute to 6-hour windows showed the same 49, so the dashboard cannot narrow it to one test. The rate limit test sent at most 14 reads to R2 (the 200 HEADs); the 429s, the 403s and the cached GETs read nothing.
   - [ ] **App:** TK-S1.
 
 ```python
