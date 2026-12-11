@@ -1,6 +1,6 @@
 # Searchlight semantic search plan
 
-Status: draft 9, 2026-12-10: SEM-PACE iPhone checks run and recorded; the iPhone passes every timed gate and fails the memory gate, which stays open. Draft 8, 2026-12-10: throttled indexing (SEM-PACE) replaces the continuous-run iPhone page gate; pacing rules and the "several hours" copy recorded; iPhone checks and the memory gate open. Draft 7, 2026-12-10: SEM-5, SEM-6 and SEM-EX results folded in, SEM-7 closed, publishing held on two iPhone gates. Draft 6, 2026-12-10: SEM-4 device results folded in (iOS memory threshold 300 MB, iOS idle release, Android gates). Draft 5, 2026-12-09: SEM-F results folded in (memory thresholds, ORT options, idle release, vector comparison, tokenizer format) and Intel Macs dropped. Draft 4 decided hosting (Cloudflare R2 with access rules). Draft 3 folded in Jason's decisions and the safety requirements. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
+Status: draft 10, 2026-12-11: the memory gate is dropped (Jason, decision `memory`); the available-memory floors rise to iOS 400 MB and Android 650 MB to cover full indexing; publishing is unblocked; cutting memory is a follow-up. Draft 9, 2026-12-10: SEM-PACE iPhone checks run and recorded; the iPhone passes every timed gate and fails the memory gate, which stays open. Draft 8, 2026-12-10: throttled indexing (SEM-PACE) replaces the continuous-run iPhone page gate; pacing rules and the "several hours" copy recorded; iPhone checks and the memory gate open. Draft 7, 2026-12-10: SEM-5, SEM-6 and SEM-EX results folded in, SEM-7 closed, publishing held on two iPhone gates. Draft 6, 2026-12-10: SEM-4 device results folded in (iOS memory threshold 300 MB, iOS idle release, Android gates). Draft 5, 2026-12-09: SEM-F results folded in (memory thresholds, ORT options, idle release, vector comparison, tokenizer format) and Intel Macs dropped. Draft 4 decided hosting (Cloudflare R2 with access rules). Draft 3 folded in Jason's decisions and the safety requirements. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
 
 ## Answer
 
@@ -75,9 +75,9 @@ SEM-4 ran on 2026-12-10 on the iPhone 14 Pro and the Nothing A142, release build
 
 Decisions from these numbers:
 
-1. **iOS available memory: at least 300 MB.** The boundary lies between 196 MB (killed) and 230 MB (survived, with 58 MB left at the lowest point); 300 MB keeps about 70 MB over the lowest survivor. The load guard reported both kills at the next launch.
+1. **iOS available memory: at least 300 MB, raised to 400 MB in draft 10.** The boundary lies between 196 MB (killed) and 230 MB (survived, with 58 MB left at the lowest sample and 15 MB at the lifetime peak); 300 MB kept about 70 MB over the lowest survivor. The load guard reported both kills at the next launch. This sweep ran model load and 300 pages only; see "Jason's decision on memory (2026-12-10)" for the raise.
 2. **iOS idle release: 2 minutes, as on Android.**
-3. **Android gates for SEM-EX and TK-S2 (Nothing A142):** page p50 at most 250 ms and p90 at most 270 ms; added peak memory at most 270 MB `VmHWM`. Each is the measurement plus about 10%.
+3. **Android gates for SEM-EX and TK-S2 (Nothing A142):** page p50 at most 250 ms and p90 at most 270 ms, each the measurement plus about 10%. The added-peak-memory gate (270 MB `VmHWM`) was dropped in draft 10; added peak memory is recorded, not gated.
 
 ## Jason's decisions (2026-12-09)
 
@@ -88,6 +88,20 @@ Decisions from these numbers:
 5. **Fallback accepted, with a hard requirement:** semantic search is optional and must not crash people's devices. See "Optional and safe on every device".
 6. **Publish** searchlight 0.4.1, searchlight_pdf 0.2.1 and searchlight_semantic 0.1.0 after SEM-EX proves them. (0.4.1 and 0.2.1 went out on 2026-12-09 as a documentation release before any semantic code, so these ship as searchlight 0.4.2 and searchlight_pdf 0.2.2; the decision, additive and after SEM-EX, is unchanged.)
 7. **Intel Macs: dropped.** Tome Keeper's Mac app becomes arm64-only, because fonnx 1.4.0 has no x86_64 macOS library and its build hook stops a universal build. The change lands in TK-S1, the Tome Keeper PR that adds fonnx, not before. That release's notes tell Intel Mac users that the release no longer runs on their Mac.
+
+## Jason's decision on memory (2026-12-10)
+
+"Drop the tripwire and lets ship this version and then we come back to cut memory and optimize." (decision `memory`)
+
+The added-peak-memory gates (iPhone 323 MB, SEM-F's model-only 294 MB plus 10%; A142 270 MB `VmHWM`) were regression tripwires, not device limits. They are dropped; the SEM-EX and SEM-PACE measurements stay as recorded data. The rule that semantic search must never crash a device stays, and it is enforced by the capability check, the load guard, idle release and pacing.
+
+The available-memory floors came from out-of-memory sweeps that ran model load and 300 pages, not full indexing. Full indexing (page index read, 32-page batches, vectors) adds more, so the floors rise to cover it ([searchlight_semantic#14](https://github.com/Jason-Holt-Digital/searchlight_semantic/pull/14)):
+
+- **iOS: 400 MB** (was 300). SEM-4's lowest survivor had 230 MB at load. Added peak is 311 MB for the sweep's workload (SEM-4 bench) and up to 403 MB for full indexing (SEM-EX run 2, app start 19 MB to peak 422 MB; 379 MB over the opened page index), so full indexing needs up to 92 MB more. 230 + 92 + about 70 MB of margin, rounded, is 400 MB.
+- **Android: 650 MB** (was 600). 600 MB was the lowest no-kill level on the A142 with SEM-F's workload (236 MB `VmHWM`). Full indexing measured up to 275 MB (SEM-PACE 6-minute run), 39 MB more.
+- **Desktop: 450 MB, unchanged.** No desktop sweep; the Mac mini's RSS while indexing was 134 to 268 MB (SEM-5).
+
+No sweep has run full indexing under memory pressure; [searchlight_semantic#13](https://github.com/Jason-Holt-Digital/searchlight_semantic/issues/13) covers that before any floor comes down.
 
 ## Decisions this plan makes
 
@@ -320,7 +334,7 @@ Jason: "we need to make this somehow optional so this doesn't crash peoples comp
 2. **Capability check before download and before every load.** `SemanticCapability.check(DeviceFacts)` in searchlight_semantic is a pure function with thresholds set from SEM-F's measurements. Tome Keeper gathers the facts natively:
    - **CPU architecture:** iOS arm64; Android arm64 or x64 (armv7 excluded); macOS arm64; Windows x64 or arm64; Linux x64 or aarch64.
    - **Total memory:** at least 3 GB. SEM-F ran no 2 or 3 GB phone, so no lower figure is proven safe. The check compares the OS-reported figure with 2,560 MiB, because a nominal 3 GB phone reports about 2.7 to 2.9 GiB after the kernel's share and a nominal 2 GB one about 1.8 to 2.0 GiB.
-   - **Available memory:** iOS `os_proc_available_memory` at least 300 MB (measured on the iPhone 14 Pro; see "What SEM-4 settled"). Android `ActivityManager.MemoryInfo.availMem` at least 600 MB with `lowMemory` false (measured on the Nothing A142). Desktop: the system calls, at least the measured peak plus the 150 MB margin.
+   - **Available memory:** iOS `os_proc_available_memory` at least 400 MB. Android `ActivityManager.MemoryInfo.availMem` at least 650 MB with `lowMemory` false. Both are the measured kill boundaries (iPhone 14 Pro, Nothing A142) plus what full indexing adds; see "Jason's decision on memory (2026-12-10)". Desktop: the system calls, at least the measured peak plus the 150 MB margin.
    - **OS version:** iOS 17, Android 8 (API 26), macOS 14 and Windows 10 or later.
 
    A device that fails sees a plain reason, for example "This iPad has 2 GB of memory; semantic search needs 3 GB", and the switch stays off. The check repeats before each load, because available memory changes. (SEM-4 unit, TK-S1 app live)
@@ -375,7 +389,7 @@ The levels and levers from the unified search plan stay: unit, engine live, app 
 | SEM-6 | searchlight_semantic (tool) | `searchbench semantic`, tuning, acceptance | SEM-0, SEM-2, SEM-5, SEM-P | No worse row |
 | SEM-7 | searchlight_semantic (tool) | Second window experiment | SEM-6 | Adopt only if it wins |
 | SEM-EX | searchlight | Example app, devices, publish 0.4.2, searchlight_pdf 0.2.2, searchlight_semantic 0.1.0 | SEM-6, SEM-7 decided, SEM-PACE iPhone checks | Publish when its checks pass (decision 6) |
-| SEM-PACE | searchlight_semantic | `IndexingPacer`, `IndexingQueue`, ORT spinning off, throttled-indexing gates | SEM-5 | A142 and iPhone timed gates pass; memory gate open |
+| SEM-PACE | searchlight_semantic | `IndexingPacer`, `IndexingQueue`, ORT spinning off, throttled-indexing gates | SEM-5 | A142 and iPhone timed gates pass; memory recorded (decision `memory`) |
 | HOST-1 | infra | R2 bucket, cache and access rules, budget alert | SEM-4 | Acceptance checks pass |
 | TK-S0 | tome_keeper | Design-options sheet | SEM-6 | Jason approves the design |
 | TK-S1 | tome_keeper | Opt-in switch, capability check, load guard, download | SEM-EX, HOST-1, TK-S0 | jhd review |
@@ -488,10 +502,10 @@ Done: [searchlight_semantic#5](https://github.com/Jason-Holt-Digital/searchlight
 - [x] Change: the searchlight example app adds vectors on macOS for the two public books and shows hybrid results; the web build stays text only and says so ([#57](https://github.com/Jason-Holt-Digital/searchlight/pull/57)). The ONNX file downloads from Hugging Face and the tokenizer file from the searchlight_semantic release `tokenizer-e5-small-v1`, both checked by SHA-256. macOS release builds are arm64 only.
 - [x] App live: macOS (download, 560 pages indexed, hybrid search, second launch reuses both) and the web build in Helium. Windows and Linux `NOT_RUN`: the example has no runner for them and no machine was used.
 - [ ] Perf, release builds ([`spike/sem-ex`](https://github.com/Jason-Holt-Digital/searchlight_semantic/blob/main/spike/sem-ex/README.md)):
-  - Replaced by SEM-PACE's gates for the iPhone (decision `indexing-time`); kept here as measured. iPhone 14 Pro, on battery: page p50 at most 110 ms and p90 at most 130 ms; query plus scan p50 at most 15 ms at 10,619 vectors; added peak memory at most the SEM-F figure plus 10%; a full 10,619-page run with thermal state and minutes recorded. Result, on the charger (on battery `NOT_RUN`): two full runs, 19.3 and 20.9 min, reaching serious. Page p50 / p90 132.2 / 145.1 and 143.7 / 152.9 ms: fail; by thermal state nominal 93.8 / 97.2, fair 105.3 / 110.1, serious 143.9 / 153.1 ms. Query plus scan p50 9.9 and 10.9 ms: pass. Added peak memory 361 and 379 MB against 323 MB: fail; that peak also holds the page index being read and the vectors.
-  - Android: the SEM-4 gates. Result (A142, 600 pages): p50 236.8 ms, p90 243.3 ms, added peak 269 MB `VmHWM`: pass.
-- [ ] Publish searchlight 0.4.2 first. Then in searchlight_pdf remove the `dependency_overrides` entry, set `searchlight: ^0.4.2` from pub.dev, run `dart run tool/release_check.dart` and `dart pub publish --dry-run`, and only then publish searchlight_pdf 0.2.2. CI's release check fails while the override exists or the required searchlight version is missing from pub.dev. Held: the memory gate in SEM-PACE is open.
-- [ ] Publish searchlight_semantic 0.1.0 once the checks above pass (Jason, decision 6). Held for the same reason.
+  - Replaced by SEM-PACE's gates for the iPhone (decision `indexing-time`); kept here as measured. iPhone 14 Pro, on battery: page p50 at most 110 ms and p90 at most 130 ms; query plus scan p50 at most 15 ms at 10,619 vectors; added peak memory at most the SEM-F figure plus 10% (dropped, decision `memory`); a full 10,619-page run with thermal state and minutes recorded. Result, on the charger (on battery `NOT_RUN`): two full runs, 19.3 and 20.9 min, reaching serious. Page p50 / p90 132.2 / 145.1 and 143.7 / 152.9 ms: fail; by thermal state nominal 93.8 / 97.2, fair 105.3 / 110.1, serious 143.9 / 153.1 ms. Query plus scan p50 9.9 and 10.9 ms: pass. Added peak memory 361 and 379 MB (recorded; the 323 MB gate was dropped); that peak also holds the page index being read and the vectors.
+  - Android: the SEM-4 gates. Result (A142, 600 pages): p50 236.8 ms, p90 243.3 ms, added peak 269 MB `VmHWM` (recorded).
+- [ ] Publish searchlight 0.4.2 first. Then in searchlight_pdf remove the `dependency_overrides` entry, set `searchlight: ^0.4.2` from pub.dev, run `dart run tool/release_check.dart` and `dart pub publish --dry-run`, and only then publish searchlight_pdf 0.2.2. CI's release check fails while the override exists or the required searchlight version is missing from pub.dev. Unblocked by decision `memory`.
+- [ ] Publish searchlight_semantic 0.1.0 once the checks above pass (Jason, decision 6). Unblocked by decision `memory`.
 
 ## SEM-PACE: throttled indexing gates
 
@@ -506,16 +520,18 @@ Jason decided on 2026-12-10 that indexing may be slow (`indexing-time`): it is p
   - **Smoothness:** query embed plus scan while indexing p50 151 ms, p90 264 ms, max 315 ms (148 queries; a query waits for the page being embedded); longest UI isolate gap 52 ms.
   - **Threads and spinning** (300 pages, 5 rounds, rotating order): 2 threads with spinning on 240 ms page p50, off 244 ms, 1 thread 459 ms; CPU time per page 445 to 453 ms for all three, with overlapping ranges. Energy per page could not be measured, so the choice is by time per page at the same heat: 2 threads, spinning off.
   - **Battery cost per 1,000 pages:** `NOT_RUN`. The phone could not be unplugged from here; the charge counter read 4,998,000 µAh at 100% before and after.
-  - **Added peak memory:** 257 MB and 275 MB `VmHWM` over the reading when the mode started, in the 40- and 6-minute runs, against the 270 MB gate: fails in one of two. The peak itself was 475 and 477 MB; the start readings differed (218 and 202 MB).
+  - **Added peak memory:** 257 MB and 275 MB `VmHWM` over the reading when the mode started, in the 40- and 6-minute runs (recorded; the 270 MB gate was dropped). The peak itself was 475 and 477 MB; the start readings differed (218 and 202 MB).
 - [x] **iPhone 14 Pro** (Holtnet, iOS 27.2.1), release build, on the charger, one session, each mode waiting for nominal before each timed run ([results](https://github.com/Jason-Holt-Digital/searchlight_semantic/blob/main/spike/throttled/README.md#results-iphone-14-pro)):
   - **Time to index one opened book** (`mythic-magazine-066`, 46 pages): at most 10 s. Result: 4.0 s, median of 5, range 3.8 to 4.1 s, including 88 ms to load the worker. Pass.
   - **Throttled run, 40 minutes:** never past fair. Result: pass in both runs. From cold (20 minutes idle): 9,157 pages, 13,734 pages per hour (41,190 while running), 9 heat pauses of 2.8 to 3.2 minutes (26.7 minutes paused), first pause after 4.2 minutes, peak fair. From warm (right after the runs below): 6,454 pages, 9,680 pages per hour, 10 pauses of 2.8 to 3.3 minutes, first pause after 20 s. Every resume came 120 to 130 s after the first nominal reading, with at most 1 page after each pause call.
   - **Query embed plus scan while indexing:** p50 61.3 ms, p90 106.4 ms, max 112.1 ms (52 queries, cold run); a query waits for the page being embedded (about 100 ms here). Longest UI isolate gap 62.7 ms.
   - **Threads and spinning** (300 pages, 5 rounds, rotating order): 2 threads with spinning on 103.7 ms page p50, off 101.7 ms, 1 thread 168.1 ms; CPU time per page 202.0, 184.1 and 156.3 ms. Spinning made no measurable difference. 1 thread used about 15% less CPU time per page, with ranges that do not overlap, unlike the A142; energy per page could not be measured, so 2 threads stay the default.
   - **Battery cost per 1,000 pages:** `NOT_RUN`. The phone stayed on the charger. It read 85% at the start and 80% at the end while reporting charging, the drop coming in the warm paced run.
-  - **Added peak memory:** 350 MB (cold) and 354 MB (warm) `phys_footprint` over the reading when the mode started, against the 323 MB gate: fails in both. The peak was 412 MB in both runs.
+  - **Added peak memory:** 350 MB (cold) and 354 MB (warm) `phys_footprint` over the reading when the mode started (recorded; the 323 MB gate was dropped). The peak was 412 MB in both runs.
 - [ ] **Battery cost per 1,000 pages, unplugged** (iPhone and A142): battery level (`UIDevice.batteryLevel`, `BATTERY_PROPERTY_CHARGE_COUNTER`) across at least 2,000 pages against an idle baseline. Not run on either phone; it needs a phone off its charger.
-- [ ] **Open for Jason: the iPhone memory gate.** The gate is 323 MB (SEM-F's 294 MB plus 10%). The full feature measured 361 MB (SEM-EX run 1, over the reading when indexing started) and 379 MB (run 2, over the opened page index) on the iPhone, and 350 and 354 MB in the two SEM-PACE paced runs (peak 412 MB both times); that peak also holds the page index being read, the batch in progress and the vectors. The A142 measured 257 and 275 MB `VmHWM` against its 270 MB gate in the two paced runs (peaks 475 and 477 MB), so its gate is borderline too. Options: raise the iPhone gate to about 410 MB (the measured 379 MB plus about 8%), or keep 323 MB and cut memory. Not decided.
+- [x] **Closed: the iPhone memory gate.** Jason dropped it on 2026-12-10 (decision `memory`, see "Jason's decision on memory (2026-12-10)"); the available-memory floors were raised instead. Record of the question: the gate was 323 MB (SEM-F's 294 MB plus 10%). The full feature measured 361 MB (SEM-EX run 1, over the reading when indexing started) and 379 MB (run 2, over the opened page index) on the iPhone, and 350 and 354 MB in the two SEM-PACE paced runs (peak 412 MB both times); that peak also holds the page index being read, the batch in progress and the vectors. The A142 measured 257 and 275 MB `VmHWM` against its 270 MB gate in the two paced runs (peaks 475 and 477 MB), so its gate is borderline too. Options were: raise the iPhone gate to about 410 MB, or keep 323 MB and cut memory.
+- [ ] **Follow-up: cut memory and optimize** ([searchlight_semantic#13](https://github.com/Jason-Holt-Digital/searchlight_semantic/issues/13)). Split the extra memory of full indexing between the page index reads, batches and the ORT arena; try smaller batches, releasing page text after each embed, and ORT arena settings; lower the available-memory floors only after an out-of-memory sweep that runs full indexing.
+
 ## HOST-1: model on the host
 
 - [ ] Depends on: SEM-4, which fixes the archive contents and hashes.
