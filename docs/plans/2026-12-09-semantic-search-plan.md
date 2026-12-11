@@ -1,6 +1,6 @@
 # Searchlight semantic search plan
 
-Status: draft 10, 2026-12-11: the memory gate is dropped (Jason, decision `memory`); the available-memory floors rise to iOS 400 MB and Android 650 MB to cover full indexing; publishing is unblocked; cutting memory is a follow-up. Draft 9, 2026-12-10: SEM-PACE iPhone checks run and recorded; the iPhone passes every timed gate and fails the memory gate, which stays open. Draft 8, 2026-12-10: throttled indexing (SEM-PACE) replaces the continuous-run iPhone page gate; pacing rules and the "several hours" copy recorded; iPhone checks and the memory gate open. Draft 7, 2026-12-10: SEM-5, SEM-6 and SEM-EX results folded in, SEM-7 closed, publishing held on two iPhone gates. Draft 6, 2026-12-10: SEM-4 device results folded in (iOS memory threshold 300 MB, iOS idle release, Android gates). Draft 5, 2026-12-09: SEM-F results folded in (memory thresholds, ORT options, idle release, vector comparison, tokenizer format) and Intel Macs dropped. Draft 4 decided hosting (Cloudflare R2 with access rules). Draft 3 folded in Jason's decisions and the safety requirements. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
+Status: draft 11, 2026-12-11: the reader chooses what search by meaning indexes (Jason, decision `scope`); TK-S2 indexes only the chosen books, sets and bookshelves, with the whole library as an option; every scope choice shows a time and storage estimate; the scope design pages must be approved before TK-S2. Draft 10, 2026-12-11: the memory gate is dropped (Jason, decision `memory`); the available-memory floors rise to iOS 400 MB and Android 650 MB to cover full indexing; publishing is unblocked; cutting memory is a follow-up. Draft 9, 2026-12-10: SEM-PACE iPhone checks run and recorded; the iPhone passes every timed gate and fails the memory gate, which stays open. Draft 8, 2026-12-10: throttled indexing (SEM-PACE) replaces the continuous-run iPhone page gate; pacing rules and the "several hours" copy recorded; iPhone checks and the memory gate open. Draft 7, 2026-12-10: SEM-5, SEM-6 and SEM-EX results folded in, SEM-7 closed, publishing held on two iPhone gates. Draft 6, 2026-12-10: SEM-4 device results folded in (iOS memory threshold 300 MB, iOS idle release, Android gates). Draft 5, 2026-12-09: SEM-F results folded in (memory thresholds, ORT options, idle release, vector comparison, tokenizer format) and Intel Macs dropped. Draft 4 decided hosting (Cloudflare R2 with access rules). Draft 3 folded in Jason's decisions and the safety requirements. Draft 2 followed a Gemini 4 Neon critique. Plan only; no code yet. Builds on Searchlight 0.4.0 (the deep-modules refactor) and the [SL-5 trial](https://scratch.binaryloom.io/searchlight-sl5-semantic-spike/).
 
 ## Answer
 
@@ -13,7 +13,7 @@ A feasibility PR (SEM-F) answered the three things that could still sink the pla
 
 Semantic search is **opt-in and safe by design**. Nothing downloads until the reader turns it on. Before the model is downloaded or loaded, a capability check covers the CPU architecture, memory and OS version; a device that fails sees the reason and the switch stays off. A crash while the model loads turns the feature off at the next launch instead of crashing again. Tome Keeper adds vectors in the background after page text and shows semantic results where an approved design sheet says. Merging keeps text search's top hits in place when text search is confident, which is the fix for the keyword regressions in the trial (question 12 among them). Nothing ships unless no question gets worse than text search alone.
 
-Jason decided every open question on 2026-12-09 (see "Jason's decisions"). The model is hosted on Cloudflare R2 behind `tk-search.jasonholtdigital.com`. Cached downloads, one WAF rule, one rate limit and a budget alert keep bots off it. The only remaining approval is the TK-S0 design sheet.
+Jason decided every open question on 2026-12-09 (see "Jason's decisions"). The model is hosted on Cloudflare R2 behind `tk-search.jasonholtdigital.com`. Cached downloads, one WAF rule, one rate limit and a budget alert keep bots off it. TK-S0's design sheet is approved. The scope design pages (decision `scope`) must be approved before TK-S2.
 
 ## What the trial settled
 
@@ -102,6 +102,16 @@ The available-memory floors came from out-of-memory sweeps that ran model load a
 - **Desktop: 450 MB, unchanged.** No desktop sweep; the Mac mini's RSS while indexing was 134 to 268 MB (SEM-5).
 
 No sweep has run full indexing under memory pressure; [searchlight_semantic#13](https://github.com/Jason-Holt-Digital/searchlight_semantic/issues/13) covers that before any floor comes down.
+
+## Jason's decision on what to index (2026-12-11)
+
+"Reader picks and library is optional in settings but they can even have a book picker or set picker or bookshelf picker." (decision `scope`)
+
+- **The reader chooses.** Search by meaning indexes only the books, sets and bookshelves the reader picks. The whole library is one option among them, never the default. The design pages recommend that choosing a set or bookshelf also covers books added to it later.
+- **Every choice shows an estimate first.** Wherever the reader chooses a scope (the picker, the whole-library option, a book, set or bookshelf), the app shows, before they confirm: the page count, the approximate time on this device, and the approximate storage. Time is pages divided by the measured pages per hour (SEM-PACE paced runs: iPhone 9,680 from warm, Android 13,734; Mac 57,240 from SEM-5, unpaced, so an estimate). Storage is 396 bytes per page (one vector row in searchlight's batch file format) on top of the 127 MB model. Estimates over an hour on a phone or tablet add that background indexing runs only on power and may take several hours.
+- **Consent copy.** TK-S1's consent says the reader is downloading a local embedding model and links Wikipedia's explanation of embedding models. The scope picker and estimates use the same words.
+- **Pacing is unchanged.** Heat, Low Power Mode, battery and background-only-on-power rules stay as in "Background indexing on the device".
+- **Design first.** Two design pages put the choices to Jason: [where the reader chooses](https://scratch.binaryloom.io/tk-semantic-scope-q1/) and [how status shows in the picker and in search](https://scratch.binaryloom.io/tk-semantic-scope-q2/). TK-S2 starts only after he approves them.
 
 ## Decisions this plan makes
 
@@ -219,13 +229,13 @@ The trial had 0 worse as-typed rows with the first 512 tokens only. SEM-7 runs t
 
 ## Background indexing on the device
 
-- **Order.** Text first. A book gets vectors only when its page text is complete. `IndexingQueue`: the open book, then its Set, then books by last opened, then the rest. When the reader searches a scope whose vectors are not complete, `bump` moves that scope to the front.
+- **Order.** Text first. A book gets vectors only when its page text is complete. Only books the reader chose are queued (decision `scope`): the chosen books, the books in chosen sets and bookshelves, or every book when the reader chose the whole library. `IndexingQueue` orders that list: the open book, then its Set, then books by last opened, then the rest. When the reader searches a scope whose vectors are not complete, `bump` moves the chosen books in that scope to the front.
 - **Unit of work.** Batches of 32 pages, committed one file each. A kill loses at most the current batch. Vector search uses committed batches as soon as the search isolate calls `refresh()`, so results improve while indexing runs. A book that is replaced or removed has its vectors removed in the same step as its text.
 - **Isolates.** One `EmbedWorker` per app process owns the ORT session with 2 threads, ORT spin-waiting off, and the CPU execution provider pinned (SEM-PACE: 1 thread used the same CPU time per page and took 1.9 times as long on the A142; on the iPhone it used about 15% less CPU time per page and took 1.65 times as long, and energy per page could not be measured on either; spinning made no measurable difference). It embeds one page per call and serves queued queries first. ORT runs with its memory arena on and memory pattern off. The session loads on first use. On Android it is released after 2 minutes idle (SEM-F: memory returns at once; a reload costs about 370 ms plus 270 ms for the first page). iOS releases it the same way: SEM-4 measured memory coming back within 10 to 30 s, and a reload costs about 160 ms plus 80 ms for the first page.
 - **One process at a time.** Android's WorkManager runs Dart in a second engine. A lock file (the same `file_lock` searchlight uses) ensures only one process holds the model; the foreground app asks the background worker to stop and waits for the lock.
 - **When.** Any time the app is open, under the pause rules below; in the background only on external power (Jason, decision 4).
 - **Pacing (`IndexingPacer`).** Pause at thermal state fair on iOS and macOS, or `THERMAL_STATUS_MODERATE` on Android. After heat, resume only once every reading for at least 2 minutes was nominal (Android none or light). Pause in Low Power Mode or battery saver, and when the battery is under 20% and not charging. A pause holds after the page being embedded. Tome Keeper calls the pacer on every platform change and at least every 30 seconds, in the foreground and in background tasks.
-- **Copy (TK-S1, TK-S2).** Indexing is slow by design (decision `indexing-time`): the opt-in consent and the progress copy tell readers that large libraries may take several hours.
+- **Copy (TK-S1, TK-S2).** Indexing is slow by design (decision `indexing-time`). The progress copy and the scope estimate tell readers that a large choice, such as the whole library, may take several hours (decision `scope`). TK-S1's consent says the reader is downloading a local embedding model, links Wikipedia's explanation, and says books are read while the app is open.
 - **Platform work (Tome Keeper).** Tome Keeper has no thermal or Low Power bridge today, so TK-S2 adds a small platform channel (the trial app's `AppDelegate` already had one). iOS: a `BGProcessingTask` that requires external power, checking its expiration after every page. Android: WorkManager jobs of about 8 minutes that re-enqueue themselves, under the 10-minute limit, with charging and idle constraints. Desktop: while the app is open.
 - **Memory.** SEM-F measured the added peak at 294 MB on the iPhone (`phys_footprint`) and 236 to 242 MB on Android (`VmHWM`, A142 and the 2 GB emulator) with the model, tokenizer and a PDF open. The emulator's margin under 250 MB was 7 MB and `VmHWM` can understate, so the capability check keeps semantic search off on devices under 3 GB of RAM (accepted by Jason, decision 5).
 
@@ -360,6 +370,7 @@ TK-5's approved design has a Sort and filter menu with "Search includes" in the 
 - Results that arrive after typing pauses: text hits show first, so vector hits must not reorder what the reader is already looking at.
 - Book counts in the library: text-only counts against counts with vector-only pages.
 - Books whose vectors are not ready yet, and the download and indexing progress.
+- What to index (decision `scope`): where the reader picks books, sets, bookshelves or the whole library, the estimate shown before they confirm, how each item's status shows, and how search says that some books are not indexed for meaning. These are the scope design pages linked in "Jason's decision on what to index".
 - How a page found only by meaning looks in the Viewer when no words are marked.
 - The Settings switch and devices without the model.
 
@@ -393,7 +404,7 @@ The levels and levers from the unified search plan stay: unit, engine live, app 
 | HOST-1 | infra | R2 bucket, cache and access rules, budget alert | SEM-4 | Acceptance checks pass |
 | TK-S0 | tome_keeper | Design-options sheet | SEM-6 | Jason approves the design |
 | TK-S1 | tome_keeper | Opt-in switch, capability check, load guard, download | SEM-EX, HOST-1, TK-S0 | jhd review |
-| TK-S2 | tome_keeper | Background vector indexing, power and heat limits | TK-S1 | jhd review |
+| TK-S2 | tome_keeper | Reader-chosen indexing scope, background vector indexing, power and heat limits | TK-S1, scope design pages | Jason approves the scope pages; jhd review |
 | TK-S3 | tome_keeper | Semantic results in search, as designed | TK-S2 | jhd review |
 
 SEM-F, SEM-0, SEM-1 and SEM-P can start at once. The tuning and benchmark tools live in searchlight_semantic, because they need the model and searchlight must not depend on fonnx.
@@ -582,7 +593,7 @@ with open(out, "wb") as raw, gzip.GzipFile(filename="", mode="wb", compresslevel
 ## TK-S1: opt-in switch, capability check, download
 
 - [ ] Depends on: SEM-EX, HOST-1, TK-S0.
-- [ ] Copy: the opt-in consent says that large libraries may take several hours to index.
+- [ ] Copy: the opt-in consent says the reader is downloading a local embedding model, links Wikipedia's explanation of embedding models, and says books are read while TomeKeeper is open. The "several hours" note belongs to choosing the whole library or another large scope, shown with the estimate in TK-S2.
 - [ ] Change: Tome Keeper adds fonnx and its macOS build becomes arm64-only (`ARCHS = arm64` in every build configuration), with release notes telling Intel Mac users (decision 7). The switch is off by default and turning it on runs the steps in "Delivering the model". A native bridge provides architecture, total and available memory, and OS version for `SemanticCapability`. The load marker is checked at launch. Turning the switch off releases the session and offers to delete files. Backup exclusion is set natively on iOS and in Android's backup rules.
 - [ ] Unit: a wrong hash, a cut connection and a full disk each leave text search working and the download retryable; a launch with the marker present starts with semantic search off and the explanation queued.
 - [ ] App live:
@@ -593,10 +604,11 @@ with open(out, "wb") as raw, gzip.GzipFile(filename="", mode="wb", compresslevel
   - **Network:** a hotspot connection asks before downloading; airplane mode leaves text search working.
   - **Restricted host:** the download works through `tk-search.jasonholtdigital.com` on the iPhone and the 2 GB emulator, and falls back to Hugging Face when the primary host refuses.
 
-## TK-S2: background vector indexing
+## TK-S2: reader-chosen scope and background vector indexing
 
-- [ ] Depends on: TK-S1.
-- [ ] Change: the queue, process lock, platform limits and thermal bridge in "Background indexing", using `IndexingPacer` and `IndexingQueue` from searchlight_semantic. The progress copy says that large libraries may take several hours.
+- [ ] Depends on: TK-S1, and Jason's approval of the scope design pages (decision `scope`).
+- [ ] Change: the reader chooses what to index, as the approved pages show: books, sets, bookshelves, or the whole library as an option. What turning the switch on indexes follows the approved pages (recommended: nothing until the reader picks, with the open book ticked in the picker). Each choice shows pages, the time on this device and the storage before the reader confirms, worked out as in "Jason's decision on what to index". Then the queue, process lock, platform limits and thermal bridge in "Background indexing", using `IndexingPacer` and `IndexingQueue` from searchlight_semantic, over the chosen books only. The estimate and progress copy say that a large choice, such as the whole library, may take several hours.
+- [ ] Unit: the queue holds exactly the chosen books; the estimate matches the formula for each platform.
 - [ ] Unit: the native bridge maps each platform reading to `DeviceConditions` and pauses on each limit; the foreground app takes the lock from a background job.
 - [ ] App live: kill mid-book and relaunch, indexing resumes at the next batch (macOS, tablet, iPhone); a simulated `BGProcessingTask` launch on the iPhone indexes and stops on expiration.
 - [ ] Perf: while indexing and scrolling search results, UI p99 frame time within the device's frame budget (profile build, tablet and iPhone).
