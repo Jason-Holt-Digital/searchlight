@@ -32,7 +32,7 @@ Requires Dart `^3.14.0`. Add `searchlight` to `pubspec.yaml`.
 
 ```yaml
 dependencies:
-  searchlight: ^0.4.0
+  searchlight: ^0.4.2
 ```
 
 Add it from the command line instead.
