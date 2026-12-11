@@ -534,23 +534,45 @@ Jason decided on 2026-12-10 that indexing may be slow (`indexing-time`): it is p
 
 ## HOST-1: model on the host
 
-- [ ] Depends on: SEM-4, which fixes the archive contents and hashes.
-- [ ] Change, in the Cloudflare account (all Free plan; record each setting in the PR):
-  1. Create the R2 bucket `searchlight-models` with r2.dev off. Upload the archive under `/searchlight/e5-small/v1/` with `Cache-Control: public, max-age=31536000, immutable`. Connect `tk-search.jasonholtdigital.com` as its custom domain.
-  2. On jasonholtdigital.com:
-     - a cache rule for that hostname (eligible for cache, edge TTL one year);
-     - Smart Tiered Cache on;
-     - the WAF custom rule and the rate limiting rule from "Restricting access to the model host";
-     - Bot Fight Mode confirmed off.
-  3. Set a $5 budget alert on the account. Record the archive's size and SHA-256.
-  4. Upload the same archive to a Jason Holt Digital Hugging Face model repo and record the commit for the fallback URL.
-- [ ] Acceptance, from a machine outside Cloudflare:
-  - **Rejected requests:** `curl -sI` without the header returns 403. With the header, the same URL plus `?x=1`, a POST, an unknown path, and the bucket's r2.dev URL each return 403 or fail.
-  - **Allowed request:** with the header, the response is 200. A second request shows `cf-cache-status: HIT`. `Range: bytes=0-99` returns 206 with `Content-Range`, and a download cut halfway resumes to the full file with the right SHA-256.
-  - **Rate limit:** 30 HEAD requests with the header in 5 seconds get 429 after the twelfth, and 200 again about 10 seconds later.
-  - **R2 reads:** the bucket's Class B count for the test window is a handful (cache misses only), not one per request.
-  - **App:** the TK-S1 opt-in download completes through the restricted host on the iPhone (Holtnet) and on the 2 GB Android emulator (if that emulator passes the capability check; otherwise on the Wacom tablet). With the primary host blocked, the same build falls back to the pinned Hugging Face archive.
+Partly done on 2026-12-11. The bucket, the archive, the custom domain and the WAF custom rule are live and pass their checks. The cache rule, Smart Tiered Cache, Bot Fight Mode, the rate limiting rule and the budget alert are dashboard-only, and every browser's Cloudflare session was signed out behind a 2FA code. The Hugging Face fallback has no Jason Holt Digital organization to live in.
 
+- [x] Depends on: SEM-4, which fixes the archive contents and hashes.
+- [ ] Change, in the Cloudflare account (all Free plan):
+  1. [x] Bucket and archive, made with wrangler 4.173.1 in account `bb9c6e1c45f208657aed12579feb6e3b`:
+     - Bucket `searchlight-models`, default location. r2.dev is off ("Public access via the r2.dev URL is disabled").
+     - Key `searchlight/e5-small/v1/e5-small-v1.tar.gz`, `Content-Type: application/gzip`, `Cache-Control: public, max-age=31536000, immutable`, ETag `9f5616e9793be29c31728200cf2e8158`.
+     - Custom domain `tk-search.jasonholtdigital.com` on zone `0cf75188ee798db6275eb32bb2d1d176`, minimum TLS 1.2, ownership and SSL active. No DNS record existed for the name before.
+     - Archive: 84,440,881 bytes, SHA-256 `1254c0a020932d92281ec9f8dda826cea2e5feb06f921366feec455bddbd4579`. A gzip tar (USTAR, gzip level 9, every time 0, owner 0, mode 0644) of `LICENSE`, `model_quantized.onnx` and `tokenizer.e5tk` at its root. The model and tokenizer match `E5Model`'s sizes and hashes; the ONNX file is from Xenova/multilingual-e5-small at `761b726dd34fb83930e26aab4e9ac3899aa1fa78`, the tokenizer from the searchlight_semantic release `tokenizer-e5-small-v1`. `LICENSE` is the MIT license of microsoft/unilm (1,104 bytes, SHA-256 `904dc4d8749877f1dba1cda48200d2462dccbeb7c134d5e4ef6fa75e0198c8fe`), the license intfloat/multilingual-e5-small declares. The script below gave the same bytes three times, under Python 3.12.16 and 3.15.3 with zlib 1.2.12.
+  2. On jasonholtdigital.com:
+     - [ ] Cache rule: not created (dashboard only). The edge already caches the archive without it: `.gz` is a default cached extension and the edge TTL follows the object's `max-age`. GET and range requests show `HIT`; HEAD requests show `DYNAMIC` and go to R2.
+     - [ ] Smart Tiered Cache: not set (dashboard only).
+     - [x] WAF custom rule: ruleset `3574ee751c0a4514a4c84a717a528c24` (phase `http_request_firewall_custom`, the zone's first custom rule), rule `c8ac2d03903b444b90744901faa58cb4`, action block, with the expression from "Restricting access to the model host".
+     - [ ] Rate limiting rule: not created. The zone's rate limiting ruleset `937b0207e6f7488699a90b13866af076` already holds the one rule the Free plan allows, "Leaked credential check" (`feb08c7f91c044a989a83227d6cd2e39`, 5 requests per 10 s per IP and data center, block 10 s, created 2025-07-21). Jason decides whether it gives way to the model host rule (characteristics `ip.src` and `cf.colo.id`, more than 12 requests in 10 s on paths starting with `/searchlight/`, block 10 s, answer 429).
+     - [ ] Bot Fight Mode: not read (dashboard only).
+  3. [ ] $5 budget alert: not set (dashboard only).
+  4. [ ] Hugging Face fallback: not uploaded. The token's account `jasonholtdibgital` belongs to no organization, and none of `Jason-Holt-Digital`, `jasonholtdigital`, `JasonHoltDigital` or `jason-holt-digital` exists. Creating the organization is Jason's call.
+- [ ] Acceptance, from the Mac mini (outside Cloudflare), 2026-12-11, through the edge address 1.1.1.1 returned (188.114.96.3) because the Mac's resolver still held the name's earlier negative answer:
+  - [x] **Rejected requests:** no header 403; with the header, `?x=1` 403, POST 403, `/searchlight/e5-small/v1/other.tar.gz` 403. The bucket has no r2.dev URL.
+  - [x] **Allowed request:** HEAD with the header 200 (`content-length: 84440881`, `accept-ranges: bytes`). Two full GETs `HIT`, both with the archive's SHA-256. `Range: bytes=0-99` 206 with `content-range: bytes 0-99/84440881`, `MISS` and then `HIT`. A download cut at 41,943,040 bytes resumed with `curl -C -` (206, `content-range: bytes 41943040-84440880/84440881`, `HIT`) to 84,440,881 bytes with the right SHA-256.
+  - [ ] **Rate limit:** 30 HEADs in parallel all returned 200; no rule exists yet.
+  - [ ] **R2 reads:** `NOT_RUN`; needs the dashboard or an analytics token. HEADs miss the cache, so each one is an R2 read.
+  - [ ] **App:** TK-S1.
+
+```python
+"""Builds e5-small-v1.tar.gz byte for byte: python3 build_archive.py <dir> <out>."""
+import gzip, sys, tarfile
+from pathlib import Path
+
+src, out = Path(sys.argv[1]), Path(sys.argv[2])
+with open(out, "wb") as raw, gzip.GzipFile(filename="", mode="wb", compresslevel=9, fileobj=raw, mtime=0) as gz:
+    with tarfile.open(fileobj=gz, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+        for name in ["LICENSE", "model_quantized.onnx", "tokenizer.e5tk"]:
+            info = tarfile.TarInfo(name)
+            info.size = (src / name).stat().st_size
+            info.mode, info.mtime, info.uid, info.gid, info.uname, info.gname = 0o644, 0, 0, 0, "", ""
+            with open(src / name, "rb") as f:
+                tar.addfile(info, f)
+```
 ## TK-S0: design-options sheet
 
 - [ ] Depends on: SEM-6, so the sheet shows real hits.
