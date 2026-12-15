@@ -78,8 +78,9 @@ hand, follow the steps in `example/README.md`.
   types (`analysis_options.yaml`). Every public member needs a doc comment.
 - Commit messages and PR titles use Conventional Commits:
   `type(scope): subject`, for example `fix(search-index): ...`.
-- Add user-visible changes to the `## Unreleased` section at the top of
-  `CHANGELOG.md`. A release renames it to the version and date.
+- Add user-visible changes under a `## Unreleased` heading at the top of
+  `CHANGELOG.md`, creating it if needed. A release renames it to the
+  version and date.
 - `README.md` documents the public API contract. Update it in the same PR as
   a behavior change.
 - Do not change on-disk formats (`DiskCollection`, `VectorCollection`,

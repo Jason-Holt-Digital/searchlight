@@ -50,6 +50,11 @@ List<String> _pathSpans() => [
       span,
 ];
 
+/// Whether git ignores [path], as it does build output such as `doc/api/`
+/// that exists only after a command has run.
+bool _isBuildOutput(String path) =>
+    Process.runSync('git', ['check-ignore', '-q', path]).exitCode == 0;
+
 void main() {
   test('the AGENTS.md checks are exactly the dart commands CI runs', () {
     final documented = _checkCommands();
@@ -74,7 +79,8 @@ void main() {
       paths.where(
         (p) =>
             FileSystemEntity.typeSync(p.replaceFirst(RegExp(r'/$'), '')) ==
-            FileSystemEntityType.notFound,
+                FileSystemEntityType.notFound &&
+            !_isBuildOutput(p),
       ),
       isEmpty,
       reason: 'AGENTS.md names these paths, which do not exist',
