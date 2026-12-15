@@ -9,9 +9,13 @@ understand intentional differences.
 
 ## Start here
 
+- [Architecture](architecture.md)
 - [App integration guide](app-integration.md)
 - [Validation workflow](validation-workflow.md)
 - [Divergence ledger](../docs/research/orama-divergence-ledger.md)
+- Runbooks: [releasing](runbooks/releasing.md),
+  [a bad release](runbooks/bad-release.md),
+  [damaged indexes](runbooks/damaged-index.md)
 
 ## What these docs cover
 

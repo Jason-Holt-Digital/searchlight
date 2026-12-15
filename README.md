@@ -702,7 +702,8 @@ This package omits the following.
 - No PDF, HTML, Markdown, CSV, or XML parsers (inserting raw markup indexes tags
   and syntax as plain text; strip or extract text first)
 - No OCR or Flutter UI widgets
-- No vector or semantic search
+- No embedding model (`VectorCollection` stores vectors that
+  `searchlight_semantic` or your own model produces)
 
 ## Examples and Companion Packages
 
@@ -815,11 +816,39 @@ and must be rebuilt from source records.
 
 ## More Documentation
 
+- [Architecture: layers, data flow and file formats](doc/architecture.md)
 - [App integration guide](doc/app-integration.md)
 - [Validation workflow and searchbench](doc/validation-workflow.md)
 - [Flutter PDF example app](example/README.md)
 - [Orama divergence ledger](https://github.com/Jason-Holt-Digital/searchlight/blob/main/docs/research/orama-divergence-ledger.md)
 
+## Development
+
+From a fresh clone, with Dart `^3.14.0`:
+
+```bash
+dart pub get --no-example && dart test
+```
+
+No environment variables or accounts are needed. The SQLite FTS5 oracle that
+some tests use loads the system SQLite library (included in macOS;
+`sudo apt-get install -y libsqlite3-dev` on Debian or Ubuntu). The web tests
+need Node.js and Chrome. CI runs these checks:
+
+```bash
+dart analyze --fatal-infos
+dart format --output=none --set-exit-if-changed lib test tool
+dart test
+dart test -p node test/web_test.dart
+dart test -p chrome --compiler dart2wasm test/web_test.dart
+dart run tool/searchbench/bin/searchbench.dart check --corpus tool/searchbench/corpus
+dart doc
+```
+
+[AGENTS.md](AGENTS.md) has the repository layout and conventions,
+[doc/architecture.md](doc/architecture.md) how the layers fit together, and
+[doc/validation-workflow.md](doc/validation-workflow.md) the searchbench
+commands.
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
