@@ -1,0 +1,9 @@
+dartdoc:
+  # `dart doc` exits non-zero when it reports any of these.
+  errors:
+    - ambiguous-doc-reference
+    - ambiguous-reexport
+    - broken-link
+    - no-canonical-found
+    - unresolved-doc-reference
+    - unresolved-export

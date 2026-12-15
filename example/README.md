@@ -49,6 +49,24 @@ The first macOS launch indexes about 560 pages. The web build reads them on
 every launch. Release builds for macOS are arm64 only, because fonnx 1.4.0
 ships no Intel macOS library.
 
+## Try a search
+
+This needs no account, key or network after `flutter pub get`.
+
+1. From `example/`, run `flutter pub get`, then `flutter run -d macos`.
+2. Wait for the line under "Search by meaning too" to read
+   `Pages and notes ready`. On the first launch it counts up through
+   `Indexing <book>: <pages read>/<pages>` for each book first.
+3. With "Library" selected, type `fireball` in the search box.
+4. The status line reads `21 hits in <time> · 21 SRD 5.1`, and the first
+   result is `Page · SRD 5.1, p. 110` with "Fireball" highlighted in its
+   excerpt.
+5. Click that result. The page opens on the right with the word marked.
+6. Press `q` in the terminal running `flutter run` to quit.
+
+The same query through the command-line check returns the same 21 pages:
+`dart run tool/searchbench/bin/searchbench.dart check --corpus tool/searchbench/corpus`
+from the repository root reports `"returned": 21` for the `fireball` case.
 ## Test
 
 ```bash
