@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 import 'package:searchlight/src/disk/disk_collection.dart';
+import 'package:searchlight/src/disk/file_in_use.dart';
 import 'package:searchlight/src/disk/file_lock.dart';
 import 'package:searchlight/src/disk/segment.dart';
 import 'package:searchlight/src/search/match_ranges.dart';
@@ -46,7 +47,7 @@ final class _RealFiles implements DiskFiles {
 
   @override
   void rename(String from, String to) {
-    File(from).renameSync(to);
+    retryWhileInUse(() => File(from).renameSync(to));
     syncDirectory(File(to).parent.path);
   }
 
@@ -131,7 +132,7 @@ final class _DiskCollectionIo extends DiskCollection {
     Directory(_segmentDir).createSync(recursive: true);
     final file = File(_manifestPath);
     final manifest = file.existsSync()
-        ? _Manifest.parse(file.readAsStringSync(), _analyzer)
+        ? _Manifest.parse(retryWhileInUse(file.readAsStringSync), _analyzer)
         : _Manifest.empty;
     if (manifest == null) return _set(_Manifest.empty, needsRebuild: true);
     final live = {for (final file in manifest.files) file.name};
@@ -224,7 +225,7 @@ final class _DiskCollectionIo extends DiskCollection {
     final inputs = <MergeInput>[];
     for (final file in current.files.values) {
       final segment = _reader(file);
-      final handle = File(segment.path).openSync();
+      final handle = openForReading(segment.path);
       try {
         inputs.add(
           (
@@ -401,7 +402,7 @@ final class _DiskCollectionIo extends DiskCollection {
       final segment = _reader(file);
       for (var doc = 0; doc < segment.docCount; doc++) {
         if (segment.page(doc) != page) continue;
-        final handle = File(segment.path).openSync();
+        final handle = openForReading(segment.path);
         try {
           return Map.unmodifiable(segment.readStored(handle, doc));
         } finally {
@@ -436,7 +437,7 @@ final class _DiskCollectionIo extends DiskCollection {
             if (wanted.contains(segment.page(doc))) doc,
         ];
         if (docs.isEmpty) continue;
-        final handle = File(segment.path).openSync();
+        final handle = openForReading(segment.path);
         try {
           for (final doc in docs) {
             found[segment.page(doc)] = Map.unmodifiable(
@@ -827,7 +828,7 @@ final class _Candidate {
   final Set<int> terms;
 
   _SegmentMatcher open(_Plan plan) {
-    final file = File(segment.path).openSync();
+    final file = openForReading(segment.path);
     try {
       final cursors = {
         for (final t in terms) t: _TermCursor(t, segment.postings(file, t)),

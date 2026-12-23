@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:searchlight/src/disk/file_in_use.dart';
 import 'package:searchlight/src/text/tokenizer.dart';
 
 /// Version of the segment file layout. A reader refuses any other version.
@@ -351,7 +352,7 @@ final class SegmentReader {
   /// [segmentFormatVersion] or is damaged, and [PathNotFoundException] when
   /// it is gone.
   factory SegmentReader.open(String path) {
-    final raf = File(path).openSync();
+    final raf = openForReading(path);
     try {
       final fileLength = raf.lengthSync();
       return _decoding(

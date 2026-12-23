@@ -36,3 +36,14 @@ jobs:
         with:
           name: api-docs
           path: doc/api
+
+  # Windows refuses to replace a file another isolate has open; Linux does not.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - run: dart pub get --no-example
+      - run: dart test test/disk/file_in_use_test.dart

@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fixed
+
+- On Windows, `DiskCollection` and `VectorCollection` no longer throw
+  `PathAccessException` when one isolate or process writes while another
+  reads. Windows refuses to replace a file that is open and to open one that
+  is being replaced, so both now retry for about a quarter of a second. A
+  refusal that lasts longer still throws. Other systems are unchanged.
+
 ## [0.4.2] - 2026-12-11
 
 ### Added

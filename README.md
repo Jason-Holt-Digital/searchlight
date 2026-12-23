@@ -479,6 +479,9 @@ void indexAndSearchPages(String directory) {
   `write.lock` (`flock` on POSIX, `LockFileEx` on Windows) and reread the
   manifest under the lock so concurrent writers preserve each other's groups.
   Readers do not lock. Call `refresh()` to see writes made by other instances.
+  Windows refuses to replace a file that is open and to open one that is being
+  replaced, so there a refused read or write is retried for about a quarter of
+  a second before it throws.
 
 ### Searching and Pagination
 
