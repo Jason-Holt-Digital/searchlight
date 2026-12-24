@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:searchlight/src/disk/disk_collection_io.dart';
+import 'package:searchlight/src/disk/file_in_use.dart';
 import 'package:searchlight/src/disk/file_lock.dart';
 import 'package:searchlight/src/vectors/vector_collection.dart';
 
@@ -65,7 +66,7 @@ final class _VectorCollectionIo extends VectorCollection {
     for (var attempt = 1; ; attempt++) {
       final file = File(_manifestPath);
       final manifest = file.existsSync()
-          ? _Manifest.parse(file.readAsStringSync(), spec)
+          ? _Manifest.parse(retryWhileInUse(file.readAsStringSync), spec)
           : _Manifest.empty;
       if (manifest == null) {
         _damaged.clear();
@@ -76,7 +77,7 @@ final class _VectorCollectionIo extends VectorCollection {
         if (_blocks.containsKey(name) || _damaged.contains(name)) continue;
         final Uint8List bytes;
         try {
-          bytes = File('$_vectorDir/$name').readAsBytesSync();
+          bytes = retryWhileInUse(File('$_vectorDir/$name').readAsBytesSync);
         } on PathNotFoundException {
           missing.add(name);
           continue;

@@ -17,14 +17,16 @@ Pure Dart full-text search package, published on pub.dev as `searchlight`.
 
 ## Checks
 
-CI (`.github/workflows/ci.yml`) runs these on Ubuntu with stable Dart. Run
-them all before you push:
+CI (`.github/workflows/ci.yml`) runs these on Ubuntu with stable Dart, except
+`dart test test/disk/file_in_use_test.dart`, which it runs on Windows. Run them
+all before you push:
 
 ```bash
 dart pub get --no-example
 dart analyze --fatal-infos
 dart format --output=none --set-exit-if-changed lib test tool
 dart test
+dart test test/disk/file_in_use_test.dart
 dart test -p node test/web_test.dart
 dart test -p chrome --compiler dart2wasm test/web_test.dart
 dart run tool/searchbench/bin/searchbench.dart check --corpus tool/searchbench/corpus
